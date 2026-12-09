@@ -39,6 +39,7 @@ namespace Area69
         public List<Human> humans = new List<Human>();
         public List<Alien> aliens = new List<Alien>();
         public List<Robot> robots = new List<Robot>();
+        public List<Human> applicants = new List<Human>();   // survivors waiting at the blast door
         public List<Item> items = new List<Item>();
         public List<Job> jobs = new List<Job>();
         public List<Expedition> expeditions = new List<Expedition>();
@@ -144,6 +145,7 @@ namespace Area69
         public int cloneOf = -1;
         public int joinedDay = 1;
         public int kills, expeditions, battles, repairs;
+        public int trained;                 // attribute points gained from training courses
         public List<string> memories = new List<string>(); // short personal history lines
         public bool favourite;
     }
@@ -193,6 +195,7 @@ namespace Area69
         public int foundDay = 1;
         public string origin = "";          // where it came from (location / "bred" / "starter")
         public int kills, expeditions, battles, escapes;
+        public long looseUntil;             // while "loose": when it wanders home by itself
         public List<string> synergies = new List<string>();
         public List<string> memories = new List<string>();
         public bool favourite;
@@ -386,6 +389,9 @@ namespace Area69
         public string outcome = "";
         public uint seed;
         public bool offline;
+        public int choice = -1;             // index of the option the player picked
+        public bool passed;                 // result of the skill check, if the choice had one
+        public List<string> effects = new List<string>(); // human-readable consequences, for the result card
     }
 
     public sealed class ChainedEvent

@@ -195,7 +195,7 @@ namespace Area69
             Ac("genes_60", "The Whole Genome", "genes.known", 60, 3000, "Discover 60 different gene variants."),
             Ac("species_5", "Small Zoo", "species.known", 5, 300, "Obtain 5 different species."),
             Ac("species_15", "Unlicensed Safari Park", "species.known", 15, 1500, "Obtain 15 different species."),
-            Ac("species_all", "Gotta Contain 'Em All", "species.known", 26, 6000, "Obtain every species."),
+            Ac("species_all", "Full House", "species.known", 26, 6000, "Obtain every species."),
             Ac("hybrid_1", "It's Got Your Eyes", "hybrids.known", 1, 400, "Breed your first hybrid."),
             Ac("hybrid_10", "Unholy Menagerie", "hybrids.known", 10, 2500, "Breed 10 different hybrids."),
             Ac("synergy_5", "Greater Than The Sum", "synergies.known", 5, 1000, "Discover 5 genetic synergies."),

@@ -93,7 +93,7 @@ namespace Area69
             I("g_pants", "Lucky Pants", "gadget", 2, "", 300, C("materials", 60, "vouchers", 150), "Unwashed since the before-times. That's where the luck lives.", "safety", 0.10f, "crit", 0.04f, "loot", 0.06f),
             I("g_multitool", "Multi-Tool", "gadget", 2, "inf_2", 300, C("scrap", 70, "materials", 40), "47 functions, of which 3 are a corkscrew.", "repair", 0.20f, "craft", 0.10f, "work.workshop", 0.08f),
             I("g_binoc", "Binoculars", "gadget", 2, "exp_1", 300, C("scrap", 60, "materials", 30), "One lens is cracked. Everything has a twin.", "detect", 4f),
-            I("g_phrasebook", "Alien Phrasebook", "gadget", 3, "con_2", 900, C("data", 120, "dna", 30), "'Where is the toilet?', 'We surrender', and 'My hovercraft is full of eels'.", "handler", 0.20f, "capture", 0.12f),
+            I("g_phrasebook", "Alien Phrasebook", "gadget", 3, "con_2", 900, C("data", 120, "dna", 30), "'Where is the toilet?', 'We surrender', and 'Please stop licking the ambassador'.", "handler", 0.20f, "capture", 0.12f),
             I("g_jammer", "Signal Jammer", "gadget", 3, "ai_2", 900, C("scrap", 120, "circuits", 35), "Blocks hostile AI. Also the radio, the lifts and the microwave.", "aires", 0.6f, "antirobot", 0.10f),
 
             // ---------------------------------------------------------------- cybernetics (humans, need the Cybernetics Department)
@@ -108,7 +108,7 @@ namespace Area69
             I("x_helmet", "Tiny Helmet", "gear", 1, "", 120, C("scrap", 35, "materials", 10), "Adorable. Structurally meaningful.", "def", 0.15f, "cute", 1f),
             I("x_spikes", "Bolt-On Spikes", "gear", 2, "", 300, C("scrap", 70, "materials", 40), "For the specimen that isn't quite pointy enough.", "atk", 0.16f, "thorns", 0.10f),
             I("x_snack", "Snack Harness", "gear", 2, "", 300, C("materials", 50, "biomass", 40), "Hands-free biomass. Hugely popular.", "hp", 0.16f, "food", 0.10f),
-            I("x_goggles", "Flight Goggles", "gear", 2, "exp_1", 300, C("scrap", 50, "materials", 40), "Goggles. They do nothing. (They add 10% speed.)", "spd", 0.10f, "detect", 2f),
+            I("x_goggles", "Flight Goggles", "gear", 2, "exp_1", 300, C("scrap", 50, "materials", 40), "Entirely decorative, the specimen insists, while going 10% faster.", "spd", 0.10f, "detect", 2f),
             I("x_booster", "Booster Pack", "gear", 3, "phy_2", 900, C("circuits", 25, "scrap", 80), "A car battery and a dream.", "power", 3f, "spd", 0.06f, "atk", 0.06f),
             I("x_bowtie", "Formal Bow Tie", "gear", 3, "con_2", 900, C("materials", 80, "vouchers", 200), "Raises the tone and, somehow, the IQ.", "int", 0.15f, "research", 3f, "contain", -4f),
             I("x_crown", "Cardboard Crown", "gear", 3, "con_3", 900, C("materials", 60, "vouchers", 300), "It thinks it's in charge now. Performance has improved, so nobody has corrected it.", "atk", 0.10f, "def", 0.10f, "hp", 0.10f),
@@ -183,7 +183,7 @@ namespace Area69
             new ChipDef { id = "poet", name = "Poet", desc = "+10% XP. Glitches more. Writes haiku about corridors.", quirk = "{r} has composed an ode to a fire extinguisher and is seeking feedback.", mods = RoomData.M("xp", 0.10f, "glitch", 0.3f) },
             new ChipDef { id = "gremlinchip", name = "Chaos Gremlin", desc = "+10% crit. Glitches a lot more.", quirk = "{r} has swapped all the door signs. Again.", mods = RoomData.M("crit", 0.10f, "glitch", 0.6f) },
             new ChipDef { id = "bookkeeper", name = "Bookkeeper", desc = "+8% work efficiency in its room. Audits you.", quirk = "{r} has flagged the director's biscuit expenditure as 'structurally unsustainable'.", mods = RoomData.M("work", 0.08f) },
-            new ChipDef { id = "paranoidchip", name = "Paranoid Android", desc = "+15% defence. Sighs.", quirk = "{r} says it has a terrible pain in all the diodes down its left side.", mods = RoomData.M("def", 0.15f, "morale", -1f) },
+            new ChipDef { id = "paranoidchip", name = "Worrier", desc = "+15% defence. Sighs.", quirk = "{r} has filed a risk assessment for the act of filing risk assessments.", mods = RoomData.M("def", 0.15f, "morale", -1f) },
         };
 
         static Dictionary<string, ItemDef> byId;
