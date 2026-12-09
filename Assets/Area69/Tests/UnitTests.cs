@@ -522,5 +522,67 @@ namespace Area69.Tests
                 Assert.AreEqual("", h.cls);
             }
         }
+        [Test]
+        public void Cloning_ChargesOnce_MakesOnePerson_AndWaitsForABed()
+        {
+            var sim = TestKit.RichWorld(71);
+            var g = sim.g;
+            g.S.cooldowns["incident"] = long.MaxValue / 2;
+            Human src = null;
+            foreach (var h in g.S.humans) if (g.CloneBlocker(h) == null && h.level >= 4) { src = h; break; }
+            Assert.IsNotNull(src, "nobody in the rich world can be cloned");
+            var cost = g.CloneCost(src);
+            foreach (var kv in cost) Assert.Greater(kv.Value, 0, kv.Key);
+            var before = new Dictionary<string, double>(g.S.res);
+            Assert.IsTrue(g.StartClone(src));
+            foreach (var kv in cost) Assert.AreEqual(before[kv.Key] - kv.Value, g.Res(kv.Key), 1e-6, "the vat charged the wrong amount of " + kv.Key);
+            Assert.IsTrue(g.UnitReady(Game.Ref(src)), "being copied does not take the original off duty");
+            Human other = null;
+            foreach (var h in g.S.humans) if (h != src && h.cloneOf < 0) { other = h; break; }
+            Assert.AreEqual("The vat is occupied.", g.CloneBlocker(other));
+            Assert.IsFalse(g.StartClone(other));
+            Job job = null; foreach (var j in g.S.jobs) if (j.kind == "clone") job = j;
+            Assert.IsNotNull(job);
+            Assert.AreEqual("Not ready.", g.RevealCloneBlocker(job)); Assert.IsNull(g.RevealClone(job));
+            Assert.AreEqual("Not ready.", g.RevealCloneBlocker(null));
+            sim.Jump((job.end - g.S.clock) / 1000.0 + 5);
+            Assert.IsTrue(job.done, "the vat never finished");
+
+            // No bed: the clone waits in the vat and nothing is lost.
+            int pop = g.S.humans.Count;
+            var spare = new List<Human>();
+            while (g.S.humans.Count < g.PopCap()) spare.Add(TestKit.AddHuman(g, (uint)(500 + spare.Count)));
+            StringAssert.StartsWith("No free bed", g.RevealCloneBlocker(job));
+            Assert.IsNull(g.RevealClone(job));
+            CollectionAssert.Contains(g.S.jobs, job, "a clone with no bed was thrown away");
+            sim.Jump(3 * 86400);
+            CollectionAssert.Contains(g.S.jobs, job, "a waiting clone expired");
+            foreach (var h in spare) g.S.humans.Remove(h);
+            g.Touch();
+            Assert.AreEqual(pop, g.S.humans.Count);
+
+            Assert.IsNull(g.RevealCloneBlocker(job));
+            var clone = g.RevealClone(job);
+            Assert.IsNotNull(clone);
+            Assert.AreEqual(pop + 1, g.S.humans.Count);
+            Assert.AreEqual(src.id, clone.cloneOf); Assert.AreNotEqual(src.id, clone.id);
+            StringAssert.StartsWith(src.name.Split(' ')[0] + " ", clone.name); Assert.AreNotEqual(src.name, clone.name);
+            Assert.AreEqual(Math.Max(1, src.level / 2), clone.level);
+            for (int i = 0; i < 8; i++) { Assert.LessOrEqual(clone.attrs[i], src.attrs[i], "a clone is never better than the original"); Assert.GreaterOrEqual(clone.attrs[i], Math.Max(1, src.attrs[i] - 1)); }
+            Assert.AreEqual(clone.rel[src.id], src.rel[clone.id]);
+            Assert.AreEqual(1, g.Stat("clones"));
+            // The same job cannot be opened twice (a screen holding a stale reference), and a clone cannot be cloned.
+            Assert.AreEqual("Not ready.", g.RevealCloneBlocker(job));
+            Assert.IsNull(g.RevealClone(job));
+            Assert.AreEqual(pop + 1, g.S.humans.Count, "one vat produced two people");
+            Assert.AreEqual(1, g.Stat("clones"));
+            StringAssert.Contains("Clones of clones", g.CloneBlocker(clone));
+            Assert.IsFalse(g.StartClone(clone));
+            Assert.AreEqual("", TestKit.Report(TestKit.Violations(g)));
+            // It survives a save.
+            var copy = TestKit.SaveAndReload(sim);
+            Human again = null; foreach (var h in copy.S.humans) if (h.id == clone.id) again = h;
+            Assert.IsNotNull(again); Assert.AreEqual(src.id, again.cloneOf); Assert.AreEqual(clone.name, again.name);
+        }
     }
 }

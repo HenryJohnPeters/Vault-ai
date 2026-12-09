@@ -22,11 +22,13 @@ namespace Area69.UI
             // ---- departments (bodies replaced screen by screen; see Screens/StubScreens.cs)
             Register("people", "Staff", "people", "base", PeopleScreen);
             Register("specimens", "Specimens", "aliens", "lab", SpecimensScreen,
-                () => G.S.aliens.Count > 0 || G.HasRoom("contain") ? null : "Build Alien Containment first. Specimens do not keep in a drawer.");
+                () => G.S.aliens.Count > 0 || G.HasRoom("contain") ? null : "Build Alien Containment first. Specimens do not keep in a drawer.", true, SpecimensBack);
             Register("genetics", "Genetics", "dna", "lab", GeneticsScreen,
-                () => G.HasRoom("genelab") || G.HasRoom("mutation") ? null : "Build a Genetics Laboratory first.");
+                () => G.HasRoom("genelab") || G.HasRoom("mutation") ? null : "Build a Genetics Laboratory first.", true, GeneticsBack);
+            TutorialTarget("mutate", "genetics", GeneticsTutorialTarget);
+            TutorialTarget("reveal", "genetics", GeneticsTutorialTarget);
             Register("breeding", "Breeding", "egg", "lab", BreedingScreen,
-                () => !G.BreedingUnlocked() ? "Needs research: " + ResearchNameWithFeat("breeding") + "." : (G.RoomWithFunc("breed") == null ? "Build a Breeding Chamber first." : null));
+                () => !G.BreedingUnlocked() ? "Needs research: " + ResearchNameWithFeat("breeding") + "." : (G.RoomWithFunc("breed") == null ? "Build a Breeding Chamber first." : null), true, BreedingBack);
             Register("expeditions", "Expeditions", "map", "wasteland", ExpeditionsScreen,
                 () => G.HasRoom("exphq") ? null : "Build Expedition Headquarters first.");
             Register("battle", "Battle", "battle", "battle", BattleScreen);
@@ -37,7 +39,7 @@ namespace Area69.UI
             Register("robots", "Robots", "robots", "base", RobotsScreen,
                 () => G.RobotsUnlocked() ? null : "Build a Robotics Factory first. The toaster does not count. Yet.");
             Register("dave", "DAVE", "dave", "base", DaveScreen);
-            Register("incidents", "Incidents", "incident", "base", IncidentsScreen);
+            Register("incidents", "Incidents", "incident", "base", IncidentsScreen, null, true, IncidentsBack);
             Register("daily", "Daily Briefing", "daily", "base", DailyScreen,
                 () => G.TutorialDone ? null : "Finish orientation first. DAVE insists.");
             Register("trade", "Trade", "trade", "wasteland", TradeScreen,
@@ -45,6 +47,7 @@ namespace Area69.UI
             Register("codex", "Codex", "codex", "lab", CodexScreen);
             Register("records", "Records", "trophy", "base", RecordsScreen);
             Register("shop", "Supporter Shop", "shop", "menu", ShopScreen);
+            Register("runover", "Final Report", "hardcore", "menu", RunOverScreen, null, true, RunOverBack);
             Register("sharecard", "Share Card", "share", "base", ShareCardScreen);
         }
 

@@ -325,7 +325,37 @@ namespace Area69
             if (it.rarity >= 2) it.affix = ItemData.Affixes[rng.Range(0, ItemData.Affixes.Count)].id;
             S.items.Add(it);
             AddStat("items.found");
+            RecycleOverflow(it);
             return it;
+        }
+
+        /// <summary>How many pieces of equipment the stores hold.</summary>
+        public int ItemCap() { return B.itemCap; }
+
+        /// <summary>
+        /// Keeps the equipment stores bounded: when a new item pushes them over the cap, the least valuable
+        /// unequipped item (never the new one) is salvaged automatically, and the player is told.
+        /// </summary>
+        void RecycleOverflow(Item keep)
+        {
+            int guard = 0;
+            while (S.items.Count > ItemCap() && guard++ < 8)
+            {
+                Item worst = null; int worstScore = int.MaxValue;
+                for (int i = 0; i < S.items.Count; i++)
+                {
+                    var c = S.items[i];
+                    if (c == keep || c.owner != "") continue;
+                    var d = ItemData.Get(c.def);
+                    int score = c.rarity * 100 + (d != null ? d.tier : 1) * 10 + c.level;
+                    if (score < worstScore) { worstScore = score; worst = c; }
+                }
+                if (worst == null) return;
+                string name = ItemName(worst);
+                if (!SalvageItem(worst)) return;
+                AddStat("items.recycled");
+                Toast("Stores full: " + name + " was recycled for scrap.", "info");
+            }
         }
 
         /// <summary>Random equipment appropriate to a tier (1..4) – used by loot, events and rewards.</summary>

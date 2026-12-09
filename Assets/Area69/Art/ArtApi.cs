@@ -47,17 +47,17 @@ namespace Area69.Art
     {
         /// <summary>Interior of a built room for the cross-section view (back wall, floor, props that identify the
         /// room at a glance and get richer with level 1..5). state: ok | building | upgrading | damaged | off.</summary>
-        public static void DrawRoom(Painter p, float w, float h, string roomDefId, int level, ThemeDef theme, float t, string state = "ok") { ArtFallback.Box(p, w, h, 210); }
+        public static void DrawRoom(Painter p, float w, float h, string roomDefId, int level, ThemeDef theme, float t, string state = "ok") { RoomImpl(p, w, h, roomDefId, level, theme, t, state); }
         /// <summary>One grid cell of solid rock (seeded so neighbouring cells differ). feature: "" or a cell feature
         /// id from Game.CellFeature (ore, fossil, cache, pipe ...).</summary>
-        public static void DrawRock(Painter p, float w, float h, uint seed, string feature, ThemeDef theme) { ArtFallback.Box(p, w, h, 25); }
+        public static void DrawRock(Painter p, float w, float h, uint seed, string feature, ThemeDef theme) { RockImpl(p, w, h, seed, feature, theme); }
         /// <summary>An excavated but empty cell.</summary>
-        public static void DrawCavity(Painter p, float w, float h, uint seed, ThemeDef theme) { ArtFallback.Box(p, w, h, 240); }
+        public static void DrawCavity(Painter p, float w, float h, uint seed, ThemeDef theme) { CavityImpl(p, w, h, seed, theme); }
         /// <summary>The wasteland surface strip above the facility: sky (dayPhase 0..1, 0 = midnight), ruins, the
         /// disguised entrance. siege = an Extinction Event is overdue.</summary>
-        public static void DrawSurface(Painter p, float w, float h, float dayPhase, float t, bool siege) { ArtFallback.Box(p, w, h, 30); }
+        public static void DrawSurface(Painter p, float w, float h, float dayPhase, float t, bool siege) { SurfaceImpl(p, w, h, dayPhase, t, siege); }
         /// <summary>Lift shaft segment.</summary>
-        public static void DrawLift(Painter p, float w, float h, ThemeDef theme) { ArtFallback.Box(p, w, h, 0); }
+        public static void DrawLift(Painter p, float w, float h, ThemeDef theme) { LiftImpl(p, w, h, theme); }
     }
 
     public static partial class IconArt
@@ -68,8 +68,8 @@ namespace Area69.Art
         /// settings codex calendar trophy dave lock check cross plus minus info warn clock heart star skull share
         /// back close menu play pause speed gift ad sound music haptic save trash edit swap up down left right
         /// home incident report trade weekly daily shield sword boot brain dna egg.</summary>
-        public static void Draw(Painter p, float w, float h, string iconId, Col colour) { ArtFallback.Dot(p, w, h, colour); }
-        public static bool Has(string iconId) { return false; }
+        public static void Draw(Painter p, float w, float h, string iconId, Col colour) { DrawImpl(p, w, h, iconId, colour); }
+        public static bool Has(string iconId) { return HasImpl(iconId); }
     }
 
     public static partial class ItemArt

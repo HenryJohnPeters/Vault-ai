@@ -180,6 +180,13 @@ namespace Area69.Preview
             Send(ctx, 200, "application/json", sb.ToString());
         }
 
+        static int EventSize(EventDef e)
+        {
+            int n = (e.text ?? "").Length + (e.title ?? "").Length;
+            for (int i = 0; i < e.choices.Count; i++) n += 60 + (e.choices[i].label ?? "").Length + (e.choices[i].cost.Count > 0 ? 30 : 0) + (e.choices[i].checkRole != "" ? 60 : 0);
+            return n;
+        }
+
         static int Int(string s, int fallback) { int v; return int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out v) ? v : fallback; }
 
         static VNode FindById(string id)
@@ -301,6 +308,32 @@ namespace Area69.Preview
                         case "recruit": app.G.RecruitNow(app.G.R); break;
                         case "alien": { var a = app.G.NewAlien(q["species"] ?? "goblin", app.G.R, "the preview", 1); if (a != null) app.G.AddAlien(a, true); break; }
                         case "event": app.G.FireEvent(q["id"] ?? ""); break;
+                        case "staffkit": CheatsStaff.Kit(app, q["kit"] ?? "mid", ms => { plat.SkipMs += ms; Frame(0.05); }); break;
+                        case "labkit": CheatsGenetics.Kit(app, q["kit"] ?? "mid", () => { plat.SkipMs += 1000; Frame(0.05); }); break;
+                        case "pref": CheatsGenetics.Pref(app, q["k"], q["v"]); break;
+                        case "sharefails": plat.ShareFails = q["v"] == "1"; break;
+                        // ---- bureau screens (incidents, shop, run-over)
+                        case "runover":
+                        {
+                            var end = typeof(Game).GetMethod("EndRun", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                            if (end != null) end.Invoke(app.G, new object[] { q["reason"] ?? "The preview host pulled the plug." });
+                            break;
+                        }
+                        case "eventbig":    // fires the n-th wordiest event (0 = longest) if its cast can be bound right now
+                        {
+                            var evs = new List<EventDef>(ContentRegistry.Events);
+                            evs.Sort((x, y) => EventSize(y).CompareTo(EventSize(x)));
+                            int n = Int(q["n"], 0);
+                            if (n >= 0 && n < evs.Count) app.G.FireEvent(evs[n].id);
+                            break;
+                        }
+                        case "store": plat.StoreOff = q["on"] == "0"; app.Version++; break;
+                        case "roomlevel":   // sets a room's level outright (the Command Centre gates half the game)
+                        {
+                            var room = app.G.RoomOfDef(q["room"] ?? "command");
+                            if (room != null) { room.level = Math.Max(1, Int(q["n"], 2)); app.G.Touch(); }
+                            break;
+                        }
                         default: Send(ctx, 400, "text/plain", "unknown cheat"); return;
                     }
                     Frame(0.02); Reply(ctx, cv); return;
@@ -312,6 +345,7 @@ namespace Area69.Preview
                     errors.Clear(); artErrors.Clear();
                     NewApp(); Reply(ctx, -2); return;
                 }
+                case "/api/staffstate": Send(ctx, 200, "application/json", CheatsStaff.StateJson(app)); return;
                 case "/api/state": EnsureRendered(); Send(ctx, 200, "application/json", StateJson()); return;
                 case "/api/log":
                     Send(ctx, 200, "application/json", JsonSerializer.Serialize(new Dictionary<string, object> { { "errors", errors }, { "artErrors", artErrors }, { "platform", plat.Log }, { "music", plat.MusicNow }, { "notifications", plat.Scheduled.Count } }));

@@ -17,8 +17,9 @@ namespace Area69
 
         public bool ExtinctionDue() { return !S.runOver && S.day.survivalDay >= NextExtinctionDay(); }
 
-        /// <summary>Due since an earlier day: the siege penalty applies.</summary>
-        public bool ExtinctionOverdue() { return !S.runOver && S.day.survivalDay > NextExtinctionDay(); }
+        /// <summary>Due since an earlier day: the siege penalty applies. Never during orientation, so a player
+        /// who takes a week over the tutorial is not locked out of the expedition it asks for.</summary>
+        public bool ExtinctionOverdue() { return !S.runOver && TutorialDone && S.day.survivalDay > NextExtinctionDay(); }
 
         ExtinctionDef cachedExt;
         int cachedExtDay = -1;

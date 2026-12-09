@@ -149,7 +149,8 @@ namespace Area69
             long target = S.clock + dtMs;
             long capMs = (long)(OfflineCapHours() * 3600000.0);
             long simulated = 0;
-            long stepMs = (long)(B.offlineStepSec * 1000);
+            // Long absences integrate in coarser steps so returning to a big facility stays quick on a phone.
+            long stepMs = (long)((dtMs > 30 * 60 * 1000 ? B.offlineStepSec * B.offlineCoarseFactor : B.offlineStepSec) * 1000);
             while (S.clock < target)
             {
                 if (simulated >= capMs)

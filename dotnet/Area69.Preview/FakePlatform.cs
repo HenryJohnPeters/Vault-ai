@@ -63,11 +63,15 @@ namespace Area69.Preview
             string file = Path.Combine(outDir, "share-" + (++shareSerial) + ".html");
             try { File.WriteAllText(file, Html.Standalone(card, width, height, title)); } catch (Exception e) { L("share failed " + e.Message); }
             L("share \"" + title + "\" -> " + file + " | " + text);
-            Deferred.Add(() => done(true));
+            bool ok = !ShareFails;
+            Deferred.Add(() => done(ok));
         }
+        /// <summary>Play-tests set this to exercise the "nowhere to share to" path.</summary>
+        public bool ShareFails;
         public void CopyText(string text) { L("copy " + text); }
 
-        public bool StoreAvailable { get { return true; } }
+        public bool StoreOff;   // preview cheat: pretend the device has no store
+        public bool StoreAvailable { get { return !StoreOff; } }
         public string PriceOf(string productId) { return null; }
         public void Purchase(string productId, Action<bool, string> done)
         {

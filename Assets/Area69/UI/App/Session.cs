@@ -210,6 +210,7 @@ namespace Area69.UI
             else if (g.S.away != null) ShowAwayReport();
             else if (!isNew && g.TutorialDone) Say(g.DaveGreeting(Local()), "greet");
             if (g.S.battle != null && !g.S.runOver) Go("battle");
+            OfferDailyReport();                    // the morning briefing, once per new survival day (Screens/DailyScreen.cs)
         }
 
         /// <summary>Saves and returns to the title screen.</summary>
@@ -283,7 +284,7 @@ namespace Area69.UI
                     case "save": saveRequested = true; break;
                     case "dave": Say(s.text, s.arg); break;
                     case "tutorial": tutCollapsed = false; if (s.text == "done") P.Sfx("victory_big"); break;   // stingers are plain Sfx ids on the host
-                    case "incident": if (s.arg == "bad" && Prefs.haptics) P.Haptic("medium"); break;
+                    case "incident": if (s.arg == "bad" && Prefs.haptics) P.Haptic("medium"); IncidentArrived(s.text, s.arg); break;
                     case "runover": ShowRunOver(s.text); break;
                     case "theme": Theme.Apply(Prefs, G.S.monet.equippedTheme); break;
                     case "notifydone": break;   // the simulation already sent a toast; badges refresh with this render
@@ -326,7 +327,7 @@ namespace Area69.UI
         void ShowAwayReport()
         {
             if (G == null || G.S.away == null || ModalOpen("away")) return;
-            OpenDialog("away", AwayDialog, false, () => { if (G != null) { G.DismissAway(); Say(G.DaveGreeting(Local()), "greet"); } });
+            OpenDialog("away", AwayDialog, false, () => { if (G != null) { G.DismissAway(); Say(G.DaveGreeting(Local()), "greet"); OfferDailyReport(); } });
         }
 
         VNode AwayDialog()
@@ -370,6 +371,7 @@ namespace Area69.UI
 
         void ShowRunOver(string reason)
         {
+            if (RunOverFlow(reason)) return;      // the full-screen final report (Screens/RunOverScreen.cs)
             if (ModalOpen("runover")) return;
             P.Sfx("defeat");
             OpenDialog("runover", () =>

@@ -38,6 +38,8 @@ namespace Area69
         // ---- time & offline
         public float offlineCapHours = 10f;          // production catch-up cap (extended by DAVE modules / research)
         public float offlineStepSec = 60f;           // integration step for catch-up
+        public float offlineCoarseFactor = 5f;       // step multiplier for absences longer than half an hour
+        public int itemCap = 80;                     // equipment the stores hold before the oldest junk is recycled
         public float maxJumpDays = 60f;              // absolute clamp on a single clock jump
         public float rollbackToleranceSec = 120f;    // backwards clock changes smaller than this are ignored silently
         public int maxOfflineIncidents = 2;

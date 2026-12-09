@@ -478,7 +478,7 @@ namespace Area69
             if (def == null || crates <= 0 || def.prod == "") return 0;
             double per = Math.Max(1, RoomOutputForCrate(room, def) * B.crateValueMin);
             double got = Gain(def.prod, per * crates);
-            room.buffer -= crates;
+            room.buffer = Math.Max(0, room.buffer - crates);     // CratesIn rounds up within 1e-6: never leave a negative crumb
             AddStat("crates", crates);
             for (int k = 0; k < room.staff.Count; k++)
             {
