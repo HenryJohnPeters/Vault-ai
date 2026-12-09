@@ -13,9 +13,6 @@ namespace Area69.UI
         string recTab = "achievements";         // achievements | run | hall | log
         string logKind = "all";
 
-        // AchievementDef carries no "secret" flag, so the two that are funnier as a surprise are kept quiet here.
-        static readonly HashSet<string> secretAchievements = new HashSet<string> { "love", "keith" };
-
         VNode RecordsScreen()
         {
             if (Arg != "")
@@ -62,7 +59,7 @@ namespace Area69.UI
             {
                 var a = order[i];
                 bool got = G.S.achievements.Contains(a.id);
-                bool secret = !got && secretAchievements.Contains(a.id);
+                bool secret = !got && a.secret;      // the data says which ones are a surprise
                 Col c = got ? Theme.Good : secret ? Theme.Cyan : Theme.Dim;
                 var card = V.Row("panel-inset",
                     V.Box(null, Kit.Icon(got ? "trophy" : secret ? "lock" : "trophy", 30, c)).St(new Style().Size(56, 56).Radius(28).Center().Border(3, c).Margin(0, 0, 12, 0).Bg(got ? Theme.GoodDark.A(0.35f) : Theme.Bg1)),

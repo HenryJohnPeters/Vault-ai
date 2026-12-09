@@ -33,11 +33,10 @@ namespace Area69.Unity
                 rt.name = "AREA69 share card";
                 if (!rt.Create()) { Cleanup(); return false; }
 
-                panel = ScriptableObject.CreateInstance<PanelSettings>();
-                panel.name = "AREA69 share panel";
-                panel.themeStyleSheet = theme;
+                panel = Area69Boot.NewPanel("AREA69 share panel", theme);       // same shader-carrying asset as the main panel
                 panel.scaleMode = PanelScaleMode.ConstantPixelSize;
                 panel.scale = scale;
+                panel.targetDisplay = 0;
                 panel.targetTexture = rt;
                 panel.clearColor = true;
                 panel.colorClearValue = new Color(0f, 0f, 0f, 0f);
@@ -63,7 +62,8 @@ namespace Area69.Unity
                 root.Add(mount);
 
                 renderer = new UiRenderer(mount, null) { ReducedMotion = true, ArtTime = artTime };
-                renderer.Show(card);
+                // the same wrapper the preview host renders cards in: a fixed-size "root" box
+                renderer.Show(V.Box("root", card).St(new Style().Size(width, height)));
                 return true;
             }
             catch (Exception e)

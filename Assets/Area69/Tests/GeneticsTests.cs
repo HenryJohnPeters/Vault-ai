@@ -446,6 +446,7 @@ namespace Area69.Tests
             var sim = TestKit.Open(32);
             var g = sim.g;
             g.S.cooldowns["incident"] = long.MaxValue / 2;
+            g.S.arrivals.Clear();       // no starter goblin moving in: this cell is for exactly three guests
             var cell = TestKit.AddRoom(g, "contain");
             var hydro = g.RoomOfDef("hydro");
             var list = new List<Alien>();

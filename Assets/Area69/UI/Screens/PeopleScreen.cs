@@ -940,7 +940,7 @@ namespace Area69.UI
                 V.Box(null,
                     V.Text(c.name, "t-bold t-wrap"),
                     V.Text(desc, "t-sm c-dim t-wrap"),
-                    Kit.CostRow(G, c.cost, c.blocker, G.Duration(c.sec, "train.speed") / 1000.0).St(Ps().Margin(0, 4, 0, 0))).St(Ps().Grow(1).Shrink(1).Basis(0).Margin(12, 0, 10, 0)),
+                    Kit.CostRow(G, c.cost, c.blocker, c.sec).St(Ps().Margin(0, 4, 0, 0))).St(Ps().Grow(1).Shrink(1).Basis(0).Margin(12, 0, 10, 0)),
                 Kit.Btn("btn.train." + CourseId(c.id), "Enrol", () =>
                 {
                     if (G.StartTraining(r, cid)) Toast(Game.First(h.name) + " has been enrolled: " + c.name + ".", "good");
@@ -975,9 +975,13 @@ namespace Area69.UI
                 col.Add(Kit.Paper(null, page));
             }
             col.Add(Kit.Section("Personnel actions"));
+            // The Game decides who may go and says what it costs; the screen only asks twice.
+            string noDismiss = G.DismissBlocker(h);
             col.Add(V.Row("row",
-                Kit.Grow(Kit.Dim("Dismissal requires Form 0. Nobody has ever found Form 0.")),
-                Kit.Btn("btn.person.dismiss", "Dismiss", null, "ghost", "trash", "Nobody leaves AREA 69. The door only opens inwards, and DAVE has checked the contracts.").St(Ps().Margin(10, 0, 0, 0))));
+                Kit.Grow(Kit.Dim(noDismiss ?? "Dismissal is permanent. Equipment is handed back at the door.")),
+                Kit.Btn("btn.person.dismiss", "Dismiss", () => Confirm("Dismiss " + Game.First(h.name) + "?", G.DismissNote(h), "Dismiss",
+                    () => { string name = h.name; if (G.DismissHuman(h)) { Toast(name + " has left the building.", "info"); Go("people"); } }, true, "Keep"),
+                    "ghost", "trash", noDismiss).St(Ps().Margin(10, 0, 0, 0))));
             return col;
         }
     }

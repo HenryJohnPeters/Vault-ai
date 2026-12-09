@@ -269,7 +269,7 @@ namespace Area69
             e.spec = spec != null ? spec.prodMult : 1f;
             e.global = 1f;
             if (def.prod != "") e.global += Mod("prod." + def.prod) + Mod("prod.all");
-            if (ExtinctionOverdue()) e.global -= 0.10f;     // under siege: everyone is a bit distracted
+            if (ExtinctionOverdue()) e.global -= SiegePenalty;     // under siege: everyone is a bit distracted
             e.input = 1f;
             if (def.eat != "" && Res(def.eat) <= 0.01) e.input = 0f;
             e.total = e.staff * e.power * e.adjacency * e.spec * e.global * e.input * LevelMult(room);

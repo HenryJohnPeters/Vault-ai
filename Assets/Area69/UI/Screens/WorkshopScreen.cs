@@ -28,7 +28,7 @@ namespace Area69.UI
             var S = G.S;
             int spare = 0;
             for (int i = 0; i < S.items.Count; i++) if (S.items[i].owner == "") spare++;
-            string[] names = { "Craft", "Supplies", "Inventory  " + S.items.Count };
+            string[] names = { "Craft", "Supplies", "Inventory  " + G.ItemCount() + "/" + G.ItemCap() };
             if (Array.IndexOf(workTabs, workTab) < 0) workTab = "craft";
 
             VNode page;
@@ -42,7 +42,7 @@ namespace Area69.UI
                 Kit.Tabs("tab.work", workTabs, names, workTab, v => workTab = v, workTabIcons).St(Ps().W((CanvasWidth >= 1500 ? 520 : 452) * (Theme.TextScale > 1.05f ? 1.13f : 1f)).Shrink(0)),
                 WorkbenchStrip().St(Ps().Grow(1).Shrink(1).Basis(0).Margin(16, 0, 0, 0))).St(Ps().Margin(0, 0, 0, 12).Al(Align.Stretch));
             var body = V.Box(null, top, page.St(Ps().Grow(1).Shrink(1).Basis(0))).St(Ps().Grow(1).Shrink(1).Basis(0));
-            return Kit.Screen("Workshop", S.items.Count == 0 ? "A bench, a vice and a strongly worded sign" : Fmt.Plural(S.items.Count, "item") + " on the books  ·  " + spare + " spare",
+            return Kit.Screen("Workshop", S.items.Count == 0 ? "A bench, a vice and a strongly worded sign" : G.ItemCount() + " / " + G.ItemCap() + " items on the books  ·  " + spare + " spare",
                 body, ResStrip("scrap", "materials", "circuits"));
         }
 
@@ -335,6 +335,11 @@ namespace Area69.UI
                         if (G.UpgradeItem(it)) Toast(G.ItemName(it) + ". Shinier.", "good");
                     }, uwhy == null ? "primary" : "secondary", "up", uwhy).St(Ps().Margin(10, 0, 0, 0).Self(Align.End))).St(Ps().Margin(0, 6, 0, 0).Al(Align.End)));
             }
+
+            // keepers are never salvaged, and never recycled when the stores run over their limit
+            info.Add(V.Row("row",
+                Kit.Grow(Kit.Dim(it.favourite ? "Marked as a keeper: never salvaged or recycled." : "When the stores are full (" + G.ItemCap() + "), the least valuable spare item is recycled.")),
+                Kit.Btn("btn.item.keep", it.favourite ? "Unmark" : "Keep", () => G.SetItemFavourite(it, !it.favourite), it.favourite ? "primary" : "secondary", "star").St(Ps().Margin(10, 0, 0, 0))).St(Ps().Margin(0, 10, 0, 0)));
 
             // salvage
             string swhy = G.SalvageBlocker(it);

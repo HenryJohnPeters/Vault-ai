@@ -44,28 +44,18 @@ namespace Area69.UI
             return !string.IsNullOrEmpty(live) ? live : "about " + p.priceHint;
         }
 
-        /// <summary>True when this build actually does something with the entitlement.</summary>
-        static bool GrantHonoured(string grant)
-        {
-            return grant == "noads" || grant.StartsWith("theme:") || grant == "card:gold";
-        }
-
-        static bool ProductSellable(ProductDef p)
-        {
-            for (int i = 0; i < p.grants.Length; i++) if (GrantHonoured(p.grants[i])) return true;
-            return false;
-        }
-
+        /// <summary>
+        /// What an entitlement is, in the words the shop uses. Every grant in the catalogue (Core/Data/Meta.cs) is
+        /// honoured by this build: "noads" (Game.CanShowInterstitial), "theme:<id>" (Theme.Apply, room art),
+        /// "card:gold" (the share-card frame) and "badge:supporter" (the lanyard by the facility name).
+        /// </summary>
         static void GrantLook(string grant, out string icon, out string text)
         {
             if (grant == "noads") { icon = "ad"; text = "No interstitial adverts, ever. (Rewarded adverts stay what they were: optional.)"; }
             else if (grant.StartsWith("theme:")) { icon = "home"; text = "Facility theme: " + MetaData.Theme(grant.Substring(6)).name + "."; }
             else if (grant == "card:gold") { icon = "share"; text = "Gold-foil frame for share cards."; }
-            else if (grant == "slots:2") { icon = "save"; text = "Two extra facility save files."; }
-            else if (grant == "badge:supporter") { icon = "star"; text = "The Supporter lanyard."; }
-            else if (grant == "outfits:labcoats") { icon = "people"; text = "Six extra staff outfits."; }
-            else if (grant == "accessories:specimen") { icon = "aliens"; text = "Hats, monocles and scarves for specimens."; }
-            else { icon = "gift"; text = grant; }
+            else if (grant == "badge:supporter") { icon = "star"; text = "The Supporter lanyard, worn next to the facility's name."; }
+            else { icon = "gift"; text = Fmt.Cap(grant.Replace(':', ' ')) + "."; }
         }
 
         /// <summary>Starts a purchase. The Game is told only after the platform reports success.</summary>
@@ -74,7 +64,6 @@ namespace Area69.UI
             var p = MetaData.Product(productId);
             if (G == null || p == null) return;
             if (!P.StoreAvailable) { Toast("The store is not available on this device right now. Nothing can be bought, and nothing was charged.", "bad"); return; }
-            if (!ProductSellable(p)) { Toast("That is not on sale in this build.", "info"); return; }
             if (G.ProductOwned(p.id)) { Toast("You already own that. DAVE admires the enthusiasm.", "info"); return; }
             if (buying && Time - buyingSince < 90) { Toast("One purchase at a time. The till is still thinking.", "info"); return; }
             buying = true; buyingSince = Time;
@@ -129,7 +118,6 @@ namespace Area69.UI
                 var got = V.Box(null);
                 for (int i = 0; i < p.grants.Length; i++)
                 {
-                    if (!GrantHonoured(p.grants[i])) continue;
                     string icon, text;
                     GrantLook(p.grants[i], out icon, out text);
                     got.Add(Kit.IconLine("check", text, Theme.Good, "t-body").Key("g" + i));
@@ -182,8 +170,6 @@ namespace Area69.UI
         {
             if (G.ProductOwned(p.id))
                 return V.Row("row", Kit.Icon("check", 24, Theme.Good).St(new Style().Margin(0, 0, 8, 0)), V.Text("Owned. Thank you.", "t-bold c-good")).St(new Style().Min(null, Theme.Touch));
-            if (!ProductSellable(p))
-                return V.Row("row", Kit.Icon("clock", 22, Theme.Dim).St(new Style().Margin(0, 0, 8, 0)), V.Text("Not on sale in this build.", "t-sm c-dim t-wrap").St(new Style().Grow(1).Shrink(1).Basis(0))).St(new Style().Min(null, Theme.Touch));
             if (!P.StoreAvailable)
                 return V.Row("row", Kit.Icon("lock", 22, Theme.Dim).St(new Style().Margin(0, 0, 8, 0)), V.Text("Store unavailable  ·  " + PriceText(p), "t-sm c-dim t-wrap").St(new Style().Grow(1).Shrink(1).Basis(0))).St(new Style().Min(null, Theme.Touch));
             return Kit.Btn(id, "Buy  ·  " + PriceText(p), () => BuyProduct(p.id), "primary", "shop",
@@ -197,13 +183,11 @@ namespace Area69.UI
             var p = MetaData.Product("supporter");
             bool owned = G.ProductOwned(p.id);
             var now = V.Box(null);
-            var later = V.Box(null);
             for (int i = 0; i < p.grants.Length; i++)
             {
                 string icon, text;
                 GrantLook(p.grants[i], out icon, out text);
-                if (GrantHonoured(p.grants[i])) now.Add(Kit.IconLine(owned ? "check" : icon, text, owned ? Theme.Good : Theme.Text, "t-body", 24).Key("g" + i));
-                else later.Add(Kit.IconLine(icon, text, Theme.Dim, "t-sm", 20).Key("g" + i));
+                now.Add(Kit.IconLine(owned ? "check" : icon, text, owned ? Theme.Good : Theme.Text, "t-body", 24).Key("g" + i));
             }
             var exec = MetaData.Theme("executive");
 
@@ -216,12 +200,10 @@ namespace Area69.UI
                     owned ? Kit.Tag("Owned", Theme.Good, "check").St(new Style().Self(Align.Start)) : null).St(new Style().Al(Align.Start)),
                 V.Box(null).St(new Style().H(2).Bg(Theme.LineSoft).Margin(0, 8, 0, 8)),
                 Kit.ScrollY("shop.supporter",
-                    V.Text("WHAT YOU GET TODAY", "t-cap"),
+                    V.Text("WHAT YOU GET", "t-cap"),
                     now,
-                    later.kids == null ? null : V.Box(null,
-                        V.Text("LISTED, BUT NOT SWITCHED ON IN THIS BUILD", "t-cap").St(new Style().Margin(0, 10, 0, 0)),
-                        later,
-                        Kit.Dim("We would rather say so than let you find out. The entitlement is recorded with the purchase.")),
+                    Kit.Gap(8),
+                    Kit.Dim("That is the whole list. Everything on it works today."),
                     Kit.Gap(8)),
                 V.Row("row",
                     V.Box(null,
@@ -270,30 +252,12 @@ namespace Area69.UI
                 frames.Add(b);
             }
 
-            // cosmetics that exist as products but do nothing yet: listed, never sold
-            var extras = V.Box(null);
-            for (int i = 0; i < MetaData.Products.Count; i++)
-            {
-                var p = MetaData.Products[i];
-                if (p.kind != "cosmetic" || ProductSellable(p)) continue;
-                extras.Add(V.Row("panel-inset",
-                    Kit.Icon("clock", 26, Theme.Dim).St(new Style().Margin(0, 0, 12, 0)),
-                    V.Box(null,
-                        V.Text(p.name, "t-bold t-wrap"),
-                        V.Text(p.desc, "t-sm c-dim t-wrap")).St(new Style().Grow(1).Shrink(1).Basis(0)),
-                    Kit.Tag("Not on sale yet", Theme.Dim).St(new Style().Self(Align.Center).Margin(10, 0, 0, 0))).Key("extra." + p.id).St(new Style().Margin(0, 0, 10, 8).Al(Align.Center)));
-            }
-
             return V.Box("panel",
                 Kit.ScrollY("shop.themes",
                     V.Row("row", Kit.Cut("FACILITY THEMES  ·  WALLS, TRIM AND LIGHTING ONLY", "t-cap c-hazard"), V.Text(MetaData.Themes.Count + " designs", "t-sm c-dim")).St(new Style().Margin(0, 0, 0, 8)),
                     grid,
                     Kit.Section("Share-card frames"),
-                    frames,
-                    extras.kids == null ? null : V.Box(null,
-                        Kit.Section("In the wardrobe, not in the shop"),
-                        Kit.Dim("These are planned but this build does not dress anyone in them yet, so they are not for sale.").St(new Style().Margin(0, 0, 0, 8)),
-                        extras))).St(new Style().Grow(1).Shrink(1).Basis(0).Pad(16, 12, 6, 8));
+                    frames)).St(new Style().Grow(1).Shrink(1).Basis(0).Pad(16, 12, 6, 8));
         }
 
         VNode ThemeCard(ThemeDef t)

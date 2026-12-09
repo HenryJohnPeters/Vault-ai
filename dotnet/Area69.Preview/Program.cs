@@ -28,6 +28,7 @@ namespace Area69.Preview
         static uint seed;
         static string dir;
         static float width = 1280;
+        static DateTime? clockBase;
 
         static string Arg(string[] a, string name, string fallback)
         {
@@ -93,6 +94,7 @@ namespace Area69.Preview
         static void NewApp()
         {
             plat = new FakePlatform(dir);
+            plat.FixedStart = clockBase;
             app = new UiApp(plat);
             app.CanvasWidth = width;
             app.SeedOverride = seed;
@@ -343,6 +345,8 @@ namespace Area69.Preview
                 {
                     if (q["wipe"] == "1" && Directory.Exists(dir)) Directory.Delete(dir, true);
                     if (q["seed"] != null) seed = uint.Parse(q["seed"], CultureInfo.InvariantCulture);
+                    // clock=2026-03-02T08:30:00 pins the fake device clock for this and later resets; clock=real unpins it
+                    if (q["clock"] != null) clockBase = q["clock"] == "real" ? (DateTime?)null : DateTime.Parse(q["clock"], CultureInfo.InvariantCulture);
                     errors.Clear(); artErrors.Clear();
                     NewApp(); Reply(ctx, -2); return;
                 }
@@ -377,6 +381,12 @@ namespace Area69.Preview
             d["toasts"] = app.ToastCount;
             d["lastToast"] = app.LastToast;
             d["dave"] = app.DaveLineOnScreen;
+            d["daveWaiting"] = app.DaveWaiting;
+            d["daveDropped"] = app.DaveDropped;
+            d["ceremony"] = app.CeremonyNow;
+            d["toastsSuppressed"] = app.ToastsSuppressed;
+            d["interstitials"] = plat.Interstitials;
+            d["time"] = app.Time;
             d["width"] = app.CanvasWidth;
             d["nodes"] = last.nodes;
             d["music"] = plat.MusicNow;
@@ -413,6 +423,20 @@ namespace Area69.Preview
                 d["incidents"] = g.PendingIncidentCount();
                 d["away"] = S.away != null;
                 d["extinctionIn"] = g.DaysToExtinction();
+                d["extinctionsSurvived"] = S.day.extinctionsSurvived;
+                d["score"] = g.Score();
+                d["sessions"] = S.monet.sessions;
+                d["owned"] = S.monet.owned;
+                d["dailySeen"] = S.daily.reportSeen;
+                d["logCount"] = S.log.Count;
+                var roster = new List<string>();
+                foreach (var h in S.humans) roster.Add("h" + h.id + ":" + h.name + ":L" + h.level + ":" + h.cls + ":" + h.room);
+                foreach (var a in S.aliens) roster.Add("a" + a.id + ":" + a.name + ":" + a.species + ":L" + a.level + ":" + Kit.GenomeKey(a.genome));
+                foreach (var r in S.robots) roster.Add("r" + r.id + ":" + r.name + ":" + r.model + ":L" + r.level);
+                d["roster"] = roster;
+                var research = new List<string>(S.research.done); research.Sort();
+                d["research"] = research;
+                d["items"] = S.items.Count;
             }
             return JsonSerializer.Serialize(d);
         }

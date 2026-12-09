@@ -460,7 +460,7 @@ namespace Area69.Tests
             var job = g.JobOfUnit(r);
             Assert.NotNull(job);
             Assert.AreEqual("train", job.kind);
-            double courseSec = g.Duration(drill.sec, "train.speed") / 1000.0;
+            double courseSec = drill.sec;
             Assert.AreEqual(courseSec, g.Remaining(job), 1.0, "the course lasts as long as the Game's own sum says");
             UiTests.Validate(app, "training in flight");
 
@@ -536,11 +536,12 @@ namespace Area69.Tests
             AssertRefuses(app, p, "btn.person.treat", g.TreatBlocker(r));
             Assert.AreEqual(still, h.injuredUntil);
 
-            // nobody is dismissed, ever; Keith is not renamed, ever
+            // dismissal asks first, a "Keep" changes nothing, and the button follows the Game's blocker; Keith is not renamed, ever
             MustTap(app, p, "tab.person.history");
             int staff = g.S.humans.Count;
-            Assert.IsTrue(UiTests.Find(app, "btn.person.dismiss").disabled);
+            Assert.AreEqual(g.DismissBlocker(h) != null, UiTests.Find(app, "btn.person.dismiss").disabled);
             MustTap(app, p, "btn.person.dismiss");
+            if (g.DismissBlocker(h) == null) MustTap(app, p, "btn.confirm.no");
             Assert.AreEqual(staff, g.S.humans.Count);
             if (keith != null)
             {

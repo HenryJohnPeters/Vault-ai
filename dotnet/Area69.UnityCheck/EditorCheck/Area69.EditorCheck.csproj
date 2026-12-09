@@ -1,17 +1,29 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- PARTIAL compile check of Assets/Area69/Editor.
        No Unity 2022.3 UnityEditor reference assembly is available here, so this compiles the editor
-       scripts against the UnityEditor.dll / UnityEngine.dll of Unity 2021.1 from the public NuGet package
-       Unity3D.SDK (restored from nuget.org; nothing is committed). It catches syntax errors and wrong
-       member names for the long-stable editor APIs the scripts use; it does NOT prove 2022.3 behaviour.
+       scripts against:
+         * UnityEditor.dll of Unity 2021.1 from the public NuGet package Unity3D.SDK (restored from
+           nuget.org; nothing is committed) - only that one DLL of the package is referenced;
+         * the real Unity 2022.3 ENGINE module assemblies in dotnet/refs (same ones as Area69.UnityCheck),
+           so runtime types the editor scripts touch (PanelSettings, ThemeStyleSheet...) are the 2022.3 ones.
+       It catches syntax errors and wrong member names for the long-stable editor APIs the scripts use;
+       it does NOT prove 2022.3 editor behaviour (anything newer than 2021.1 in UnityEditor is reached
+       through reflection or not at all).
        Run:  dotnet build Area69.UnityCheck/EditorCheck -nologo -v q   (from the dotnet folder) -->
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
-    <DefineConstants>$(DefineConstants);UNITY_EDITOR;UNITY_ANDROID</DefineConstants>
+    <DefineConstants>$(DefineConstants);UNITY_EDITOR;UNITY_ANDROID;UNITY_2022_3_OR_NEWER</DefineConstants>
+    <NoWarn>$(NoWarn);CS1701;CS1702;MSB3277</NoWarn>
   </PropertyGroup>
   <ItemGroup><Compile Include="$(A69)/Editor/**/*.cs" /></ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../Area69.Core/Area69.Core.csproj" />
-    <PackageReference Include="Unity3D.SDK" Version="2021.1.14.1" PrivateAssets="all" />
+    <ProjectReference Include="../../Area69.Art/Area69.Art.csproj" />
+    <ProjectReference Include="../../Area69.Synth/Area69.Synth.csproj" />
+    <ProjectReference Include="../../Area69.UI/Area69.UI.csproj" />
+    <ProjectReference Include="../Area69.UnityCheck.csproj" />
+    <PackageReference Include="Unity3D.SDK" Version="2021.1.14.1" PrivateAssets="all" ExcludeAssets="compile;runtime" GeneratePathProperty="true" />
+    <Reference Include="UnityEditor" HintPath="$(PkgUnity3D_SDK)/lib/UnityEditor.dll" Private="false" />
+    <Reference Include="$(UnityRefs)/UnityEngine*.dll" Private="false" />
   </ItemGroup>
 </Project>

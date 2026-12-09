@@ -9,6 +9,16 @@ namespace Area69
     /// with a mild production penalty and expeditions grounded. Losing in standard mode costs
     /// resources and damages rooms – it never deletes the facility. Hardcore mode ends the run.
     /// </summary>
+    /// <summary>What a lost Extinction Event costs (see <see cref="Game.ExtinctionLossTerms"/>).</summary>
+    public sealed class ExtinctionLoss
+    {
+        public bool endsRun;                // hardcore: the run is over and nothing below applies
+        public float share;                 // fraction of each lootable store that is taken
+        public int rooms;                   // at most this many rooms are wrecked
+        public int morale;                  // points of morale every member of staff loses
+        public string[] lootable = new string[0];   // the stores the attackers help themselves to
+    }
+
     public sealed partial class Game
     {
         public int NextExtinctionDay() { return S.day.lastExtinctionDay + B.extinctionEvery; }
@@ -20,6 +30,9 @@ namespace Area69
         /// <summary>Due since an earlier day: the siege penalty applies. Never during orientation, so a player
         /// who takes a week over the tutorial is not locked out of the expedition it asks for.</summary>
         public bool ExtinctionOverdue() { return !S.runOver && TutorialDone && S.day.survivalDay > NextExtinctionDay(); }
+
+        /// <summary>Share of every room's output lost while an Extinction Event is overdue.</summary>
+        public const float SiegePenalty = 0.10f;
 
         ExtinctionDef cachedExt;
         int cachedExtDay = -1;
@@ -144,7 +157,7 @@ namespace Area69
             var l = new List<string>();
             var fd = WorldData.Faction(ext.faction);
             l.Add("Source: " + (fd != null ? fd.name : "The local wildlife"));
-            l.Add("Threat level: " + (ext.level + (int)Mod("enemy.level")) + "   Waves: " + ext.waves.Count);
+            l.Add("Threat level: " + ExtinctionThreatLevel() + "   Waves: " + ext.waves.Count);
             if (ext.modifier != "") l.Add(ModifierName(ext.modifier) + ": " + ModifierDesc(ext.modifier));
             if (Mod("auto.forecast") <= 0) { l.Add("Install DAVE's Threat Forecasting module for the full roster."); return l; }
             var elements = new Dictionary<string, int>();
@@ -171,6 +184,23 @@ namespace Area69
                 if (counters.Count > 0) l.Add("Mostly " + (name ?? top) + ". Weak to: " + string.Join(", ", counters.ToArray()) + ".");
             }
             return l;
+        }
+
+        /// <summary>
+        /// What losing the next Extinction Event costs in a given mode, as numbers. This is the single source:
+        /// <see cref="FinishExtinction"/> applies exactly these terms and every briefing sentence
+        /// (<see cref="ExtinctionStakes"/>, <see cref="ExtinctionDefeatNote"/>, <see cref="RetreatNote"/>) is written
+        /// from them, so what the Director is told and what happens cannot disagree.
+        /// </summary>
+        public ExtinctionLoss ExtinctionLossTerms(bool hardcore)
+        {
+            var t = new ExtinctionLoss { endsRun = hardcore };
+            if (hardcore) return t;
+            t.share = (float)Math.Max(0.05, Math.Min(0.6, B.extinctionLossPct * (1.0 + Mod("raid.loss"))));
+            t.rooms = 2 + Math.Min(2, NextExtinction().level / 10);
+            t.morale = 12;
+            t.lootable = new[] { "food", "water", "scrap", "materials", "vouchers", "ammo", "medicine", "biomass" };
+            return t;
         }
 
         void FinishExtinction(Battle b, BattleOutcome o)
@@ -220,21 +250,22 @@ namespace Area69
             else
             {
                 S.day.extinctionsFailed++;
-                if (Hardcore)
+                var terms = ExtinctionLossTerms(Hardcore);
+                if (terms.endsRun)
                 {
                     o.headline = "THE FACILITY HAS FALLEN";
                     o.lines.Add(ext.name + " has overrun the facility. In Hardcore mode, that is the end of the story.");
-                    Dave("extinction_lose", "name", ext.name);
+                    // DAVE's "we go again" lines belong to a defeat the facility survives. Here the run is over,
+                    // and EndRun says so in the hardcore_end voice: one line, and the right one.
                     EndRun(ext.name + " overran the facility.");
                     return;
                 }
                 // Standard mode: a painful setback, never a deleted save.
-                double pct = Math.Max(0.05, Math.Min(0.6, B.extinctionLossPct * (1.0 + Mod("raid.loss"))));
-                string[] lootable = { "food", "water", "scrap", "materials", "vouchers", "ammo", "medicine", "biomass" };
+                string[] lootable = terms.lootable;
                 var lost = new List<string>();
                 for (int i = 0; i < lootable.Length; i++)
                 {
-                    double amount = Math.Floor(Res(lootable[i]) * pct);
+                    double amount = Math.Floor(Res(lootable[i]) * terms.share);
                     if (amount < 1) continue;
                     Lose(lootable[i], amount);
                     lost.Add(Fmt.Num(amount) + " " + RoomData.ResName(lootable[i]));
@@ -242,10 +273,10 @@ namespace Area69
                 var candidates = new List<Room>();
                 for (int i = 0; i < S.facility.rooms.Count; i++) { var r = S.facility.rooms[i]; if (r.state == "active" && r.def != "command" && r.def != "quarters") candidates.Add(r); }
                 rng.Shuffle(candidates);
-                int wreck = Math.Min(candidates.Count, 2 + Math.Min(2, ext.level / 10));
+                int wreck = Math.Min(candidates.Count, terms.rooms);
                 var hit = new List<string>();
                 for (int i = 0; i < wreck; i++) { DamageRoom(candidates[i], 35 + rng.Range(0, 30)); hit.Add(RoomTitle(candidates[i])); }
-                for (int i = 0; i < S.humans.Count; i++) S.humans[i].morale = Math.Max(0, S.humans[i].morale - 12);
+                for (int i = 0; i < S.humans.Count; i++) S.humans[i].morale = Math.Max(0, S.humans[i].morale - terms.morale);
                 o.headline = "OVERRUN (BUT STILL HERE)";
                 o.lines.Add(ext.name + " broke through, helped itself and left. Nobody was lost: everyone hid in the shelter and blamed each other.");
                 if (lost.Count > 0) o.lines.Add("Taken: " + string.Join(", ", lost.ToArray()) + ".");

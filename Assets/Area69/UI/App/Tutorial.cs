@@ -19,6 +19,7 @@ namespace Area69.UI
         sealed class TutTarget { public string step, screen; public Func<string> node; }
         readonly List<TutTarget> tutTargets = new List<TutTarget>();
         bool tutCollapsed;
+        bool tutPeek;       // the player asked to read the step again while a ceremony or dialog keeps the coach small
         string tutorialTargetOnScreen;
 
         /// <summary>The node id currently highlighted for the tutorial, or null (tests and the play-test read this).</summary>
@@ -46,6 +47,10 @@ namespace Area69.UI
             }
             // a battle in progress always wins: finish it first
             if (G.S.battle != null && CurrentScreen != "battle") screen = "battle";
+            // a ceremony on screen is seen out by its own button before the coach asks for anything else
+            if (CurrentScreen == "battle" && G.S.battle == null && btOutcome != null) return "btn.result.ok";
+            if (CurrentScreen == "genetics" && revRes != null) return RevealBuilding ? null : "btn.reveal.ok";
+            if (CurrentScreen == "breeding" && hatchId >= 0) return HatchBuilding ? null : "btn.hatch.ok";
             if (CurrentScreen == screen)
             {
                 if (screen == "facility" && node == null) return FacilityTutorialTarget(step);
@@ -88,58 +93,85 @@ namespace Area69.UI
             var step = G.TutorialStep;
             if (step == null || step.target == "ack") return;
             if (id != null && (id.StartsWith("tut.") || id.StartsWith("dave.") || id.StartsWith("toast."))) return;
-            tutCollapsed = true;
+            tutCollapsed = true; tutPeek = false;
         }
 
-        /// <summary>Bottom-left dock: DAVE's speech bubble stacked on the tutorial coach.</summary>
+        /// <summary>
+        /// Bottom-left dock: the tutorial coach, or (after orientation) DAVE's speech bubble. Never both: during
+        /// orientation the coach is DAVE. Its width leaves the facility's action buttons alone.
+        /// </summary>
         VNode Dock()
         {
+            dockShown = 0; dockRight = 0;
             var def = ScreenDefOf(CurrentScreen);
             bool inGame = G != null && def != null && def.inGame;
-            VNode bubble = DaveBubble();
-            // one DAVE at a time: while he is talking, the coach waits as its one-line strip
-            VNode coach = inGame && !G.TutorialDone && !G.S.runOver ? TutorialCoach(bubble != null) : null;
+            bool full = false;
+            VNode coach = inGame && !G.TutorialDone && !G.S.runOver ? TutorialCoach(out full) : null;
+            VNode bubble = coach == null ? DaveBubble() : null;
             if (coach == null && bubble == null) return null;
             float left = SafeLeft + (inGame && CurrentScreen == "facility" ? Theme.RailW + 12 : 12);
-            float width = Math.Min(540, CanvasWidth - left - 24);
-            return V.Box(null, bubble, coach).Key("dock").St(new Style().Abs(left, null, null, SafeBottom + 12 + DockLift()).W(width));
+            float room = CanvasWidth - left - 24 - SafeRight;
+            if (inGame && CurrentScreen == "facility" && facMode == "") room -= FacilityDockWidth() + 12;
+            float width = Math.Max(340, Math.Min(coach != null ? 540 : 500, room));
+            dockShown = full ? 2 : 1; dockRight = left + width + 12;
+            return V.Box(null, coach ?? bubble).Key("dock").St(new Style().Abs(left, null, null, SafeBottom + 12 + DockLift()).W(width));
         }
 
-        VNode TutorialCoach(bool daveTalking)
+        /// <summary>Roughly how wide the facility's bottom-right action row is (crews, collect, dig, build).</summary>
+        float FacilityDockWidth()
         {
+            if (G == null) return 0;
+            return 12 + SafeRight + 150 + 34 * G.BuildCrews + (G.TotalCrates() > 0 ? 190 : 0) + 130 + 140 + 20;
+        }
+
+        VNode TutorialCoach(out bool full)
+        {
+            full = false;
             var step = G.TutorialStep;
             if (step == null) return null;
             int idx = G.S.tutorial + 1, total = Tutorial.Steps.Count;
             bool ack = step.target == "ack";
-            if ((tutCollapsed || daveTalking) && !ack)
+            string title = step.title, text = step.text, goalText = step.goal;
+            if (step.id == "claim" && !AnyExpeditionBack())
             {
-                var strip = V.Button("coach", () => { tutCollapsed = false; },
+                // the step starts the moment the squad leaves: say so, rather than welcoming back people who are still walking
+                title = "Out In The Field";
+                text = "Off they go. They will be back shortly, and you do not have to watch: the clock runs whether you stare at it or not. I will point at the report when it lands.";
+                goalText = "Wait for the squad to come back";
+            }
+            // a ceremony or a dialog keeps the coach to its one-line strip: it names the goal without sitting on the moment
+            if ((tutCollapsed || ((CeremonyNow || BlockingModal) && !tutPeek)) && !ack)
+            {
+                var strip = V.Button("coach", () => { tutCollapsed = false; tutPeek = true; },
                     Kit.Dave(40, "smug").St(new Style().Margin(0, 0, 10, 0)),
                     V.Box(null,
                         V.Text("ORIENTATION " + idx + "/" + total + "  ·  GOAL", "t-cap c-cyan"),
-                        V.Text(step.goal, "t-bold t-cut")).St(new Style().Grow(1).Shrink(1).Basis(0)),
+                        V.Text(goalText, "t-bold t-cut")).St(new Style().Grow(1).Shrink(1).Basis(0)),
                     Kit.Icon("up", 22, Theme.Cyan)).Id("tut.show");
                 strip.St(new Style().Row().Al(Align.Center).Pad(10, 6).Min(null, Theme.Touch));
                 strip.sfx = "ui_tab";
                 return strip;
             }
+            full = true;
             var head = V.Row(null,
                 Kit.Dave(56, ack ? "smug" : "calm", true).St(new Style().Margin(0, 0, 12, 0)),
                 V.Box(null,
                     V.Text("ORIENTATION " + idx + "/" + total, "t-cap c-cyan"),
-                    V.Text(step.title, "t-h3 t-wrap")).St(new Style().Grow(1).Shrink(1).Basis(0)),
-                ack ? null : Kit.IconBtn("tut.hide", "down", () => { tutCollapsed = true; }, 0, null, null, true, Theme.Cyan)).St(new Style().Al(Align.Center));
+                    V.Text(title, "t-h3 t-wrap")).St(new Style().Grow(1).Shrink(1).Basis(0)),
+                ack ? null : Kit.IconBtn("tut.hide", "down", () => { tutCollapsed = true; tutPeek = false; }, 0, null, null, true, Theme.Cyan)).St(new Style().Al(Align.Center));
             var goal = V.Row(null,
                 Kit.Icon(ack ? "dave" : "star", 22, Theme.Hazard).St(new Style().Margin(0, 1, 8, 0)),
-                V.Text(step.goal, "t-bold c-hazard t-wrap").St(new Style().Grow(1).Shrink(1).Basis(0))).St(new Style().Margin(0, 8, 0, 0));
+                V.Text(goalText, "t-bold c-hazard t-wrap").St(new Style().Grow(1).Shrink(1).Basis(0))).St(new Style().Margin(0, 8, 0, 0));
             var buttons = V.Row(null).St(new Style().Margin(0, 10, 0, 0).Al(Align.Center));
-            buttons.Add(Kit.Ghost("tut.skip", "Skip Orientation", ConfirmSkipTutorial).St(new Style().Min(null, 52).Pad(14, 4).Font(FontId.Bold, Theme.Fs(16))));
+            buttons.Add(Kit.Ghost("tut.skip", "Skip", ConfirmSkipTutorial).St(new Style().Pad(14, 4).Font(FontId.Bold, Theme.Fs(17))));
             buttons.Add(V.Spacer());
             if (step.reward != null && step.reward.Count > 0) buttons.Add(V.Row("row", V.Text("REWARD", "t-cap").St(new Style().Margin(0, 0, 8, 0)), Kit.ResRow(step.reward)).St(new Style().Shrink(1)));
-            if (ack) buttons.Add(Kit.Primary("tut.ok", "Understood", () => { G.AckTutorial(); }, "check").St(new Style().Min(null, 56)));
+            if (ack) buttons.Add(Kit.Primary("tut.ok", "Understood", () => { G.AckTutorial(); }, "check").St(new Style().Margin(10, 0, 0, 0)));
+            // every panel ends in one obvious button: this one tucks the coach away so the arrow it leaves behind can be seen
+            else buttons.Add(Kit.Primary("tut.go", "Show Me", () => { tutCollapsed = true; tutPeek = false; }, "right").St(new Style().Margin(10, 0, 0, 0)));
             var panel = V.Box("coach",
                 head,
-                V.Text(step.text, "t-term-sm t-wrap").St(new Style().Margin(0, 8, 0, 0)),
+                V.Text(text, "t-term-sm t-wrap").St(new Style().Margin(0, 8, 0, 0)),
                 goal,
                 buttons).Key("tut.panel").Id("tut.panel");
             panel.St(new Style().Pad(14));
@@ -148,11 +180,17 @@ namespace Area69.UI
             return panel;
         }
 
+        bool AnyExpeditionBack()
+        {
+            for (int i = 0; i < G.S.expeditions.Count; i++) if (G.S.expeditions[i].state == "back") return true;
+            return false;
+        }
+
         void ConfirmSkipTutorial()
         {
             Confirm("Skip Orientation?",
                 "DAVE will stop explaining things and you will be handed the whole facility at once. Outstanding step rewards are still paid. He will take it personally.",
-                "Skip It", () => { if (G != null) { G.SkipTutorial(); tutCollapsed = false; Toast("Orientation skipped. You are now fully qualified to be blamed.", "info"); } }, false, "Keep Going");
+                "Skip It", () => { if (G != null) { G.SkipTutorial(); tutCollapsed = false; tutPeek = false; Toast("Orientation skipped. You are now fully qualified to be blamed.", "info"); } }, false, "Keep Going");
         }
     }
 }

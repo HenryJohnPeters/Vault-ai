@@ -62,7 +62,8 @@ namespace Area69.UI
             if (lastInfo != null)
             {
                 menu.Add(Kit.Primary("btn.continue", "Continue", () => LoadGame(last), "play").Cls("btn-wide"));
-                menu.Add(V.Text(lastInfo.facility + "  ·  Day " + lastInfo.day + "  ·  " + ModeName(lastInfo.mode) + "  ·  " + Ago(lastInfo.lastPlayedUtc), "t-type-sm c-inkdim t-center t-wrap").St(new Style().Margin(0, 6, 0, 10)));
+                menu.Add(V.Text(lastInfo.facility + "  ·  Day " + lastInfo.day + "  ·  " + ModeName(lastInfo.mode) + "  ·  " + Ago(lastInfo.lastPlayedUtc), "t-type-sm c-inkdim t-center t-wrap").St(new Style().Margin(0, 6, 0, lastInfo.supporter ? 4 : 10)));
+                if (lastInfo.supporter) menu.Add(Kit.SupporterBadge(false, true).St(new Style().Self(Align.Center).Margin(0, 0, 0, 10)));
             }
             else
             {

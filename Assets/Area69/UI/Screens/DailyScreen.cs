@@ -43,13 +43,21 @@ namespace Area69.UI
                 var d = V.Box(null,
                     DailyPaper(TodayReport(), false),
                     V.Row(null,
-                        Kit.Ghost("btn.dailyreport.more", "Objectives & Calendar", () => { CloseModal("dailyreport"); dailyTab = G.CalendarAvailable() ? "calendar" : "objectives"; Go("daily"); }, "daily").St(new Style().Margin(0, 0, 10, 0)),
+                        Kit.Ghost("btn.dailyreport.more", "Objectives & Calendar", () => { dailyOnward = true; CloseModal("dailyreport"); dailyOnward = false; dailyTab = G.CalendarAvailable() ? "calendar" : "objectives"; Go("daily"); }, "daily").St(new Style().Margin(0, 0, 10, 0)),
                         Kit.Primary("btn.dailyreport.ok", "Initial & Carry On", () => CloseModal("dailyreport"), "check")).St(new Style().J(Justify.End).Margin(0, 12, 0, 0).Wrap()));
                 d.St(new Style().W(Math.Min(700, CanvasWidth - 80)));
                 if (!Theme.ReducedMotion) d.enter = "pop";
                 return d;
-            }, false, () => { if (G != null) G.DismissDailyReport(); });
+            }, false, () =>
+            {
+                if (G == null) return;
+                G.DismissDailyReport();
+                // the report initialled and put down is the other natural break (not when the player reads on into the objectives)
+                if (!dailyOnward) MaybeInterstitial("daily");
+            });
         }
+
+        bool dailyOnward;
 
         int DailyBadge(string tab)
         {

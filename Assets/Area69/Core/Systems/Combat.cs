@@ -98,6 +98,16 @@ namespace Area69
         int orderPos;
         readonly List<int> extraTurns = new List<int>();
 
+        /// <summary>
+        /// Where the player's inputs are written as the fight is driven (null = not recorded). Game points this at the
+        /// saved PendingBattle.journal, so whatever is on disk can always be replayed to the exact position.
+        /// </summary>
+        public BattleJournal journal;
+        /// <summary>Most entries a journal holds. A fight cannot reach it inside the round limit with a normal squad;
+        /// if one ever does, recording stops and a resumed fight picks up from that point.</summary>
+        public const int JournalCap = 1500;
+        bool replaying;
+
         public Battle(uint seed)
         {
             rng = new Rng(seed);
@@ -176,6 +186,22 @@ namespace Area69
         }
 
         // ------------------------------------------------------------------ queries
+
+        /// <summary>
+        /// Who acts next, in order, for the rest of this round: the unit whose turn it is first (when one has been
+        /// given the turn), then any queued extra turns, then the remainder of the initiative order. Units that are
+        /// down are left out. Read-only: asking changes nothing. The list is exact for the current round; the next
+        /// round's order is rolled when it starts.
+        /// </summary>
+        public List<Fighter> Upcoming(int max)
+        {
+            var list = new List<Fighter>();
+            if (over || max <= 0) return list;
+            if (Current != null) list.Add(Current);
+            for (int i = 0; i < extraTurns.Count && list.Count < max; i++) { var f = units[extraTurns[i]]; if (f.Alive) list.Add(f); }
+            for (int i = orderPos; i < order.Count && list.Count < max; i++) { var f = units[order[i]]; if (f.Alive && f != Current) list.Add(f); }
+            return list;
+        }
 
         public List<Fighter> Side(int side, bool aliveOnly = true)
         {
@@ -333,6 +359,8 @@ namespace Area69
         /// </summary>
         public Fighter Next()
         {
+            // A turn that was handed out and never taken cannot be written down: stop the journal where it is exact.
+            if (Current != null && Recording) journal.full = true;
             Current = null;
             for (int guard = 0; guard < 2000 && !over; guard++)
             {
@@ -361,6 +389,7 @@ namespace Area69
                     continue;
                 }
                 Current = f;
+                if (Recording) journal.turnOpen = true;
                 return f;
             }
             return null;
@@ -458,6 +487,7 @@ namespace Area69
         public void Retreat()
         {
             if (over) return;
+            if (journal != null && !replaying) journal.withdrew = true;
             for (int i = 0; i < units.Count; i++) if (units[i].side == 0 && units[i].Alive && !units[i].structure) units[i].fled = true;
             timedOut = true; withdrew = true;
             Ev("text", null, null, 0, "", "", "The squad makes a tactical withdrawal.");
@@ -477,6 +507,12 @@ namespace Area69
         public void Act(Fighter f, AbilityDef a, Fighter target)
         {
             if (over || f == null || !f.Alive) return;
+            Note(f, (a != null ? a.id : "") + (target != null ? ">" + target.idx : ""));
+            Perform(f, a, target);
+        }
+
+        void Perform(Fighter f, AbilityDef a, Fighter target)
+        {
             if (!CanUse(f, a)) a = AbilityData.Get(f.abilities.Count > 0 ? f.abilities[0] : "strike") ?? AbilityData.Get("strike");
             var legal = Targets(f, a);
             bool needs = a.target == "one" || a.target == "row" || a.target == "ally";
@@ -787,6 +823,7 @@ namespace Area69
         public void AutoAct(Fighter f)
         {
             if (over || f == null || !f.Alive) return;
+            Note(f, doctrine == "aggressive" ? "~a" : doctrine == "defensive" ? "~d" : "~b");
             string doc = f.side == 0 ? doctrine : "balanced";
             float aggro = doc == "aggressive" ? 1.25f : 1f, care = doc == "defensive" ? 1.4f : 1f;
             AbilityDef best = null; Fighter bestT = null; float bestV = -1;
@@ -901,7 +938,7 @@ namespace Area69
                 var legal = Targets(f, best);
                 if (legal.Count > 0) bestT = legal[rng.Range(0, legal.Count)];
             }
-            Act(f, best, bestT);
+            Perform(f, best, bestT);
         }
 
         /// <summary>Plays the battle out. With playerAuto false it stops whenever a player unit needs orders.</summary>
@@ -909,12 +946,196 @@ namespace Area69
         {
             for (int guard = 0; guard < 5000 && !over; guard++)
             {
-                var f = Next();
+                var f = Current ?? Next();      // a unit already holding the turn (a resumed fight) goes first
                 if (f == null) break;
-                if (f.side == 0 && !playerAuto && !f.structure && !f.summoned) return f;
+                if (!playerAuto && TakesOrders(f)) return f;
                 AutoAct(f);
             }
             return null;
+        }
+
+        // ------------------------------------------------------------------ journal: record and replay
+
+        /// <summary>Whether this unit waits for the player's orders (the player's own: not a structure, not a summon).</summary>
+        public static bool TakesOrders(Fighter f) { return f != null && f.side == 0 && !f.structure && !f.summoned; }
+
+        bool Recording { get { return journal != null && !replaying && !journal.full; } }
+
+        /// <summary>Writes one completed turn to the journal. Only turns driven the documented way (Next, then Act or
+        /// AutoAct on the unit it returned) can be replayed, so anything else closes the journal instead.</summary>
+        void Note(Fighter f, string entry)
+        {
+            if (!Recording) return;
+            if (f != Current) { journal.full = true; return; }
+            if (TakesOrders(f))
+            {
+                if (journal.inputs.Count >= JournalCap) { journal.full = true; return; }
+                journal.inputs.Add(entry);
+            }
+            journal.acts++;
+            journal.turnOpen = false;
+        }
+
+        /// <summary>
+        /// Brings a battle that has just begun to the position a journal describes, then keeps recording into that
+        /// journal. The battle must have the seed and the fighters of the one that wrote it (see Snapshot / Restore);
+        /// the engine is deterministic, so the same inputs give the same fight. Returns false when the journal does
+        /// not fit this battle (it ends early or asks for more orders than were written); the battle is then in an
+        /// undefined position and should be thrown away.
+        /// </summary>
+        public bool Replay(BattleJournal j)
+        {
+            if (j == null) return true;
+            bool ok = true;
+            string keep = doctrine;
+            replaying = true;
+            try
+            {
+                int next = 0;
+                for (int n = 0; n < j.acts && ok; n++)
+                {
+                    var f = Next();
+                    if (f == null) { ok = false; break; }
+                    if (!TakesOrders(f)) { AutoAct(f); continue; }
+                    if (next >= j.inputs.Count) { ok = false; break; }
+                    string e = j.inputs[next++] ?? "";
+                    if (e.StartsWith("~"))
+                    {
+                        doctrine = e == "~a" ? "aggressive" : e == "~d" ? "defensive" : "balanced";
+                        AutoAct(f);
+                    }
+                    else
+                    {
+                        int cut = e.IndexOf('>');
+                        int ti = -1;
+                        if (cut >= 0 && !int.TryParse(e.Substring(cut + 1), out ti)) ti = -1;
+                        Act(f, AbilityData.Get(cut >= 0 ? e.Substring(0, cut) : e), ti >= 0 && ti < units.Count ? units[ti] : null);
+                    }
+                }
+                if (ok && next != j.inputs.Count) ok = false;
+                if (ok && !over)
+                {
+                    if (j.withdrew) Retreat();
+                    else if (j.turnOpen) ok = Next() != null;
+                }
+            }
+            finally { replaying = false; doctrine = keep; }
+            journal = j;
+            return ok;
+        }
+
+        // ------------------------------------------------------------------ snapshot: both sides as they stood before Begin()
+
+        const char FS = '\u001f', LS = '\u001e', KS = '\u001d';
+        const string SnapshotTag = "A69B1";
+
+        static string Clean(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            return s.IndexOf(FS) < 0 && s.IndexOf(LS) < 0 && s.IndexOf(KS) < 0 ? s : s.Replace(FS, ' ').Replace(LS, ' ').Replace(KS, ' ');
+        }
+
+        static string F(float v) { return v.ToString("R", System.Globalization.CultureInfo.InvariantCulture); }
+        static float PF(string s) { return float.Parse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture); }
+        static int PI(string s) { return int.Parse(s, System.Globalization.CultureInfo.InvariantCulture); }
+
+        static string PackMods(ModBag m)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var kv in m.d)
+            {
+                if (sb.Length > 0) sb.Append(LS);
+                sb.Append(Clean(kv.Key)).Append(KS).Append(F(kv.Value));
+            }
+            return sb.ToString();
+        }
+
+        static void UnpackMods(string text, ModBag into)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            string[] parts = text.Split(LS);
+            for (int i = 0; i < parts.Length; i++)
+            {
+                int cut = parts[i].IndexOf(KS);
+                if (cut > 0) into.d[parts[i].Substring(0, cut)] = PF(parts[i].Substring(cut + 1));
+            }
+        }
+
+        static string PackFighter(string where, Fighter f)
+        {
+            string flags = (f.boss ? "1" : "0") + (f.flying ? "1" : "0") + (f.summoned ? "1" : "0") + (f.structure ? "1" : "0");
+            string[] v =
+            {
+                where, Clean(f.refId), Clean(f.defId), Clean(f.name), Clean(f.kind), Clean(f.element),
+                f.side.ToString(), f.row.ToString(), f.level.ToString(),
+                F(f.maxHp), F(f.hp), F(f.atk), F(f.def), F(f.spd), F(f.wits), F(f.healPow), F(f.crit), F(f.evade), F(f.pen),
+                flags, Clean(f.fear), string.Join(LS.ToString(), f.abilities.ToArray()), PackMods(f.mods),
+            };
+            return string.Join(FS.ToString(), v);
+        }
+
+        static Fighter UnpackFighter(string[] v)
+        {
+            var f = new Fighter
+            {
+                refId = v[1], defId = v[2], name = v[3], kind = v[4], element = v[5],
+                side = PI(v[6]), row = PI(v[7]), level = PI(v[8]),
+                maxHp = PF(v[9]), hp = PF(v[10]), atk = PF(v[11]), def = PF(v[12]), spd = PF(v[13]), wits = PF(v[14]), healPow = PF(v[15]),
+                crit = PF(v[16]), evade = PF(v[17]), pen = PF(v[18]),
+                boss = v[19][0] == '1', flying = v[19][1] == '1', summoned = v[19][2] == '1', structure = v[19][3] == '1',
+                fear = v[20],
+            };
+            if (v[21].Length > 0) f.abilities.AddRange(v[21].Split(LS));
+            UnpackMods(v[22], f.mods);
+            return f;
+        }
+
+        /// <summary>
+        /// Everything this battle was built from, as opaque text lines: a header, every fighter on the field and every
+        /// fighter still to arrive. Take it before <see cref="Begin"/>; <see cref="Restore"/> with the same seed then
+        /// gives a battle that plays out identically. The text is this class's own business: nothing else reads it.
+        /// </summary>
+        public List<string> Snapshot()
+        {
+            var lines = new List<string>();
+            string[] head = { SnapshotTag, Clean(kind), Clean(title), Clean(modifier), Clean(hazard), Clean(doctrine), maxRounds.ToString(), PackMods(sideMods[0]), PackMods(sideMods[1]) };
+            lines.Add(string.Join(FS.ToString(), head));
+            for (int i = 0; i < units.Count; i++) lines.Add(PackFighter("u", units[i]));
+            for (int w = 0; w < waves.Count; w++)
+                for (int i = 0; i < waves[w].Count; i++) lines.Add(PackFighter("w" + w, waves[w][i]));
+            return lines;
+        }
+
+        /// <summary>Rebuilds a battle from <see cref="Snapshot"/> text. Returns null when the text is not a snapshot
+        /// this build can read (an older or damaged save), in which case the caller builds the fight afresh.</summary>
+        public static Battle Restore(uint seed, IList<string> lines)
+        {
+            if (lines == null || lines.Count < 2) return null;
+            try
+            {
+                string[] head = (lines[0] ?? "").Split(FS);
+                if (head.Length != 9 || head[0] != SnapshotTag) return null;
+                var b = new Battle(seed) { kind = head[1], title = head[2], modifier = head[3], hazard = head[4], doctrine = head[5], maxRounds = PI(head[6]) };
+                UnpackMods(head[7], b.sideMods[0]);
+                UnpackMods(head[8], b.sideMods[1]);
+                var reserve = new List<List<Fighter>>();
+                for (int i = 1; i < lines.Count; i++)
+                {
+                    string[] v = (lines[i] ?? "").Split(FS);
+                    if (v.Length != 23 || v[19].Length != 4) return null;
+                    var f = UnpackFighter(v);
+                    if (v[0] == "u") { b.Add(f); continue; }
+                    if (!v[0].StartsWith("w")) return null;
+                    int w = PI(v[0].Substring(1));
+                    if (w < 0 || w > 64) return null;
+                    while (reserve.Count <= w) reserve.Add(new List<Fighter>());
+                    reserve[w].Add(f);
+                }
+                for (int w = 0; w < reserve.Count; w++) if (reserve[w].Count > 0) b.AddWave(reserve[w]);
+                if (b.AliveCount(0) == 0 || b.AliveCount(1) == 0) return null;
+                return b;
+            }
+            catch (Exception) { return null; }
         }
     }
 }

@@ -196,6 +196,7 @@ namespace Area69.Tests
         {
             UiTests.Plat p;
             var sim = TestKit.Open(11);
+            sim.g.S.arrivals.Clear();   // this test wants a genuinely empty containment wing
             TestKit.ResearchAll(sim.g);
             TestKit.Need(sim.g, "contain"); TestKit.Need(sim.g, "genelab"); TestKit.Need(sim.g, "breeding");
             var app = AppOn(sim, out p);

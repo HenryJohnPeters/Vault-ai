@@ -41,8 +41,22 @@ namespace Area69
         public bool hybrid;
         public string childSpecies = "";
         public double seconds;
+        /// <summary>
+        /// Chance, PER GENE SLOT and independently for each slot, that the egg throws up a fresh mutation there: a
+        /// random gene for that slot replaces the inherited one as the expressed gene (the inherited gene becomes
+        /// the carried one). It is not the chance that the child has "a mutation somewhere".
+        /// </summary>
         public float mutationChance;
         public Dictionary<string, double> cost = new Dictionary<string, double>();
+        /// <summary>
+        /// For each gene slot, each gene the child can INHERIT as its expressed gene there, with the exact chance of
+        /// that outcome: (chance the parents' draws and dominance settle on this gene) × (1 − mutationChance). Within
+        /// one slot the chances therefore add up to 1 − mutationChance; the remainder is the fresh mutation, which
+        /// is listed separately because its gene is not known in advance. (A fresh mutation never repeats the gene
+        /// it replaces but can land on another listed gene, so the true frequency of a listed gene lies between its
+        /// chance and chance + mutationChance.) Slots are independent of one another. A slot in which neither parent
+        /// has any gene has no entries: the child gets a random common gene there.
+        /// </summary>
         public List<GeneOdds> odds = new List<GeneOdds>();
     }
 
@@ -474,17 +488,19 @@ namespace Area69
             var sa = SpeciesData.Get(a.species); var sb = SpeciesData.Get(b.species);
             p.childSpecies = pure ? (sa != null ? sa.name : "") : (a.species == b.species ? SpeciesName(a) : (sa != null && sb != null ? HybridName(sa, sb) : "Hybrid"));
 
-            var room = FreeBreedingRoom();
+            // One reason at a time, the most permanent first: what the facility lacks, then what is wrong with this
+            // pair for good (compatibility, level), then what will pass by itself (away, resting, chamber in use),
+            // and only then the price. Nobody is told to save up for a pairing that could never happen.
             if (!BreedingUnlocked()) p.blocker = "Needs research: Chaperoned Breeding.";
             else if (RoomWithFunc("breed") == null) p.blocker = "Build a Breeding Chamber.";
-            else if (room == null) p.blocker = "The Breeding Chamber is occupied. Knock first.";
-            else if (!UnitReady(Ref(a)) || !UnitReady(Ref(b))) p.blocker = "Both specimens must be at home and healthy.";
-            else if (a.level < 3 || b.level < 3) p.blocker = "Both specimens must be at least level 3.";
             else if (!SpeciesCompatible(a, b)) p.blocker = "These species are not compatible. Research Xeno-Compatibility to cross anything with anything.";
+            else if (a.level < 3 || b.level < 3) p.blocker = "Both specimens must be at least level 3.";
+            else if (!UnitReady(Ref(a)) || !UnitReady(Ref(b))) p.blocker = "Both specimens must be at home and healthy.";
             else if (OnCooldown("breed:" + a.id) || OnCooldown("breed:" + b.id)) p.blocker = "One of them needs a rest.";
+            else if (FreeBreedingRoom() == null) p.blocker = "The Breeding Chamber is occupied. Knock first.";
             else if (!CanAfford(p.cost)) p.blocker = "Not enough " + CostText(p.cost) + ".";
 
-            // Exact per-slot odds of the child's expressed gene.
+            // Per-slot odds of the gene the child expresses BY INHERITANCE (see BreedPreview.odds for the exact meaning).
             for (int i = 0; i < GeneData.Slots.Length; i++)
             {
                 string slot = GeneData.Slots[i];

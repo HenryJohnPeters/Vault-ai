@@ -29,17 +29,28 @@ namespace Area69
             return (Math.Floor(v / 100000) / 10).ToString("0.#", CultureInfo.InvariantCulture) + "M";
         }
 
+        /// <summary>
+        /// A signed amount: "+12", "-3", "+1.2K". An amount that prints as nothing (anything that rounds to 0, a
+        /// tiny loss included) is a plain "0" with no sign: there is no such thing as "-0".
+        /// </summary>
         public static string Signed(double v)
         {
-            return (v >= 0 ? "+" : "-") + Num(Math.Abs(v));
+            string body = Num(Math.Abs(v));
+            if (body == "0") return "0";
+            return (v >= 0 ? "+" : "-") + body;
         }
 
         public static string Pct(double f) { return Math.Round(f * 100).ToString(CultureInfo.InvariantCulture) + "%"; }
 
+        /// <summary>
+        /// A rate per minute: "+12/m", "-0.4/m". A rate too small to show at this precision, in either direction,
+        /// is "0/m" with no sign, never "-0/m" or "+0/m".
+        /// </summary>
         public static string Rate(double perMin)
         {
             double a = Math.Abs(perMin);
             string body = a >= 10 ? Math.Round(a).ToString(CultureInfo.InvariantCulture) : a.ToString("0.#", CultureInfo.InvariantCulture);
+            if (body == "0" || double.IsNaN(perMin)) return "0/m";
             return (perMin >= 0 ? "+" : "-") + body + "/m";
         }
 

@@ -234,15 +234,18 @@ namespace Area69
             return true;
         }
 
+        /// <summary>
+        /// Breaks a spare item up for parts and pays exactly <see cref="SalvageYield"/>. Refuses (false) whenever
+        /// <see cref="SalvageBlocker"/> objects: an item in use, a keeper, or one that is already gone.
+        /// </summary>
         public bool SalvageItem(Item it)
         {
-            if (it == null || it.owner != "") return false;
-            var def = ItemData.Get(it.def);
-            if (!S.items.Remove(it)) return false;        // already salvaged (stale reference): no second pay-out
-            double scrap = 15 * (def != null ? def.tier : 1) * (1 + it.rarity);
-            Gain("scrap", scrap, true);
-            if (it.rarity >= 2) Gain("circuits", it.rarity, true);
+            if (SalvageBlocker(it) != null) return false;  // includes a stale reference: no second pay-out
+            var yield = SalvageYield(it);
+            S.items.Remove(it);
+            foreach (var kv in yield) Gain(kv.Key, kv.Value, true);
             Sfx("salvage");
+            Touch();
             return true;
         }
     }

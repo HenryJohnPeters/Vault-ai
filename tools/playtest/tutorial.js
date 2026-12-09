@@ -104,6 +104,8 @@ async function play(width, log) {
 
     log('build');
     await t.give('all', 400);
+    // the tutorial ends wherever its last step happened (the expeditions screen); go back to the base like a player would
+    for (let i = 0; i < 4 && (await t.state()).screen !== 'facility'; i++) { await t.click('btn.back'); await t.calm(); }
     await t.click('btn.build'); await t.shot('10-build-tray');
     for (const cat of ['science', 'military', 'life', 'infra']) await t.click('tab.build.' + cat);
     await t.click('info.build.quarters'); await t.shot('11-room-info'); await t.click('btn.info.ok');

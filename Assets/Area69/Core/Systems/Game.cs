@@ -184,6 +184,7 @@ namespace Area69
         {
             CompleteDueJobs();
             ResolveDueExpeditions();
+            if (S.arrivals.Count > 0) DeliverArrivals();
         }
 
         public float OfflineCapHours() { return B.offlineCapHours + Mod("offline.hours"); }
@@ -222,6 +223,8 @@ namespace Area69
 
         void EndAway(long dtMs)
         {
+            // Incidents that happened while away are part of what changed while away, so count them too.
+            GenerateOfflineIncidents(dtMs);
             foreach (var kv in S.res)
             {
                 double before;
@@ -229,7 +232,6 @@ namespace Area69
                 double delta = kv.Value - before;
                 if (Math.Abs(delta) >= 1) awayReport.produced[kv.Key] = Math.Round(delta);
             }
-            GenerateOfflineIncidents(dtMs);
             awayReport.lines.AddRange(awayLines);
             quiet = false;
             var vars = new Dictionary<string, string> { { "time", Fmt.Time(dtMs / 1000.0) } };

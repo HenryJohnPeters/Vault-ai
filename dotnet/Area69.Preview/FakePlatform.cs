@@ -47,8 +47,20 @@ namespace Area69.Preview
 
         void L(string s) { Log.Add(s); if (Log.Count > 600) Log.RemoveRange(0, 100); }
 
-        public long WallUtcMs() { return DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + SkipMs; }
-        public DateTime LocalNow() { return DateTime.Now.AddMilliseconds(SkipMs); }
+        /// <summary>Play-tests pin the clock (/api/reset?clock=2026-03-02T08:30:00) so a run does not depend on the time of day it is started.</summary>
+        public DateTime? FixedStart;
+        readonly DateTime realStart = DateTime.UtcNow;
+        double RealElapsedMs { get { return (DateTime.UtcNow - realStart).TotalMilliseconds; } }
+        public long WallUtcMs()
+        {
+            if (FixedStart.HasValue) return new DateTimeOffset(DateTime.SpecifyKind(FixedStart.Value, DateTimeKind.Utc)).ToUnixTimeMilliseconds() + (long)RealElapsedMs + SkipMs;
+            return DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + SkipMs;
+        }
+        public DateTime LocalNow()
+        {
+            if (FixedStart.HasValue) return FixedStart.Value.AddMilliseconds(RealElapsedMs + SkipMs);
+            return DateTime.Now.AddMilliseconds(SkipMs);
+        }
         public ISaveStore Store { get { return store; } }
         public string AppVersion { get { return "0.1.0-preview"; } }
 
@@ -92,8 +104,10 @@ namespace Area69.Preview
 
         public bool RewardedReady { get { return true; } }
         public void ShowRewarded(Action<bool> done) { L("rewarded shown (always completes)"); Deferred.Add(() => done(true)); }
-        public bool InterstitialReady { get { return true; } }
-        public void ShowInterstitial(Action done) { L("interstitial shown"); Deferred.Add(done); }
+        public bool InterstitialOff;   // preview cheat: pretend no interstitial is loaded
+        public int Interstitials;
+        public bool InterstitialReady { get { return !InterstitialOff; } }
+        public void ShowInterstitial(Action done) { Interstitials++; L("interstitial shown"); Deferred.Add(done); }
         public void ShowPrivacyOptions() { L("privacy options opened"); }
 
         public bool NotificationsAllowed { get { return Allowed; } }

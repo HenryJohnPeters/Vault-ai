@@ -132,6 +132,10 @@ namespace Area69
 
         // ------------------------------------------------------------------ daily report
 
+        /// <summary>
+        /// The morning report for the current survival day. Read-only: asking twice on the same day gives the same
+        /// report, DAVE's remark included, and nothing in the save changes.
+        /// </summary>
         public DailyReport BuildDailyReport()
         {
             var r = new DailyReport { day = S.day.survivalDay };
@@ -145,7 +149,9 @@ namespace Area69
             for (int i = 0; i < basics.Length; i++)
             {
                 double net = NetRate(basics[i]);
-                if (net < 0) r.lines.Add(RoomData.ResName(basics[i]) + " is falling (" + Fmt.Rate(net) + "). " + (Res(basics[i]) / -net < 120 ? "Runs out in " + Fmt.Time(Res(basics[i]) / -net * 60) + "." : ""));
+                string rate = Fmt.Rate(net);
+                if (!rate.StartsWith("-")) continue;        // a loss too small to print is not worth a line
+                r.lines.Add(RoomData.ResName(basics[i]) + " is falling (" + rate + ")." + (Res(basics[i]) / -net < 120 ? " Runs out in " + Fmt.Time(Res(basics[i]) / -net * 60) + "." : ""));
             }
             int damaged = 0;
             for (int i = 0; i < S.facility.rooms.Count; i++) if (S.facility.rooms[i].state == "damaged") damaged++;
@@ -156,7 +162,7 @@ namespace Area69
             else r.lines.Add("Next Extinction Event: " + ext.name + " in " + Fmt.Plural(r.daysToExtinction, "day") + ".");
             var wk = MetaData.Weekly(S.weekly.ev);
             if (wk != null) r.lines.Add("This week: " + wk.name + ".");
-            r.daveLine = DaveLine("daily_report", new Dictionary<string, string> { { "day", r.day.ToString() } });
+            r.daveLine = DaveLinePeek("daily_report", new Dictionary<string, string> { { "day", r.day.ToString() } }, (uint)r.day);
             return r;
         }
 
@@ -496,6 +502,7 @@ namespace Area69
             if (name.Length == 0) return;
             if (name.Length > 24) name = name.Substring(0, 24);
             S.facilityName = name;
+            Touch();
         }
     }
 }

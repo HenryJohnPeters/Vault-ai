@@ -122,15 +122,73 @@ namespace Area69
             UpdateTutorial();
         }
 
-        /// <summary>For returning players: jump straight to the open game. Outstanding step rewards are still paid.</summary>
+        /// <summary>
+        /// For returning players: jump straight to the open game, no worse off than somebody who sat through the
+        /// orientation. Outstanding step rewards are paid, the reactor is repaired, and the starter Wi-Fi Goblin
+        /// that the orientation would have had them catch is still owed: it is queued as a pending arrival
+        /// (<see cref="GameState.arrivals"/>) and moves in by itself as soon as there is an Alien Containment cell
+        /// for it. Nothing is built for the player and no room is placed where they might not want it.
+        /// </summary>
         public void SkipTutorial()
         {
+            int captureStep = Tutorial.Steps.FindIndex(s => s.id == "capture");
+            bool goblinOwed = S.tutorial <= captureStep && S.aliens.Count == 0 && Stat("captures") < 1;
             while (!TutorialDone) { Grant(Tutorial.Steps[S.tutorial].reward, true); S.tutorial++; }
             var reactor = RoomOfDef("reactor");
             if (reactor != null && reactor.state == "damaged" && !JobInRoom(reactor.id, "repair")) FinishRepairRoom(reactor);
+            if (goblinOwed)
+            {
+                // Its own seed, so being owed a goblin does not disturb the facility's random stream.
+                S.arrivals.Add(new PendingArrival { species = "goblin", level = 1, origin = "the vents", seed = Rng.Mix(S.seed, 0x60B11Eu), note = "tutorial" });
+                AddLog("dave", "Orientation skipped. One item you missed: something in the vents is eating the Wi-Fi. Build Alien Containment and it will move in by itself.");
+            }
             Touch();
+            DeliverArrivals();
             Emit("tutorial", "done");
             Emit("save", "tutorial");
+        }
+
+        /// <summary>Specimens owed to the facility that are waiting for a containment cell (see <see cref="SkipTutorial"/>).</summary>
+        public int ArrivalsWaiting { get { return S.arrivals.Count; } }
+
+        /// <summary>One line on what is waiting to move in and what it is waiting for ("" when nothing is).</summary>
+        public string ArrivalsNote()
+        {
+            if (S.arrivals.Count == 0) return "";
+            var sp = SpeciesData.Get(S.arrivals[0].species);
+            string what = S.arrivals.Count == 1 ? "A " + (sp != null ? sp.name : "specimen") + " is" : Fmt.Plural(S.arrivals.Count, "specimen") + " are";
+            return what + " waiting to move in. " + (RoomWithFunc("contain") == null ? "Build Alien Containment." : "Containment is full: make room.");
+        }
+
+        /// <summary>
+        /// Hands over every owed specimen there is now a cell for, oldest first. Called whenever timed work completes
+        /// (so a finished Alien Containment is noticed at once) and costs nothing while nothing is owed.
+        /// </summary>
+        void DeliverArrivals()
+        {
+            while (S.arrivals.Count > 0)
+            {
+                if (EmptiestContainment() < 0 || !HasAlienSpace()) return;
+                var owed = S.arrivals[0];
+                S.arrivals.RemoveAt(0);
+                var a = NewAlien(owed.species, new Rng(owed.seed), owed.origin, owed.level);
+                if (a == null || !AddAlien(a, false)) continue;
+                var sp = SpeciesData.Get(a.species);
+                string species = sp != null ? sp.name : "specimen";
+                if (owed.note == "tutorial")
+                {
+                    AddStat("captures");
+                    AddLog("discovery", "The thing that was eating the Wi-Fi has moved into the new containment cell of its own accord. The staff have named it " + a.name + ". It is a " + species + ".");
+                    if (!quiet) { Toast(a.name + " the " + species + " has moved into containment.", "good"); Sfx("capture"); }
+                    Dave("capture_success", "a", a.name, "species", species);
+                }
+                else
+                {
+                    AddLog("discovery", a.name + " (" + species + ") has been admitted to containment.");
+                    if (!quiet) Toast(a.name + " the " + species + " has arrived.", "good");
+                }
+                Emit("save", "arrival");
+            }
         }
 
         void FinishTutorialBattle(Battle b, BattleOutcome o)

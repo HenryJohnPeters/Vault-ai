@@ -7,13 +7,45 @@ namespace Area69.Unity
 {
     /// <summary>
     /// Creates the whole game at start-up; there are no hand-authored scenes or prefabs to wire.
-    /// After the first scene has loaded it builds one persistent GameObject carrying a UIDocument
-    /// (with a PanelSettings made at runtime), an AudioListener and the <see cref="AppDriver"/>.
+    /// After the first scene has loaded it builds one persistent GameObject carrying a UIDocument,
+    /// an AudioListener and the <see cref="AppDriver"/>.
+    ///
+    /// The UIDocument's PanelSettings is a runtime copy of Resources/UI/Area69Panel.asset (created
+    /// by the Editor's "AREA 69/Setup Project"). The asset matters in player builds: a PanelSettings
+    /// asset carries serialized references to UI Toolkit's shaders, which is what gets those shaders
+    /// into the build. A PanelSettings made purely in code works in the Editor but can leave a built
+    /// player with nothing to draw the UI with, so that path is only the fallback.
     /// </summary>
     public static class Area69Boot
     {
         public const string ThemeResource = "UI/Area69Theme";
+        public const string PanelResource = "UI/Area69Panel";
+        /// <summary>The canvas is always 720 units tall and between these widths (16:9 to 21:9); other aspect ratios are letterboxed.</summary>
+        public const int MinCanvasWidth = 1280, MaxCanvasWidth = 1680, CanvasHeight = 720;
         static bool booted;
+
+        /// <summary>A fresh runtime PanelSettings (never the asset itself, so Play mode cannot dirty it).</summary>
+        internal static PanelSettings NewPanel(string name, ThemeStyleSheet theme)
+        {
+            PanelSettings panel = null;
+            try
+            {
+                var template = Resources.Load<PanelSettings>(PanelResource);
+                if (template != null) panel = UnityEngine.Object.Instantiate(template);
+            }
+            catch (Exception e) { Debug.LogException(e); }
+            if (panel == null)
+            {
+                panel = ScriptableObject.CreateInstance<PanelSettings>();
+                Debug.LogWarning("[AREA69] Resources/" + PanelResource + ".asset not found: using a PanelSettings made in code. " +
+                                 "That is fine in the Editor, but a built player may show no UI. Run 'AREA 69/Setup Project' in the Editor.");
+            }
+            panel.name = name;
+            panel.hideFlags = HideFlags.DontSave;
+            if (theme != null) panel.themeStyleSheet = theme;
+            panel.targetTexture = null;
+            return panel;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -57,20 +89,23 @@ namespace Area69.Unity
             go.SetActive(false);                                    // configure everything before any OnEnable runs
             UnityEngine.Object.DontDestroyOnLoad(go);
 
-            // ---- panel: always 720 logical units tall, width follows the aspect ratio
-            var panel = ScriptableObject.CreateInstance<PanelSettings>();
-            panel.name = "AREA69 panel (runtime)";
-            panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-            panel.referenceResolution = new Vector2Int(1280, 720);
-            panel.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
-            panel.match = 1f;                                       // 1 = match height
-            panel.sortingOrder = 0f;
-
             ThemeStyleSheet theme = null;
             try { theme = Resources.Load<ThemeStyleSheet>(ThemeResource); } catch (Exception e) { Debug.LogException(e); }
+
+            // ---- panel: "Expand" never gives less than 1280 x 720 logical units, whatever the aspect ratio:
+            //      16:9 and wider -> 720 tall and wider than 1280; narrower (tablets) -> 1280 wide and taller than 720.
+            //      AppDriver then centres a 720-tall canvas of 1280..1680 units in it.
+            PanelSettings panel = NewPanel("AREA69 panel (runtime)", theme);
+            panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            panel.referenceResolution = new Vector2Int(MinCanvasWidth, CanvasHeight);
+            panel.screenMatchMode = PanelScreenMatchMode.Expand;
+            panel.scale = 1f;
+            panel.sortingOrder = 0f;
+            panel.targetDisplay = 0;
+            panel.clearColor = false;
+            if (theme == null) theme = panel.themeStyleSheet;
             if (theme == null)
                 Debug.LogError("[AREA69] Theme not found at Resources/" + ThemeResource + ".tss. Text fields and scroll views will look wrong. Run 'AREA 69/Validate' in the Editor.");
-            else panel.themeStyleSheet = theme;
 
             var doc = go.AddComponent<UIDocument>();
             doc.panelSettings = panel;
@@ -104,7 +139,7 @@ namespace Area69.Unity
     /// </summary>
     public sealed class AppDriver : MonoBehaviour
     {
-        const float CanvasHeight = 720f;
+        const float CanvasHeight = Area69Boot.CanvasHeight;
         const float BackAgainSeconds = 2.5f;
 
         UIDocument doc;
@@ -117,7 +152,7 @@ namespace Area69.Unity
         UiRenderer ui;
         AudioHost audio;
 
-        bool started, forceRender, metricsDirty = true, warnedHeight;
+        bool started, forceRender, metricsDirty = true, warnedHeight, backKeyBroken;
         int lastVersion = int.MinValue;
         int lastScreenW, lastScreenH;
         Rect lastSafe;
@@ -154,9 +189,11 @@ namespace Area69.Unity
                 root.style.left = 0f; root.style.top = 0f; root.style.right = 0f; root.style.bottom = 0f;
                 root.pickingMode = PickingMode.Ignore;
 
+                // the canvas: placed and sized by UpdateCanvasMetrics (centred, 720 tall, 1280..1680 wide)
                 mount = new VisualElement { name = "area69-canvas" };
                 mount.style.position = Position.Absolute;
-                mount.style.left = 0f; mount.style.top = 0f; mount.style.right = 0f; mount.style.bottom = 0f;
+                mount.style.left = 0f; mount.style.top = 0f;
+                mount.style.width = Area69Boot.MinCanvasWidth; mount.style.height = CanvasHeight;
                 mount.style.overflow = Overflow.Hidden;
                 root.Add(mount);
                 root.RegisterCallback<GeometryChangedEvent>(evt => metricsDirty = true);
@@ -189,8 +226,8 @@ namespace Area69.Unity
             if (!(dt > 0f)) dt = 0f;
             if (dt > 0.5f) dt = 0.5f;           // a hitch or a resume must not fast-forward UI timers (the simulation uses the wall clock)
 
-            UpdateCanvasMetrics();
-            if (Input.GetKeyDown(KeyCode.Escape)) Back();   // Android back arrives as Escape
+            try { UpdateCanvasMetrics(); } catch (Exception e) { Report(e); }
+            if (BackPressed()) Back();
 
             try { app.Frame(dt); } catch (Exception e) { Report(e); }
             try { platform.Tick(dt); } catch (Exception e) { Report(e); }
@@ -211,6 +248,20 @@ namespace Area69.Unity
             try { ui.Tick(dt); } catch (Exception e) { Report(e); }
         }
 
+        /// <summary>Android back arrives as Escape through the legacy Input Manager.</summary>
+        bool BackPressed()
+        {
+            if (backKeyBroken) return false;
+            try { return Input.GetKeyDown(KeyCode.Escape); }
+            catch (Exception e)
+            {
+                // UnityEngine.Input throws on every call when Player Settings > Active Input Handling is "Input System Package (New)" only
+                backKeyBroken = true;
+                Debug.LogError("[AREA69] The back button is disabled: " + e.Message + " Set Project Settings > Player > Active Input Handling to 'Input Manager (Old)' or 'Both'.");
+                return false;
+            }
+        }
+
         void Back()
         {
             bool handled = false;
@@ -223,7 +274,13 @@ namespace Area69.Unity
             platform.ShowToast("Press back again to exit");
         }
 
-        /// <summary>Canvas width and safe-area insets in logical units (the canvas is always 720 tall).</summary>
+        /// <summary>
+        /// Places the canvas and reports its width and the safe-area insets in logical units.
+        /// The canvas is always 720 units tall and 1280..1680 wide - the range the screens are designed and tested
+        /// for (the preview host clamps to the same range). On a narrower screen (4:3 / 16:10 tablets) the panel is
+        /// taller than 720 units and the canvas is centred vertically; on a wider one than 21:9 it is centred
+        /// horizontally. The bars are simply the black camera clear behind the UI.
+        /// </summary>
         void UpdateCanvasMetrics()
         {
             int sw = Screen.width, sh = Screen.height;
@@ -233,34 +290,43 @@ namespace Area69.Unity
             metricsDirty = false;
             lastScreenW = sw; lastScreenH = sh; lastSafe = safe;
 
-            // what the panel settings ask for...
-            float width = sw * CanvasHeight / sh;
-            float pxPerUnit = sh / CanvasHeight;
+            // what the panel settings ask for (pixels per unit, panel size in units)...
+            float pxPerUnit = Mathf.Min(sw / (float)Area69Boot.MinCanvasWidth, sh / CanvasHeight);
+            float panelW = sw / pxPerUnit, panelH = sh / pxPerUnit;
             // ...and what the panel actually resolved to, once it has been laid out
             Rect layout = root.layout;
             if (!float.IsNaN(layout.width) && !float.IsNaN(layout.height) && layout.width > 50f && layout.height > 50f)
             {
-                width = layout.width;
-                pxPerUnit = sh / layout.height;
-                if (!warnedHeight && Mathf.Abs(layout.height - CanvasHeight) > 1.5f)
+                panelW = layout.width; panelH = layout.height;
+                pxPerUnit = sw / panelW;
+                if (!warnedHeight && (panelH < CanvasHeight - 1.5f || panelW < Area69Boot.MinCanvasWidth - 1.5f))
                 {
                     warnedHeight = true;
-                    Debug.LogWarning("[AREA69] The panel is " + layout.height.ToString("0.#") + " units tall, expected 720. Check the PanelSettings scale mode.");
+                    Debug.LogWarning("[AREA69] The panel is " + panelW.ToString("0.#") + " x " + panelH.ToString("0.#") + " units, expected at least 1280 x 720. Check the PanelSettings scale mode (Scale With Screen Size, 1280 x 720, Expand).");
                 }
             }
 
-            app.CanvasWidth = Mathf.Round(width * 2f) / 2f;
-            app.SafeLeft = Units(safe.xMin, pxPerUnit);
-            app.SafeRight = Units(sw - safe.xMax, pxPerUnit);
-            app.SafeBottom = Units(safe.yMin, pxPerUnit);              // Screen.safeArea has its origin at the bottom left
-            app.SafeTop = Units(sh - safe.yMax, pxPerUnit);
+            float width = Mathf.Clamp(Mathf.Floor(panelW * 2f) / 2f, Area69Boot.MinCanvasWidth, Area69Boot.MaxCanvasWidth);
+            float left = Mathf.Max(0f, (panelW - width) * 0.5f);
+            float top = Mathf.Max(0f, (panelH - CanvasHeight) * 0.5f);
+            left = Mathf.Round(left * pxPerUnit) / pxPerUnit;           // keep the canvas on whole device pixels
+            top = Mathf.Round(top * pxPerUnit) / pxPerUnit;
+            mount.style.left = left; mount.style.top = top;
+            mount.style.width = width; mount.style.height = CanvasHeight;
+
+            // safe-area insets, less whatever the letterbox bars already keep clear
+            app.CanvasWidth = width;
+            app.SafeLeft = Inset(safe.xMin / pxPerUnit - left);
+            app.SafeRight = Inset((sw - safe.xMax) / pxPerUnit - (panelW - left - width));
+            app.SafeBottom = Inset(safe.yMin / pxPerUnit - (panelH - top - CanvasHeight));     // Screen.safeArea has its origin at the bottom left
+            app.SafeTop = Inset((sh - safe.yMax) / pxPerUnit - top);
             forceRender = true;
         }
 
-        static float Units(float pixels, float pxPerUnit)
+        static float Inset(float units)
         {
-            if (!(pixels > 0f) || !(pxPerUnit > 0f)) return 0f;
-            return Mathf.Ceil(pixels / pxPerUnit);
+            if (!(units > 0.01f)) return 0f;
+            return Mathf.Ceil(units);
         }
 
         void OnApplicationPause(bool paused)

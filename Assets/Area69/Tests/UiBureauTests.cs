@@ -1284,8 +1284,12 @@ namespace Area69.Tests
             p.interstitialReady = true; g.S.monet.sessions = 10; g.S.playedMs = 3600000;
             Assert.IsFalse(app.MaybeInterstitial("runover"), "and no advert is shown over a eulogy");
 
-            // sharing a fallen run copies the honest text of the report and goes nowhere
+            // sharing a fallen run opens its own final-report card, whose caption is the honest text of the report,
+            // and Back returns to the report (never into the dead game)
             Assert.IsTrue(Tap(app, p, "btn.runover.share"));
+            Assert.AreEqual("sharecard", app.CurrentScreen);
+            Assert.IsTrue(Tap(app, p, "btn.share.copy"));
+            Assert.IsTrue(app.OnBack());
             Assert.AreEqual("runover", app.CurrentScreen);
             Assert.IsNotNull(p.copied, "the report was handed to the clipboard");
             StringAssert.Contains(Points(scoreBefore), p.copied);

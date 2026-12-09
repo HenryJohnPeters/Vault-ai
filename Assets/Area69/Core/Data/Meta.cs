@@ -41,6 +41,11 @@ namespace Area69
         public string id, name, desc, stat;
         public double target;
         public int vouchers;
+        /// <summary>
+        /// A surprise: until it is earned, lists show it as classified (no name, no description, no progress), because
+        /// knowing what it is for would spoil it. Once earned it is shown like any other.
+        /// </summary>
+        public bool secret;
     }
 
     public sealed class ProductDef
@@ -186,6 +191,9 @@ namespace Area69
             return new AchievementDef { id = id, name = name, stat = stat, target = target, vouchers = vouchers, desc = desc };
         }
 
+        /// <summary>An achievement that is funnier as a surprise (see <see cref="AchievementDef.secret"/>).</summary>
+        static AchievementDef Secret(AchievementDef a) { a.secret = true; return a; }
+
         public static readonly List<AchievementDef> Achievements = new List<AchievementDef>
         {
             Ac("first_mut", "Playing God (Badly)", "mutations", 1, 100, "Conduct your first mutation."),
@@ -217,8 +225,8 @@ namespace Area69
             Ac("research_all", "Know-It-All", "research.done", ResearchData.All.Count, 10000, "Complete every research project."),   // target follows the tree
             Ac("kills_200", "Pest Control", "kills", 200, 2000, "Defeat 200 enemies."),
             Ac("incidents_25", "Incident Prone", "incidents.resolved", 25, 800, "Resolve 25 incidents."),
-            Ac("love", "Office Romance", "romances", 1, 300, "Two members of staff fall in love. HR has been informed."),
-            Ac("keith", "Keith Did A Thing", "keith.level", 10, 1000, "Get Keith to level 10. Intelligence remains unchanged."),
+            Secret(Ac("love", "Office Romance", "romances", 1, 300, "Two members of staff fall in love. HR has been informed.")),
+            Secret(Ac("keith", "Keith Did A Thing", "keith.level", 10, 1000, "Get Keith to level 10. Intelligence remains unchanged.")),
         };
 
         public static readonly List<ProductDef> Products = new List<ProductDef>

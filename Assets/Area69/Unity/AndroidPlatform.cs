@@ -203,6 +203,7 @@ namespace Area69.Unity
                 yield return null;
                 yield return null;
                 yield return null;
+                yield return new WaitForEndOfFrame();       // off-screen panels are repainted late in the frame: read after that
                 png = capture.Finish();
             }
 

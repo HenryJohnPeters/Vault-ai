@@ -425,7 +425,10 @@ namespace Area69.UI
                     squad,
                     Kit.Section("Packed"),
                     packed.Count > 0 ? Kit.ResRow(packed) : Kit.Dim("Nothing. They are living off the land, and the land is not keen."),
-                    Kit.Note("No recall. The radio has only worked one way since Keith 'fixed' it, so they come back when they come back.", "info", "info").St(new Style().Margin(0, 10, 0, 0))),
+                    e.recalled ? Kit.Note("Recalled. They are on their way home with what they have.", "info", "info").St(new Style().Margin(0, 10, 0, 0)) : null),
+                // the Game decides whether they can be called back and says what it costs
+                e.recalled ? null : Kit.Ghost("btn.exlog.recall", "Recall", () => Confirm("Call them home?", G.RecallNote(e), "Recall",
+                    () => { if (G.RecallExpedition(e)) { CloseModal("exlog"); Toast("Recalled. They have turned round.", "info"); } }, false, "Let Them Finish"), "left", G.RecallBlocker(e)),
                 Kit.Primary("btn.exlog.close", "Leave Them To It", () => CloseModal("exlog")));
             d.St(new Style().W(Math.Min(640, CanvasWidth - 80)));
             return d;
@@ -695,7 +698,11 @@ namespace Area69.UI
                     G.DismissExpedition(e);
                     CloseModal("report");
                 }, "map", again).St(new Style().Margin(0, 0, 10, 0)));
-                buttons.Add(Kit.Primary("btn.report.file", "File Away", () => { G.DismissExpedition(e); CloseModal("report"); P.Sfx("paper"); }, "check"));
+                buttons.Add(Kit.Primary("btn.report.file", "File Away", () =>
+                {
+                    G.DismissExpedition(e); CloseModal("report"); P.Sfx("paper");
+                    MaybeInterstitial("expedition");            // a debrief filed away: one of the two natural breaks
+                }, "check"));
             }
 
             var d = V.Box(null, paper, buttons);
@@ -757,6 +764,7 @@ namespace Area69.UI
 
         string ExpeditionTutorialTarget()
         {
+            if (G.Stat("exp.sent") >= 1) return null;      // done: the Game notices within a couple of seconds, and nothing needs pressing meanwhile
             if (exPlanning) return sqPick.Count == 0 ? "btn.squad.best" : "btn.exp.send";
             if (ModalOpen("loc")) return "btn.exp.plan";
             for (int i = 0; i < WorldData.Locations.Count; i++)
@@ -766,6 +774,7 @@ namespace Area69.UI
 
         string ClaimTutorialTarget()
         {
+            if (G.Stat("exp.claimed") >= 1) return null;
             Expedition back = null, any = null;
             for (int i = 0; i < G.S.expeditions.Count; i++)
             {

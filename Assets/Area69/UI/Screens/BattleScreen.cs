@@ -69,6 +69,7 @@ namespace Area69.UI
             btHp.Clear(); btDown.Clear(); btSeen.Clear(); btGone.Clear(); btShake.Clear(); btFloats.Clear(); btLog.Clear();
             btBanner = null;
             if (b == null) return;
+            btAuto = G.BattleAuto;          // saved with the fight, so a resumed battle keeps its AUTO switch
             bool underWay = false;
             for (int i = 0; i < b.events.Count && !underWay; i++) { string t = b.events[i].type; underWay = t == "use" || t == "wave" || t == "end"; }
             if (underWay)
@@ -399,7 +400,7 @@ namespace Area69.UI
                 return Kit.Dialog("Hold That Thought",
                     V.Box(null,
                         Kit.Para("The fight waits while this is open. Nobody on either side has noticed.", "t-body c-dim"),
-                        Kit.Note("Stepping away leaves the fight exactly as it stands; the alert on the facility screen brings you back to it. Closing the app is different: the fight then restarts from round one.", "info").St(new Style().Margin(0, 10, 0, 0))),
+                        Kit.Note("Stepping away leaves the fight exactly as it stands; the alert on the facility screen brings you back to it. Closing the app is safe as well: the fight is saved with every order given and picks up from the same turn.", "info").St(new Style().Margin(0, 10, 0, 0))),
                     Kit.Ghost("btn.pause.retreat", "Withdraw", () => { CloseModal("btpause"); BattleRetreatAsk(); }, "left"),
                     Kit.Secondary("btn.pause.leave", "Step Away", () =>
                     {
@@ -456,10 +457,9 @@ namespace Area69.UI
             var titles = V.Box(null, V.Text(b.title, "t-h3 t-cut"), V.Text(sub, "t-sm c-dim t-cut")).St(new Style().W(Math.Min(300, CanvasWidth * 0.2f)).Shrink(1).Margin(10, 0, 10, 0).J(Justify.Center));
 
             // who acts next
-            bool exact;
-            var next = BattleView.Upcoming(b, CanvasWidth >= 1500 ? 10 : 8, out exact);
+            var next = b.Upcoming(CanvasWidth >= 1500 ? 10 : 8);
             var strip = V.Row(null).St(new Style().Al(Align.Center).Grow(1).Shrink(1).Basis(0).Clip());
-            strip.Add(V.Text(exact ? "NEXT" : "ROUGHLY", "t-cap").St(new Style().Margin(0, 0, 8, 0).Font(FontId.Bold, Theme.Fs(12.5f))));
+            strip.Add(V.Text("NEXT", "t-cap").St(new Style().Margin(0, 0, 8, 0).Font(FontId.Bold, Theme.Fs(12.5f))));
             for (int i = 0; i < next.Count; i++)
             {
                 var f = next[i];
@@ -480,7 +480,7 @@ namespace Area69.UI
             speed.St(new Style().Pad(12, 4).Margin(0, 0, 8, 0).Border(2, btSpeed == 2 ? Theme.Hazard : Theme.Line));
             speed.sfx = "ui_toggle";
 
-            var auto = V.Button("btn " + (btAuto ? "btn-primary" : "btn-secondary"), () => { btAuto = !btAuto; btAbility = null; if (btAuto) Toast("AUTO: the squad will use its own judgement. Such as it is.", "info"); btNextAt = Time; },
+            var auto = V.Button("btn " + (btAuto ? "btn-primary" : "btn-secondary"), () => { btAuto = !btAuto; if (G != null) G.SetBattleAuto(btAuto); btAbility = null; if (btAuto) Toast("AUTO: the squad will use its own judgement. Such as it is.", "info"); btNextAt = Time; },
                 Kit.Icon(btAuto ? "pause" : "play", 20, btAuto ? Theme.HazardInk : Theme.Text).St(new Style().Margin(0, 0, 6, 0)),
                 V.Text(btAuto ? "AUTO ON" : "AUTO", null)).Id("btn.battle.auto");
             auto.St(new Style().Pad(12, 4).Margin(0, 0, 8, 0).Font(FontId.Bold, Theme.Fs(17)));

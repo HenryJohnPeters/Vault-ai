@@ -489,7 +489,14 @@ namespace Area69.Unity
             int rate = pcm.SampleRate > 0 ? pcm.SampleRate : 32000;
             AudioClip clip = AudioClip.Create(name, frames, ch, rate, false);
             if (clip == null) return null;
-            if (!clip.SetData(pcm.Samples, 0)) { UnityEngine.Object.Destroy(clip); return null; }
+            float[] data = pcm.Samples;
+            if (data.Length != frames * ch)
+            {
+                // SetData wraps anything past the end of the clip round to its start: hand over whole frames only
+                data = new float[frames * ch];
+                Array.Copy(pcm.Samples, data, data.Length);
+            }
+            if (!clip.SetData(data, 0)) { UnityEngine.Object.Destroy(clip); return null; }
             return clip;
         }
 

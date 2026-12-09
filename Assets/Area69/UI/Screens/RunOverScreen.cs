@@ -111,19 +111,24 @@ namespace Area69.UI
                 + "DAVE has filed the paperwork and blamed me in triplicate.";
         }
 
+        /// <summary>Why the run ended (or is being ended), as the final report and its share card print it.</summary>
+        string RunCause()
+        {
+            if (G == null) return "";
+            if (!G.S.runOver) return "Closed at the Director's own request.";
+            string cause = G.RunOverCause();
+            if (!string.IsNullOrEmpty(cause)) return cause;
+            return !string.IsNullOrEmpty(runOverReason) ? runOverReason : "The facility was overrun.";
+        }
+
+        /// <summary>
+        /// The share card for this report: a living facility gets the facility card, a fallen one its own final-report
+        /// card (cause, days, score, mode and whether adverts helped). Back from the card returns to this form.
+        /// </summary>
         void ShareRun()
         {
             if (G == null) return;
-            // A living facility goes to the share card (Screens/ShareCardScreen.cs); Back from it returns to this form.
-            // A fallen one is shared as the text of this report: the facility card is stamped "Still Standing",
-            // which would not be true of it.
-            if (!G.S.runOver)
-            {
-                OpenShareCard("facility", -1);
-                if (CurrentScreen == "sharecard") return;
-            }
-            P.CopyText(RunShareText(G.RunSummary(), G.S.runOver));
-            Toast("Final report copied. Paste it wherever the survivors gather.", "good");
+            OpenShareCard(G.S.runOver ? "run" : "facility", -1);
         }
 
         VNode RunOverScreen()
@@ -132,7 +137,7 @@ namespace Area69.UI
             bool over = S.runOver;
             var rec = G.RunSummary();
             bool hard = rec.mode == "hardcore";
-            string cause = over ? (!string.IsNullOrEmpty(G.RunOverCause()) ? G.RunOverCause() : !string.IsNullOrEmpty(runOverReason) ? runOverReason : "The facility was overrun.") : "Closed at the Director's own request.";
+            string cause = RunCause();
             string eulogy = over
                 ? G.DaveLinePeek("hardcore_end", new Dictionary<string, string> { { "day", rec.day.ToString() } }, rec.seed)
                 : retireLines[(int)(rec.seed % (uint)retireLines.Length)];
@@ -193,7 +198,7 @@ namespace Area69.UI
             {
                 buttons.Add(Kit.Primary("btn.runover.new", "Start A New Run", AskNextRun, "play").Cls("btn-wide"));
                 buttons.Add(V.Row(null,
-                    Kit.Secondary("btn.runover.share", "Copy Report", ShareRun, "share").St(new Style().Grow(1).Shrink(1).Basis(0).Margin(0, 0, 8, 0)),
+                    Kit.Secondary("btn.runover.share", "Share Card", ShareRun, "share").St(new Style().Grow(1).Shrink(1).Basis(0).Margin(0, 0, 8, 0)),
                     Kit.Secondary("btn.runover.title", "Back To Title", () => { CloseAllModals(); LeaveGame(); }, "home").St(new Style().Grow(1).Shrink(1).Basis(0))).St(new Style().Margin(0, 8, 0, 0)));
             }
             else

@@ -567,12 +567,22 @@ namespace Area69
             room.bots.Clear();
         }
 
-        /// <summary>Puts every idle, available human into the free post where they are worth the most.</summary>
+        /// <summary>
+        /// Puts every idle, available human into the free post where they are worth the most. Keeping people alive
+        /// comes first: while food or water is being used faster than it is made, or the reactors cannot carry the
+        /// load, a free post in a room that makes the short essential outranks every other post. The shortage is
+        /// read again after each placement, so one extra pair of hands in Hydroponics does not drag everybody else
+        /// in after it. Nobody who already has a post is moved.
+        /// </summary>
         public int AutoAssign()
         {
             int placed = 0;
             for (int guard = 0; guard < 64; guard++)
             {
+                bool anyIdle = false;
+                for (int i = 0; i < S.humans.Count && !anyIdle; i++) { var h = S.humans[i]; anyIdle = h.room < 0 && h.busy == "" && IsHumanAvailable(h); }
+                if (!anyIdle) break;
+                bool foodShort = NetRate("food") < 0, waterShort = NetRate("water") < 0, powerShort = PowerSupply() < PowerDemand();
                 Human bestH = null; Room bestR = null; float bestV = 0;
                 for (int i = 0; i < S.humans.Count; i++)
                 {
@@ -587,6 +597,7 @@ namespace Area69
                         // Essentials first: empty food/water/power rooms outrank everything.
                         float urgency = room.staff.Count == 0 ? 1.5f : 1f;
                         if (def.prod == "food" || def.prod == "water" || def.power < 0) urgency *= 1.4f;
+                        if ((foodShort && def.prod == "food") || (waterShort && def.prod == "water") || (powerShort && def.power < 0)) urgency *= ShortageUrgency;
                         float v = WorkerValue(h, def, room) * urgency;
                         if (v > bestV) { bestV = v; bestH = h; bestR = room; }
                     }
@@ -597,6 +608,9 @@ namespace Area69
             }
             return placed;
         }
+
+        /// <summary>How much a free post in a room that makes an essential in deficit is worth compared with the same post in plenty.</summary>
+        const float ShortageUrgency = 6f;
 
         public bool PostAlien(int alienId, int roomId)
         {

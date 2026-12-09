@@ -138,11 +138,76 @@ namespace Area69
             return 0;
         }
 
-        /// <summary>Free, healthy and at home: may be sent on a mission or put in a squad.</summary>
-        public bool UnitReady(string r)
+        /// <summary>Free, healthy, at home and not committed to a pending battle: may be sent on a mission or put in a squad.</summary>
+        public bool UnitReady(string r) { return UnitFit(r) && !InFight(r); }
+
+        /// <summary>Free, healthy and at home, whether or not it is in the pending battle.</summary>
+        bool UnitFit(string r)
         {
             if (!UnitExists(r)) return false;
             return UnitBusy(r) == "" && UnitInjuredUntil(r) <= S.clock;
+        }
+
+        /// <summary>
+        /// Why a unit is not <see cref="UnitReady"/>, in words the Director can act on (null = it is ready): out on
+        /// an expedition (and when it is due back), in training or in the laboratory (and for how long), loose,
+        /// injured (and until when), or in the middle of a fight.
+        /// </summary>
+        static readonly string[] NameNumerals = { "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII" };
+
+        /// <summary>
+        /// A name nobody else has: the name itself when it is free, otherwise the name with the first unused
+        /// numeral ("Brenda Okafor II"), and past XII a plain number. Used wherever a unit is named by the game,
+        /// so two living units of one kind never share a name.
+        /// </summary>
+        static string UniqueName(string name, Func<string, bool> taken)
+        {
+            if (!taken(name)) return name;
+            for (int i = 0; i < NameNumerals.Length; i++) if (!taken(name + " " + NameNumerals[i])) return name + " " + NameNumerals[i];
+            for (int n = 13; ; n++) if (!taken(name + " " + n)) return name + " " + n;
+        }
+
+        public string UnitBusyReason(string r)
+        {
+            if (!UnitExists(r)) return "Unknown unit.";
+            string name = r.StartsWith("h") ? First(UnitName(r)) : UnitName(r);
+            string busy = UnitBusy(r);
+            if (busy.StartsWith("exp:"))
+            {
+                var e = ExpeditionById(ParseInt(busy.Substring(4)));
+                var loc = e != null ? WorldData.Loc(e.loc) : null;
+                return name + " is out on an expedition" + (loc != null ? " to " + loc.name : "") + (e != null && e.state == "out" ? ", due back in " + Fmt.Time(Remaining(e)) + "." : ".");
+            }
+            if (busy.StartsWith("job:"))
+            {
+                var j = JobById(ParseInt(busy.Substring(4)));
+                string what = j == null ? "busy" : j.kind == "train" ? "already training" : j.kind == "mutate" ? "in the Genetics Laboratory" : j.kind == "breed" ? "in the Breeding Chamber" : "busy";
+                string when = j == null ? "." : j.done ? " and waiting to be collected." : " for another " + Fmt.Time(Remaining(j)) + ".";
+                return name + " is " + what + when;
+            }
+            if (busy == "loose") return name + " is loose in the facility. Catch it first.";
+            if (busy != "") return name + " is busy.";
+            long until = UnitInjuredUntil(r);
+            if (until > S.clock) return name + " is injured: " + (r.StartsWith("r") ? "in the repair bay" : "in the infirmary") + " for another " + Fmt.Time((until - S.clock) / 1000.0) + ".";
+            if (InFight(r)) return name + " is in the middle of a fight. Finish the battle first.";
+            return null;
+        }
+
+        /// <summary>Marks a person, specimen or robot as a favourite (a label: favourites cannot be dismissed, released or scrapped).</summary>
+        public void SetFavourite(string unitRef, bool on)
+        {
+            var h = HumanRef(unitRef); if (h != null) h.favourite = on;
+            var a = AlienRef(unitRef); if (a != null) a.favourite = on;
+            var b = RobotRef(unitRef); if (b != null) b.favourite = on;
+            Touch();
+        }
+
+        /// <summary>Marks a piece of equipment as a keeper: it is never salvaged, and never recycled when the stores overflow.</summary>
+        public void SetItemFavourite(Item it, bool on)
+        {
+            if (it == null || !S.items.Contains(it) || it.favourite == on) return;
+            it.favourite = on;
+            Touch();
         }
 
         public UnitStats StatsOf(string r)
@@ -330,11 +395,13 @@ namespace Area69
         }
 
         /// <summary>How many pieces of equipment the stores hold.</summary>
-        public int ItemCap() { return B.itemCap; }
+        public int ItemCap() { return Math.Max(1, B.itemCap); }
 
         /// <summary>
-        /// Keeps the equipment stores bounded: when a new item pushes them over the cap, the least valuable
-        /// unequipped item (never the new one) is salvaged automatically, and the player is told.
+        /// Keeps the equipment stores bounded: when a new item pushes them over the cap, the least valuable item
+        /// is salvaged automatically and the player is told. Never the item that has just arrived, never one that
+        /// somebody is wearing and never one marked as a favourite; if nothing else is left, the stores are simply
+        /// allowed to run over.
         /// </summary>
         void RecycleOverflow(Item keep)
         {
@@ -345,7 +412,7 @@ namespace Area69
                 for (int i = 0; i < S.items.Count; i++)
                 {
                     var c = S.items[i];
-                    if (c == keep || c.owner != "") continue;
+                    if (c == keep || c.owner != "" || c.favourite) continue;
                     var d = ItemData.Get(c.def);
                     int score = c.rarity * 100 + (d != null ? d.tier : 1) * 10 + c.level;
                     if (score < worstScore) { worstScore = score; worst = c; }

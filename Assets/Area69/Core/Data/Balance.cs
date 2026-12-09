@@ -108,6 +108,8 @@ namespace Area69
         public float expLootScale = 1f;
         public float expEnemyScale = 1f;
         public int expMaxActive = 2;
+        public int minStaff = 3;                     // nobody can be dismissed once the staff is down to this many
+        public float recallHomeShare = 0.5f;         // a recalled squad needs this share of the time it has been out to walk home
         public int squadMax = 4;
 
         // ---- combat

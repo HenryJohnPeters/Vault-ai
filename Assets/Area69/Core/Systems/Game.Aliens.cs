@@ -105,7 +105,13 @@ namespace Area69
                 for (int i = 0; i < S.aliens.Count; i++) if (S.aliens[i].name == n) taken = true;
                 if (!taken) return n;
             }
-            return "Specimen " + (S.aliens.Count + 1);
+            return UniqueName("Specimen " + (S.aliens.Count + 1), AlienNameTaken);
+        }
+
+        bool AlienNameTaken(string name)
+        {
+            for (int i = 0; i < S.aliens.Count; i++) if (S.aliens[i].name == name) return true;
+            return false;
         }
 
         public bool HasAlienSpace() { return S.aliens.Count < AlienCap(); }
@@ -362,6 +368,7 @@ namespace Area69
             if (name.Length == 0) return;
             if (name.Length > 18) name = name.Substring(0, 18);
             a.name = name;
+            Touch();
         }
 
         public bool GiveTreat(Alien a)

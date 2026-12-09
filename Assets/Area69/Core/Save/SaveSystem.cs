@@ -521,6 +521,28 @@ namespace Area69
                 s.battle.squad.RemoveAll(r => !RefExists(r, humanIds, alienIds, robotIds));
                 if (s.battle.squad.Count == 0 || string.IsNullOrEmpty(s.battle.kind)) s.battle = null;
             }
+            if (s.battle != null)
+            {
+                // Resume data (absent in saves from before it existed: those fights restart at round one).
+                var pb = s.battle;
+                if (pb.setup == null) pb.setup = new List<string>();
+                pb.setup.RemoveAll(l => l == null);
+                if (pb.journal == null) pb.journal = new BattleJournal();
+                if (pb.journal.inputs == null) pb.journal.inputs = new List<string>();
+                pb.journal.inputs.RemoveAll(l => l == null);
+                if (pb.journal.acts < 0) pb.journal.acts = 0;
+                if (pb.journal.inputs.Count > Battle.JournalCap) { pb.journal.inputs.RemoveRange(Battle.JournalCap, pb.journal.inputs.Count - Battle.JournalCap); pb.journal.full = true; }
+                if (pb.doctrine != "aggressive" && pb.doctrine != "defensive") pb.doctrine = "balanced";
+            }
+            if (s.arrivals == null) s.arrivals = new List<PendingArrival>();
+            s.arrivals.RemoveAll(a => a == null || SpeciesData.Get(a.species) == null);
+            for (int i = 0; i < s.arrivals.Count; i++) { var a = s.arrivals[i]; if (a.level < 1) a.level = 1; if (a.origin == null) a.origin = ""; if (a.note == null) a.note = ""; }
+            for (int i = 0; i < s.expeditions.Count; i++)
+            {
+                var e = s.expeditions[i];
+                if (float.IsNaN(e.recallShare) || e.recallShare < 0) e.recallShare = 0;
+                if (e.recallShare > 1) e.recallShare = 1;
+            }
             if (s.away != null)
             {
                 if (s.away.lines == null) s.away.lines = new List<string>();

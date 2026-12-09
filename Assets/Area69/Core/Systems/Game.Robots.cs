@@ -116,15 +116,29 @@ namespace Area69
             for (int guard = 0; guard < 40; guard++)
             {
                 r.name = robotNames[rng.Range(0, robotNames.Length)];
-                bool taken = false;
-                for (int i = 0; i < S.robots.Count; i++) if (S.robots[i].name == r.name) taken = true;
-                if (!taken) break;
-                r.name = "Unit " + (S.robots.Count + 1);
+                if (!RobotNameTaken(r.name)) break;
             }
+            r.name = UniqueName(r.name, RobotNameTaken);     // every name on the list in use: "Clank II"
             S.robots.Add(r);
             S.stats["robots"] = Math.Max(Stat("robots"), S.robots.Count);
             Touch();
             return r;
+        }
+
+        bool RobotNameTaken(string name)
+        {
+            for (int i = 0; i < S.robots.Count; i++) if (S.robots[i].name == name) return true;
+            return false;
+        }
+
+        /// <summary>Renames a robot (trimmed, at most 18 characters). An empty name is ignored.</summary>
+        public void RenameRobot(Robot r, string name)
+        {
+            name = (name ?? "").Trim();
+            if (r == null || name.Length == 0) return;
+            if (name.Length > 18) name = name.Substring(0, 18);
+            r.name = name;
+            Touch();
         }
 
         // ------------------------------------------------------------------ upgrades & upkeep

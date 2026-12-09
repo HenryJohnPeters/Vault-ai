@@ -56,9 +56,13 @@ namespace Area69.UI
         {
             var S = G.S;
             // ---- left: day + facility name
+            // the Supporter lanyard hangs next to the facility's name (entitlement "badge:supporter")
+            var nameRow = V.Row("row",
+                G.Owns("badge:supporter") ? Kit.SupporterBadge(true).St(new Style().Margin(0, 0, 5, 0)) : null,
+                V.Text(S.facilityName, "t-cap t-cut").St(new Style().Grow(1).Shrink(1).Basis(0)));
             var dayBlock = V.Button(null, () => Go("daily"),
                 V.Text("DAY " + S.day.survivalDay, "t-h2 c-hazard"),
-                V.Text(S.facilityName, "t-cap t-cut")).Id("hud.day");
+                nameRow).Id("hud.day");
             dayBlock.St(new Style().W(150).H(Theme.Touch).J(Justify.Center).Pad(6, 0, 6, 0));
 
             // ---- right: extinction, daily, incidents, dave, settings

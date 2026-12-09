@@ -18,12 +18,25 @@ namespace Area69.Unity
     ///
     /// Picking: only interactive nodes (anything with onClick, Buttons, Scroll, Input) take part in
     /// picking; everything else is PickingMode.Ignore so decorative overlays never swallow taps.
+    ///
+    /// Where the contract leaves room for interpretation this host follows the HTML preview host
+    /// (dotnet/Area69.Preview/Html.cs), because every screen was tuned against it:
+    ///   * label text: only b / i / color are tags, backslashes are literal (see RichText);
+    ///   * art is drawn at the node's style size with time 0 unless the node is animated;
+    ///   * a Scroll keeps its offset for as long as it stays on screen (it is matched by key path
+    ///     across re-renders, even when an ancestor had to be rebuilt) and starts at the top again
+    ///     once it has been off screen (flip <see cref="RememberScrollOffScreen"/> to change that).
     /// </summary>
     public sealed class UiRenderer
     {
         const float DisabledOpacity = 0.45f;
         const float PressScale = 0.04f;        // pressed = 0.96
         const float PressTint = 0.16f;
+        const float PlaceholderOpacity = 0.4f;
+        const float MouseDragThreshold = 8f;
+
+        /// <summary>True = a Scroll that left the screen comes back at its old offset (the preview host does not do this).</summary>
+        public static bool RememberScrollOffScreen = false;
 
         sealed class Rec
         {
@@ -35,6 +48,7 @@ namespace Area69.Unity
             public Rec parent;
             public List<Rec> kids, spare;
             public bool dead, isRoot;
+            public int index;                   // position among the parent's children (scroll-memory path)
 
             public Style applied;               // last resolved style (our own copy)
             public bool hadInline;
@@ -47,6 +61,9 @@ namespace Area69.Unity
             public VisualElement inputInner;    // Input
             public string placeholderText;
             public bool horizontal;             // Scroll
+            public bool dragTracking, dragging; // Scroll: mouse drag-to-scroll (touch is handled by ScrollView itself)
+            public int dragPointer, dragSerial;
+            public Vector2 dragStart, dragStartOffset;
 
             public Clickable clickable;
             public bool pressed, disabled;
@@ -74,6 +91,7 @@ namespace Area69.Unity
         bool reducedMotion;
         Rec lastClicked;
         int lastClickFrame = -1;
+        int pressSerial;                    // counts pointer presses inside the mount (invalidates stale mouse-drag tracking)
         int artErrors;
 
         static readonly Func<Rec, int> RecKind = r => (int)r.kind;
@@ -95,6 +113,7 @@ namespace Area69.Unity
             this.playSfx = playSfx;
             StyleApplier.ApplyRootTextDefaults(mount);
             mount.pickingMode = PickingMode.Ignore;
+            mount.RegisterCallback<PointerDownEvent>(evt => pressSerial++, TrickleDown.TrickleDown);
         }
 
         /// <summary>Skips anim / enter animations and the press scale (settings.reducedMotion).</summary>
@@ -115,14 +134,22 @@ namespace Area69.Unity
         public void Show(VNode tree)
         {
             if (tree == null) { Clear(); return; }
-            if (root != null && root.kind == tree.kind && root.key == tree.key)
+            try
             {
-                Patch(root, tree);
-                return;
+                if (root != null && root.kind == tree.kind && root.key == tree.key)
+                {
+                    Patch(root, tree);
+                    return;
+                }
+                if (root != null) { Dispose(root); root.el.RemoveFromHierarchy(); root = null; }
+                root = Create(tree, null, true, 0);
+                mount.Add(root.el);
             }
-            if (root != null) { Dispose(root); root.el.RemoveFromHierarchy(); root = null; }
-            root = Create(tree, null, true);
-            mount.Add(root.el);
+            finally
+            {
+                // offsets saved by elements disposed in this pass were for elements re-created in this pass
+                if (!RememberScrollOffScreen) scrollMemory.Clear();
+            }
         }
 
         public void Clear()
@@ -131,6 +158,7 @@ namespace Area69.Unity
             Dispose(root);
             root.el.RemoveFromHierarchy();
             root = null;
+            if (!RememberScrollOffScreen) scrollMemory.Clear();
         }
 
         /// <summary>Advances host animations. Call once per frame with the unscaled frame time.</summary>
@@ -177,9 +205,9 @@ namespace Area69.Unity
 
         // ================================================================== create / patch / dispose
 
-        Rec Create(VNode n, Rec parent, bool isRoot)
+        Rec Create(VNode n, Rec parent, bool isRoot, int index)
         {
-            var r = new Rec { kind = n.kind, key = n.key, node = n, parent = parent, isRoot = isRoot };
+            var r = new Rec { kind = n.kind, key = n.key, node = n, parent = parent, isRoot = isRoot, index = index };
             serial++;
             r.phase = TweenMath.PhaseOf(n.key ?? n.id, serial);
 
@@ -190,6 +218,9 @@ namespace Area69.Unity
                         var label = new Label();
                         label.ClearClassList();              // no theme margins/padding: the VNode style is the whole truth
                         label.enableRichText = true;
+                        // elements made in code default to parsing "\\n", "\\t", "\\u1234"...: a backslash in a name must stay a backslash
+                        label.parseEscapeSequences = false;
+                        label.displayTooltipWhenElided = false;
                         r.el = r.host = label;
                         break;
                     }
@@ -208,6 +239,7 @@ namespace Area69.Unity
                         r.host.style.flexGrow = 1f;
                         r.host.style.flexShrink = 0f;
                         RestoreScroll(r, sv);
+                        AttachMouseDrag(r, sv);
                         break;
                     }
                 case NodeKind.Input:
@@ -239,7 +271,7 @@ namespace Area69.Unity
                 {
                     VNode c = n.kids[i];
                     if (c == null) continue;
-                    Rec cr = Create(c, r, false);
+                    Rec cr = Create(c, r, false, i);
                     r.kids.Add(cr);
                     r.host.Add(cr.el);
                 }
@@ -273,7 +305,7 @@ namespace Area69.Unity
             {
                 Style s = UiTheme.Resolve(n);
                 float defaultGrow = r.isRoot && !s.h.HasValue && !s.hPct.HasValue && s.absolute != true ? 1f : 0f;
-                StyleApplier.Apply(r.el, r.host ?? r.el, s, first || r.isRoot ? null : r.applied, defaultGrow);
+                StyleApplier.Apply(r.el, r.host ?? r.el, s, first || r.isRoot ? null : r.applied, defaultGrow, r.kind);
                 r.applied = s;
                 r.cls = n.cls;
                 r.hadInline = n.style != null;
@@ -293,7 +325,7 @@ namespace Area69.Unity
                 case NodeKind.Text:
                     {
                         string t = n.text ?? "";
-                        if (first || !string.Equals(r.text, t)) { r.text = t; ((Label)r.el).text = t; }
+                        if (first || !string.Equals(r.text, t)) { r.text = t; ((Label)r.el).text = RichText.Sanitise(t); }
                         break;
                     }
                 case NodeKind.Input:
@@ -313,7 +345,11 @@ namespace Area69.Unity
                     {
                         var art = (ArtElement)r.el;
                         art.draw = n.draw;                   // always the newest closure
-                        bool repaint = first || n.drawKey == null || !string.Equals(n.drawKey, r.drawKey);
+                        bool repaint = first || n.drawKey == null || !string.Equals(n.drawKey, r.drawKey) || n.animated != r.animated;
+                        // the picture is a function of the node's style size (as in the preview host), not of how flex stretched the box
+                        float aw = r.applied.w ?? -1f, ah = r.applied.h ?? -1f;
+                        if (aw != art.styleW || ah != art.styleH) { art.styleW = aw; art.styleH = ah; repaint = true; }
+                        art.animated = n.animated;
                         r.drawKey = n.drawKey;
                         r.animated = n.animated;
                         if (r.animated && !r.inAnimatedArt) { r.inAnimatedArt = true; animatedArt.Add(r); }
@@ -356,7 +392,7 @@ namespace Area69.Unity
                 for (int i = 0; i < nc; i++)
                 {
                     if (news[i] == null) continue;
-                    Rec c = Create(news[i], r, false);
+                    Rec c = Create(news[i], r, false, i);
                     list.Add(c);
                     host.Add(c.el);
                 }
@@ -374,8 +410,8 @@ namespace Area69.Unity
                 {
                     int j = m.match[i];
                     Rec c;
-                    if (j >= 0) { c = olds[j]; Patch(c, news[i]); }
-                    else c = Create(news[i], r, false);
+                    if (j >= 0) { c = olds[j]; c.index = i; Patch(c, news[i]); }
+                    else c = Create(news[i], r, false, i);
                     list.Add(c);
                 }
                 matcher.Return(m);
@@ -400,9 +436,16 @@ namespace Area69.Unity
             if (r.dead) return;
             r.dead = true;
             ElementCount--;
-            if (r.kind == NodeKind.Scroll && r.key != null)
+            if (r.kind == NodeKind.Scroll)
             {
-                try { scrollMemory[r.key] = ((ScrollView)r.el).scrollOffset; } catch (Exception) { }
+                try
+                {
+                    Vector2 offset = ((ScrollView)r.el).scrollOffset;
+                    string path = PathOf(r);
+                    if (offset.x != 0f || offset.y != 0f) scrollMemory[path] = offset; else scrollMemory.Remove(path);
+                }
+                catch (Exception) { }
+                r.dragTracking = false; r.dragging = false;
             }
             if (r.kind == NodeKind.Art) ((ArtElement)r.el).draw = null;
             if (r.kids != null) for (int i = 0; i < r.kids.Count; i++) Dispose(r.kids[i]);
@@ -420,10 +463,23 @@ namespace Area69.Unity
 
         // ================================================================== scroll
 
+        /// <summary>Identity of a node for scroll memory: the keys from the node up to the root (index where a node has
+        /// no key) - what the preview host uses - so the same key on two different screens never shares an offset.</summary>
+        static string PathOf(Rec r)
+        {
+            var sb = new System.Text.StringBuilder(96);
+            for (Rec p = r; p != null; p = p.parent)
+            {
+                if (p.key != null) sb.Append(p.key); else sb.Append('#').Append(p.index);
+                sb.Append('/');
+            }
+            return sb.ToString();
+        }
+
         void RestoreScroll(Rec r, ScrollView sv)
         {
             Vector2 offset;
-            if (r.key == null || !scrollMemory.TryGetValue(r.key, out offset)) return;
+            if (scrollMemory.Count == 0 || !scrollMemory.TryGetValue(PathOf(r), out offset)) return;
             if (offset.x == 0f && offset.y == 0f) return;
             // the offset can only be applied once the content has a size: wait for its first layout
             EventCallback<GeometryChangedEvent> once = null;
@@ -433,6 +489,92 @@ namespace Area69.Unity
                 try { sv.scrollOffset = offset; } catch (Exception) { }
             };
             sv.contentContainer.RegisterCallback(once);
+        }
+
+        // ================================================================== mouse drag-to-scroll
+        //
+        // ScrollView scrolls by touch on its own (and cancels the press of a Button the drag started on), and by
+        // mouse wheel. It does NOT scroll by dragging with a mouse, which is how lists get tried first in the
+        // Editor's Game view and in desktop builds. These handlers add exactly that, for mouse pointers only;
+        // touch pointers never reach this code path.
+
+        void AttachMouseDrag(Rec r, ScrollView sv)
+        {
+            // TrickleDown: seen on the way down to whatever was pressed, before a Button's Clickable stops the event
+            sv.RegisterCallback<PointerDownEvent>(evt =>
+            {
+                if (evt.pointerType != UnityEngine.UIElements.PointerType.mouse || evt.button != 0) return;
+                r.dragTracking = true; r.dragging = false;
+                r.dragSerial = pressSerial;
+                r.dragPointer = evt.pointerId;
+                r.dragStart = evt.position;
+                r.dragStartOffset = sv.scrollOffset;
+            }, TrickleDown.TrickleDown);
+            sv.RegisterCallback<PointerMoveEvent>(evt =>
+            {
+                if (MouseDragMove(r, evt.pointerId, evt.pressedButtons, evt.position)) evt.StopPropagation();
+            }, TrickleDown.TrickleDown);
+            sv.RegisterCallback<PointerUpEvent>(evt =>
+            {
+                if (MouseDragEnd(r, evt.pointerId)) evt.StopPropagation();
+            }, TrickleDown.TrickleDown);
+            sv.RegisterCallback<PointerCancelEvent>(evt => MouseDragEnd(r, evt.pointerId));
+            sv.RegisterCallback<PointerCaptureOutEvent>(evt =>
+            {
+                if (evt.target == sv) { r.dragging = false; r.dragTracking = false; }
+            });
+        }
+
+        /// <summary>A pressed Button captures the pointer, so its moves no longer travel through the ScrollView:
+        /// hand them to the enclosing Scroll nodes (innermost first) until one of them starts scrolling.</summary>
+        void ForwardMouseDrag(Rec r, PointerMoveEvent evt)
+        {
+            if (evt.pointerType != UnityEngine.UIElements.PointerType.mouse) return;
+            for (Rec p = r.parent; p != null; p = p.parent)
+            {
+                if (p.kind != NodeKind.Scroll || !p.dragTracking) continue;
+                if (MouseDragMove(p, evt.pointerId, evt.pressedButtons, evt.position)) { evt.StopPropagation(); return; }
+            }
+        }
+
+        /// <summary>True when this Scroll is (now) being dragged and has consumed the move.</summary>
+        bool MouseDragMove(Rec r, int pointerId, int pressedButtons, Vector3 position)
+        {
+            if (r.dead || !r.dragTracking || pointerId != r.dragPointer) return false;
+            if (r.dragSerial != pressSerial) { r.dragTracking = false; return false; }        // a newer press started elsewhere
+            var sv = (ScrollView)r.el;
+            if ((pressedButtons & 1) == 0) { MouseDragEnd(r, pointerId); return false; }     // released outside the window
+
+            Vector2 delta = (Vector2)position - r.dragStart;
+            float along = r.horizontal ? delta.x : delta.y;
+            Rect content = sv.contentContainer.layout, view = sv.contentViewport.layout;
+            float max = r.horizontal ? content.width - view.width : content.height - view.height;
+            if (float.IsNaN(max) || max < 0f) max = 0f;
+
+            if (!r.dragging)
+            {
+                if (Mathf.Abs(along) < MouseDragThreshold || max < 0.5f) return false;
+                r.dragging = true;
+                // taking the capture cancels the press of whatever Button the drag started on: a drag is not a click
+                try { sv.CapturePointer(pointerId); } catch (Exception) { }
+            }
+            Vector2 offset = r.dragStartOffset;
+            if (r.horizontal) offset.x = Mathf.Clamp(offset.x - delta.x, 0f, max);
+            else offset.y = Mathf.Clamp(offset.y - delta.y, 0f, max);
+            sv.scrollOffset = offset;
+            return true;
+        }
+
+        bool MouseDragEnd(Rec r, int pointerId)
+        {
+            if (pointerId != r.dragPointer) return false;
+            bool was = r.dragging;
+            r.dragTracking = false; r.dragging = false;
+            if (was && !r.dead)
+            {
+                try { if (r.el.HasPointerCapture(pointerId)) r.el.ReleasePointer(pointerId); } catch (Exception) { }
+            }
+            return was;
         }
 
         // ================================================================== input
@@ -462,7 +604,13 @@ namespace Area69.Unity
             ph.pickingMode = PickingMode.Ignore;
             ph.style.position = Position.Absolute;
             ph.style.left = 0f; ph.style.top = 0f; ph.style.right = 0f; ph.style.bottom = 0f;
-            ph.style.opacity = 0.5f;
+            ph.style.opacity = PlaceholderOpacity;
+            ph.style.unityTextAlign = TextAnchor.MiddleLeft;     // where the single-line field puts the typed text
+            ph.style.whiteSpace = WhiteSpace.NoWrap;
+            ph.style.overflow = Overflow.Hidden;
+            ph.enableRichText = false;
+            ph.parseEscapeSequences = false;
+            ph.displayTooltipWhenElided = false;
             ph.style.display = DisplayStyle.None;
             tf.hierarchy.Add(ph);
             r.placeholder = ph;
@@ -505,8 +653,8 @@ namespace Area69.Unity
                 Style s = r.applied;
                 IStyle ps = r.placeholder.style;
                 ps.paddingLeft = s.pl ?? 0f; ps.paddingTop = s.pt ?? 0f; ps.paddingRight = s.pr ?? 0f; ps.paddingBottom = s.pb ?? 0f;
-                if (r.inputInner != null && s.col.HasValue) r.inputInner.style.color = UnityPainterBackend.ToColor(s.col.Value);
-                tf.schedule.Execute(() => SyncInputColour(r));
+                SyncInputColour(r);                               // explicit colour now...
+                tf.schedule.Execute(() => SyncInputColour(r));    // ...inherited colour once styles have resolved
             }
             UpdatePlaceholder(r);
         }
@@ -518,12 +666,20 @@ namespace Area69.Unity
             r.placeholder.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
-        /// <summary>The theme gives the inner field its own text colour; replace it with the colour the node resolved to.</summary>
+        /// <summary>The theme gives the inner field its own text colour and a black caret; replace both with the colour
+        /// the node resolved to (a black caret is invisible on the game's dark fields).</summary>
         void SyncInputColour(Rec r)
         {
-            if (r.dead || r.inputInner == null || r.el.panel == null) return;
-            if (r.applied != null && r.applied.col.HasValue) return;      // already explicit
-            try { r.inputInner.style.color = r.el.resolvedStyle.color; } catch (Exception) { }
+            if (r.dead || r.el.panel == null) return;
+            try
+            {
+                Color c = r.applied != null && r.applied.col.HasValue ? UnityPainterBackend.ToColor(r.applied.col.Value) : r.el.resolvedStyle.color;
+                if (r.inputInner != null) r.inputInner.style.color = c;
+                var tf = (TextField)r.el;
+                tf.textSelection.cursorColor = c;
+                tf.textSelection.selectionColor = new Color(c.r, c.g, c.b, 0.3f);
+            }
+            catch (Exception) { }
         }
 
         // ================================================================== clicks and press feedback
@@ -532,7 +688,14 @@ namespace Area69.Unity
         {
             // Registered BEFORE the Clickable so these still run when it stops the event's propagation.
             r.el.RegisterCallback<PointerDownEvent>(evt => SetPressed(r, true));
-            r.el.RegisterCallback<PointerUpEvent>(evt => SetPressed(r, false));
+            r.el.RegisterCallback<PointerMoveEvent>(evt => ForwardMouseDrag(r, evt));
+            r.el.RegisterCallback<PointerUpEvent>(evt =>
+            {
+                SetPressed(r, false);
+                if (evt.pointerType == UnityEngine.UIElements.PointerType.mouse)
+                    for (Rec p = r.parent; p != null; p = p.parent)
+                        if (p.kind == NodeKind.Scroll && p.dragTracking) MouseDragEnd(p, evt.pointerId);
+            });
             r.el.RegisterCallback<PointerLeaveEvent>(evt => SetPressed(r, false));
             r.el.RegisterCallback<PointerCancelEvent>(evt => SetPressed(r, false));
             r.el.RegisterCallback<PointerCaptureOutEvent>(evt => SetPressed(r, false));
@@ -664,6 +827,8 @@ namespace Area69.Unity
             readonly UiRenderer owner;
             readonly UnityPainterBackend backend = new UnityPainterBackend();
             public DrawFn draw;
+            public bool animated;
+            public float styleW = -1f, styleH = -1f;      // the node's style size; negative = use the laid-out size
 
             public ArtElement(UiRenderer owner)
             {
@@ -678,11 +843,14 @@ namespace Area69.Unity
                 DrawFn fn = draw;
                 if (fn == null) return;
                 Rect rc = contentRect;
-                if (!(rc.width > 0.5f) || !(rc.height > 0.5f)) return;      // also rejects NaN before first layout
+                if (float.IsNaN(rc.x) || float.IsNaN(rc.y)) return;         // before the first layout
+                float w = styleW > 0f ? styleW : rc.width, h = styleH > 0f ? styleH : rc.height;
+                if (!(w > 0.5f) || !(h > 0.5f)) return;                     // also rejects NaN
                 try
                 {
                     backend.Bind(ctx.painter2D, rc.x, rc.y);
-                    fn(new Painter(backend), rc.width, rc.height, owner.ArtTime);
+                    // only animated art sees the clock: everything else is a still (time 0), exactly as in the preview host
+                    fn(new Painter(backend), w, h, animated ? owner.ArtTime : 0f);
                 }
                 catch (Exception e)
                 {

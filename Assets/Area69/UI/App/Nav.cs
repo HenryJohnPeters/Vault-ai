@@ -217,37 +217,149 @@ namespace Area69.UI
             return b;
         }
 
+        // ------------------------------------------------------------------ attention rules
+        //
+        // Three things compete for the player's eye on top of a screen: toasts, DAVE's speech bubble and the
+        // tutorial coach. The rules, in one place:
+        //   * a CEREMONY (battle playback and its result, a mutation reveal, a hatching, the stabiliser mini-game,
+        //     the end of a run) owns the screen: DAVE is silent and background toasts are not shown;
+        //   * a modal (dialog, popover, blocking sheet) silences DAVE too; toasts keep to the bottom edge;
+        //   * during orientation the coach IS DAVE: the bubble never appears next to it;
+        //   * anything the player caused by tapping is feedback and is always shown;
+        //   * what is suppressed is not lost when it matters: important lines and warnings go to the log.
+
+        /// <summary>True while a full-attention moment has the screen (tests and the play-test read this).</summary>
+        public bool CeremonyNow
+        {
+            get
+            {
+                if (G == null) return false;
+                if (G.S.runOver || CurrentScreen == "runover") return true;
+                if (CurrentScreen == "battle" && (G.S.battle != null || btOutcome != null)) return true;
+                if (CurrentScreen == "genetics" && revRes != null) return true;
+                if (CurrentScreen == "breeding" && hatchId >= 0) return true;
+                if (ModalOpen("stabilise") || ModalOpen("research.done") || ModalOpen("away") || ModalOpen("dailyreport")) return true;
+                return false;
+            }
+        }
+
+        /// <summary>A modal that takes the screen away (everything except a pass-through side sheet).</summary>
+        bool BlockingModal
+        {
+            get { for (int i = 0; i < modals.Count; i++) if (!(modals[i].kind == "sheet" && modals[i].passthrough)) return true; return false; }
+        }
+
+        bool SheetOpen
+        {
+            get { for (int i = 0; i < modals.Count; i++) if (modals[i].kind == "sheet") return true; return false; }
+        }
+
+        /// <summary>Set while a tap (or Back) is being handled: whatever is said then is feedback for that tap.</summary>
+        bool inClick;
+
+        void LogOnce(string kind, string text)
+        {
+            if (G == null || string.IsNullOrEmpty(text)) return;
+            var log = G.S.log;
+            for (int i = log.Count - 1; i >= 0 && i >= log.Count - 8; i--) if (log[i].text == text) return;
+            G.AddLog(kind, text);
+        }
+
         // ------------------------------------------------------------------ toasts
 
-        sealed class ToastItem { public string text, tone; public double until; public int n; }
+        sealed class ToastItem { public string text, tone; public double until; public int n, count = 1; }
         readonly List<ToastItem> toasts = new List<ToastItem>();
         int toastSerial;
+        string lastToastText = "";
+        /// <summary>How many background toasts were held back because a ceremony had the screen.</summary>
+        public int ToastsSuppressed;
 
-        /// <summary>A short message at the top of the screen. tone: info | good | bad | warn.</summary>
+        const int MaxToasts = 2;
+
+        static double ToastLife(string text) { return 2.4 + Math.Min(2.2, text.Length * 0.03); }
+
+        /// <summary>
+        /// A short message along the bottom edge. tone: info | good | bad | warn. Toasts never take taps, never sit on
+        /// a header or tab bar, show two at most and merge repeats ("×3"). During a ceremony only feedback for the
+        /// player's own tap is shown; background news waits in the log (warnings are written there if they were not already).
+        /// </summary>
         public void Toast(string text, string tone = "info")
         {
             if (string.IsNullOrEmpty(text)) return;
-            for (int i = 0; i < toasts.Count; i++) if (toasts[i].text == text) { toasts[i].until = Time + 3.2; Version++; return; }
-            toasts.Add(new ToastItem { text = text, tone = string.IsNullOrEmpty(tone) ? "info" : tone, until = Time + 3.6 + Math.Min(3.0, text.Length * 0.03), n = toastSerial++ });
-            while (toasts.Count > 2) toasts.RemoveAt(0);     // two at most: a third would bury the surface strip
+            tone = string.IsNullOrEmpty(tone) ? "info" : tone;
+            if (!inClick && CeremonyNow)
+            {
+                ToastsSuppressed++;
+                if (tone == "bad" || tone == "warn") LogOnce(tone == "bad" ? "bad" : "info", text);
+                return;
+            }
+            lastToastText = text;
+            for (int i = 0; i < toasts.Count; i++)
+                if (toasts[i].text == text)
+                {
+                    // a repeat counts up ("×2") and moves to the newest position, so the latest news is on top
+                    var t = toasts[i];
+                    t.count++; t.until = Time + ToastLife(text); t.tone = tone;
+                    toasts.RemoveAt(i); toasts.Add(t);
+                    Version++;
+                    return;
+                }
+            toasts.Add(new ToastItem { text = text, tone = tone, until = Time + ToastLife(text), n = toastSerial++ });
+            while (toasts.Count > MaxToasts) toasts.RemoveAt(0);
             Version++;
         }
 
         public int ToastCount { get { return toasts.Count; } }
+        /// <summary>The newest toast on screen ("" when there is none).</summary>
         public string LastToast { get { return toasts.Count > 0 ? toasts[toasts.Count - 1].text : ""; } }
+        /// <summary>The last toast that was actually shown, whether or not it has expired since.</summary>
+        public string LastToastShown { get { return lastToastText; } }
+        /// <summary>How many times the newest toast has been repeated (1 = said once).</summary>
+        public int LastToastRepeats { get { return toasts.Count > 0 ? toasts[toasts.Count - 1].count : 0; } }
+
+        // what the dock occupied in this render (0 nothing, 1 a strip or the bubble, 2 the full coach panel)
+        int dockShown; float dockRight;
+
+        /// <summary>How far the toasts must rise to clear whatever this screen keeps along its bottom edge.</summary>
+        float ToastLift()
+        {
+            if (G == null) return 20;
+            if (CurrentScreen == "facility") return DockLift() + Theme.Touch + 32;
+            if (CurrentScreen == "battle" && G.S.battle != null) return BtBottomH + 16;
+            return 20;
+        }
 
         VNode ToastLayer()
         {
-            var layer = V.Box(null).Key("toasts").St(new Style().Abs(0, Theme.HudH + SafeTop + 8, 0, null).Al(Align.Center));
+            if (toasts.Count == 0) return null;
+            var def = ScreenDefOf(CurrentScreen);
+            bool inGame = G != null && def != null && def.inGame;
+            float left = SafeLeft + (inGame && CurrentScreen == "facility" ? Theme.RailW : 0);
+            float right = SafeRight + (SheetOpen ? Theme.SheetW : 0);
+            float bottom = SafeBottom + ToastLift();
+            // keep clear of the coach / DAVE: beside it when there is room, otherwise above it
+            if (dockShown > 0 && !BlockingModal)
+            {
+                if (CanvasWidth - right - dockRight >= 420) left = dockRight;
+                else bottom = Math.Max(bottom, SafeBottom + (dockShown == 2 ? 300 : Theme.Touch + 36));
+            }
+            float maxW = Math.Min(640, CanvasWidth - left - right - 24);
+            // a dialog keeps its buttons along its bottom edge and has dimmed the header: over a dialog the top edge is the free one
+            bool overDialog = false;
+            for (int i = 0; i < modals.Count; i++) if (modals[i].kind == "dialog") overDialog = true;
+            var layer = V.Box(null).Key("toasts").St(overDialog
+                ? new Style().Abs(left, SafeTop + 8, right, null).Al(Align.Center)
+                : new Style().Abs(left, null, right, bottom).Al(Align.Center));
             for (int i = 0; i < toasts.Count; i++)
             {
                 var t = toasts[i];
-                var tt = t;
-                var node = V.Button("toast toast-" + t.tone, () => { toasts.Remove(tt); },
+                // plain boxes: hosts only deliver taps to nodes with a handler, so a toast can never steal one
+                var node = V.Row("toast toast-" + t.tone,
                     Kit.Icon(Theme.ToneIcon(t.tone), 24, Theme.Tone(t.tone)).St(new Style().Margin(0, 0, 10, 0)),
-                    V.Text(t.text, "t-bold t-wrap").St(new Style().Shrink(1))).Key("toast." + t.n).Id("toast." + i);
-                node.sfx = "";
-                if (!Theme.ReducedMotion) node.enter = "slidedown";
+                    V.Text(t.text, "t-bold t-wrap").St(new Style().Shrink(1)),
+                    t.count > 1 ? V.Text("×" + t.count, "badge badge-hazard").St(new Style().Margin(10, 0, 0, 0)) : null).Key("toast." + t.n).Id("toast." + i);
+                node.St(new Style().Max(maxW, null));
+                if (!Theme.ReducedMotion) node.enter = overDialog ? "slidedown" : "slideup";
                 layer.Add(node);
             }
             return layer;
@@ -255,20 +367,70 @@ namespace Area69.UI
 
         // ------------------------------------------------------------------ DAVE
 
-        readonly List<string[]> daveQueue = new List<string[]>();   // { line, mood }
+        sealed class DaveItem { public string line, mood; public bool important; public double at; }
+        readonly List<DaveItem> daveQueue = new List<DaveItem>();
         string daveLine, daveMood;
-        double daveStart, daveUntil;
+        bool daveImportant;
+        double daveStart, daveUntil, daveChatterAt;
         int daveShown;
+        /// <summary>Lines that were not shown because DAVE was being quiet (tests read this).</summary>
+        public int DaveDropped;
 
-        /// <summary>DAVE says something: monitor face, typewriter text, blip voice. Lines queue; a tap dismisses.</summary>
+        const double DaveTypeRate = 60.0;            // characters a second
+        const double DaveChatterGap = 40.0;          // seconds of peace after any bubble before idle chatter may return
+        const double DaveHoldFor = 75.0;             // an important line waits this long for a quiet moment, then lives in the log only
+
+        /// <summary>How long a line stays up: long enough to read it at an unhurried pace, never long enough to be in the way.</summary>
+        public static double DaveReadingTime(string line)
+        {
+            int n = line != null ? line.Length : 0;
+            return Math.Max(3.0, Math.Min(9.0, 1.6 + n / 14.0));
+        }
+
+        /// <summary>Lines the player should not miss: shown as soon as there is a quiet moment, and always in DAVE's minutes.</summary>
+        static bool DaveImportant(string context)
+        {
+            if (string.IsNullOrEmpty(context)) return false;
+            return context.StartsWith("extinction_") || context.StartsWith("hardcore_") || context.StartsWith("low_") || context == "breach"
+                || context == "achievement" || context == "new_species" || context == "mutation_rare" || context == "weekly_start" || context == "day_advance";
+        }
+
+        /// <summary>Moments DAVE does not talk over: a ceremony, any modal, orientation (the coach is DAVE), his own console.</summary>
+        bool DaveQuiet
+        {
+            get
+            {
+                if (G == null) return true;
+                if (!G.TutorialDone) return true;
+                if (CeremonyNow || BlockingModal) return true;
+                if (CurrentScreen == "dave" || CurrentScreen == "sharecard") return true;
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// DAVE says something: a compact bubble in the bottom-left corner, typed out, voiced, gone by itself after a
+        /// reading-time delay (a tap or Back dismisses it sooner). Chatter is rate-limited and simply dropped when he
+        /// should be quiet; important lines are written to his minutes and wait for the next quiet moment.
+        /// </summary>
         public void Say(string line, string context = "")
         {
-            if (string.IsNullOrEmpty(line)) return;
+            if (string.IsNullOrEmpty(line) || G == null) return;
             if (daveLine == line) return;
-            for (int i = 0; i < daveQueue.Count; i++) if (daveQueue[i][0] == line) return;
-            if (daveQueue.Count >= 3) daveQueue.RemoveAt(0);
-            daveQueue.Add(new[] { line, MoodFor(context) });
-            if (daveLine == null) NextDaveLine();
+            for (int i = 0; i < daveQueue.Count; i++) if (daveQueue[i].line == line) return;
+            bool important = DaveImportant(context);
+            bool quiet = DaveQuiet;
+            if (important) LogOnce("dave", line);
+            else
+            {
+                bool greeting = context != null && (context.StartsWith("greet") || context.StartsWith("return"));
+                if (quiet || daveLine != null || daveQueue.Count > 0 || (!greeting && Time < daveChatterAt)) { DaveDropped++; return; }
+            }
+            int waiting = 0;
+            for (int i = 0; i < daveQueue.Count; i++) if (daveQueue[i].important) waiting++;
+            if (waiting >= 2) { daveQueue.RemoveAt(0); DaveDropped++; }
+            daveQueue.Add(new DaveItem { line = line, mood = MoodFor(context), important = important, at = Time });
+            if (daveLine == null && !quiet) NextDaveLine();
         }
 
         static string MoodFor(string context)
@@ -283,39 +445,50 @@ namespace Area69.UI
 
         void NextDaveLine()
         {
-            if (daveQueue.Count == 0) { daveLine = null; Version++; return; }
-            daveLine = daveQueue[0][0]; daveMood = daveQueue[0][1];
+            daveLine = null;
+            while (daveQueue.Count > 0 && Time - daveQueue[0].at > (daveQueue[0].important ? DaveHoldFor : 10.0)) { daveQueue.RemoveAt(0); DaveDropped++; }   // stale: it is in the log if it mattered
+            if (daveQueue.Count == 0) { Version++; return; }
+            var it = daveQueue[0];
             daveQueue.RemoveAt(0);
+            daveLine = it.line; daveMood = it.mood; daveImportant = it.important;
             daveStart = Time;
             daveShown = Theme.ReducedMotion ? daveLine.Length : 0;
-            daveUntil = Time + daveLine.Length / 45.0 + 4.5 + daveLine.Length * 0.035;
+            daveUntil = Time + DaveReadingTime(daveLine);
+            daveChatterAt = daveUntil + DaveChatterGap;
             P.Voice("dave", daveLine, Rng.Hash(daveLine));
             Version++;
         }
 
+        /// <summary>A tap on the bubble: it has been read.</summary>
         void DismissDave()
         {
             if (daveLine == null) return;
-            if (daveShown < daveLine.Length) { daveShown = daveLine.Length; daveStart = Time - 100; Version++; return; }
+            daveChatterAt = Time + DaveChatterGap;
             NextDaveLine();
         }
 
-        public string DaveLineOnScreen { get { return daveLine ?? ""; } }
+        /// <summary>Everything DAVE was about to say is forgotten (leaving a game, starting another).</summary>
+        void ResetDave() { daveQueue.Clear(); daveLine = null; daveChatterAt = 0; }
+
+        /// <summary>The line in DAVE's bubble right now ("" when he is not talking or is hidden by a quiet moment).</summary>
+        public string DaveLineOnScreen { get { return daveLine != null && !DaveQuiet ? daveLine : ""; } }
+        /// <summary>Lines waiting for a quiet moment.</summary>
+        public int DaveWaiting { get { return daveQueue.Count; } }
 
         VNode DaveBubble()
         {
-            if (daveLine == null) return null;
+            if (daveLine == null || DaveQuiet) return null;
             int n = Math.Min(daveLine.Length, daveShown);
             string shown = daveLine.Substring(0, n);
             bool typing = n < daveLine.Length;
             var bubble = V.Button("dave-bubble", DismissDave,
-                Kit.Dave(64, daveMood, true).St(new Style().Margin(0, 0, 12, 0)),
+                Kit.Dave(44, daveMood, true).St(new Style().Margin(0, 0, 10, 0)),
                 V.Box(null,
-                    V.Text("D.A.V.E.", "t-cap c-cyan"),
-                    V.Text(shown + (typing ? "_" : ""), "t-term t-wrap")).St(new Style().Grow(1).Shrink(1).Basis(0)))
+                    V.Text(shown + (typing ? "_" : ""), "t-term-sm t-wrap")).St(new Style().Grow(1).Shrink(1).Basis(0)),
+                Kit.Icon("close", 16, Theme.CyanDark.Light(0.35f)).St(new Style().Margin(8, 2, 0, 0)))
                 .Id("dave.bubble");
             bubble.sfx = "";
-            bubble.St(new Style().Al(Align.Start).Margin(0, 0, 0, 10));
+            bubble.St(new Style().Al(Align.Start).Pad(10, 8).Min(null, Theme.Touch));
             if (!Theme.ReducedMotion) bubble.enter = "slideup";
             return bubble;
         }
@@ -324,17 +497,25 @@ namespace Area69.UI
         {
             // toasts expire
             for (int i = toasts.Count - 1; i >= 0; i--) if (Time >= toasts[i].until) { toasts.RemoveAt(i); Version++; }
-            // DAVE types, lingers, moves on
+            // DAVE types, lingers, moves on; a quiet moment takes the bubble down (an unread important line waits its turn again)
             if (daveLine != null)
             {
-                if (daveShown < daveLine.Length)
+                if (DaveQuiet)
                 {
-                    int want = Math.Min(daveLine.Length, (int)((Time - daveStart) * 45.0));
+                    if (daveImportant && Time - daveStart < DaveReadingTime(daveLine) * 0.5)
+                        daveQueue.Insert(0, new DaveItem { line = daveLine, mood = daveMood, important = true, at = Time });
+                    daveLine = null;
+                    Version++;
+                }
+                else if (daveShown < daveLine.Length)
+                {
+                    int want = Math.Min(daveLine.Length, (int)((Time - daveStart) * DaveTypeRate));
                     // step in small chunks so hosts re-render about 12 times a second at most
-                    if (want >= daveShown + 4 || want == daveLine.Length) { daveShown = want; Version++; }
+                    if (want >= daveShown + 5 || want == daveLine.Length) { daveShown = want; Version++; }
                 }
                 else if (Time >= daveUntil) NextDaveLine();
             }
+            else if (daveQueue.Count > 0 && !DaveQuiet) NextDaveLine();
         }
     }
 }

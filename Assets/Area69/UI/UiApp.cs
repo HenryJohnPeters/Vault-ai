@@ -42,7 +42,8 @@ namespace Area69.UI
         bool started, paused;
         float lastW, lastSL, lastSR, lastST, lastSB;
         int lastThemeVer, lastStateVer = -1, lastFingerprint;
-        double nextHalfTick, nextAmbient = 40;
+        double nextHalfTick, nextAmbient = 60;
+        const double AmbientEvery = 150;
         bool liveOnScreen;
 
         public UiApp(IPlatform platform) { P = platform; }
@@ -84,7 +85,8 @@ namespace Area69.UI
                     if (G.StateVersion != lastStateVer) { lastStateVer = G.StateVersion; dirty = true; Version++; }
                     if (G.S.runOver) { if (!ModalOpen("runover") && CurrentScreen == "facility") ShowRunOver(""); }
                     else if (G.S.away != null && !ModalOpen("away")) ShowAwayReport();
-                    if (Time >= nextAmbient) { nextAmbient = Time + 45; if (daveQueue.Count == 0 && daveLine == null) { G.DaveAmbient(); DrainSignals(); } }
+                    // idle chatter: a couple of times in ten minutes, and only when he would actually be heard
+                    if (Time >= nextAmbient) { nextAmbient = Time + AmbientEvery; if (daveQueue.Count == 0 && daveLine == null && !DaveQuiet) { G.DaveAmbient(); DrainSignals(); } }
                     AutosaveTick();
                 }
             }
@@ -171,7 +173,12 @@ namespace Area69.UI
             {
                 var inner = n.onClick;
                 string id = n.id;
-                n.onClick = () => { TutorialNoteClick(id); inner(); Clicked(); };
+                n.onClick = () =>
+                {
+                    bool was = inClick; inClick = true;      // whatever this tap makes the game say is feedback: always shown
+                    try { TutorialNoteClick(id); inner(); Clicked(); }
+                    finally { inClick = was; }
+                };
             }
             if (n.onChange != null)
             {
@@ -193,13 +200,21 @@ namespace Area69.UI
         public bool OnBack()
         {
             if (!started) return false;
+            bool was = inClick; inClick = true;
+            try { return BackPressed(); }
+            finally { inClick = was; }
+        }
+
+        bool BackPressed()
+        {
             if (modals.Count > 0)
             {
                 var top = modals[modals.Count - 1];
                 if (!top.sticky) CloseModal();
                 return true;
             }
-            if (daveLine != null) { DismissDave(); return true; }
+            // DAVE's bubble never costs a Back press: it goes away as a side effect and the press does its real job
+            if (daveLine != null) DismissDave();
             var def = ScreenDefOf(CurrentScreen);
             if (def != null && def.onBack != null && def.onBack()) { Version++; return true; }
             if (stack.Count > 1) { stack.RemoveAt(stack.Count - 1); OnNavigated(); return true; }

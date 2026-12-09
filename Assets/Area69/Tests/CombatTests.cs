@@ -892,6 +892,7 @@ namespace Area69.Tests
             foreach (var sp in SpeciesData.All) if (sp.rarity > rare.rarity) rare = sp;
             var squad = new List<string> { Game.Ref(g.S.robots[0]) };
             float chance = g.NetChance(rare.id, squad);
+            double capturesBefore = g.Stat("captures"), failedBefore = g.Stat("captures.failed");   // e.g. the starter goblin
             Assert.Less(chance, 0.98f);
             const int N = 1500; int caught = 0;
             for (int i = 0; i < N; i++)
@@ -917,8 +918,8 @@ namespace Area69.Tests
                 g.DismissExpedition(e);
             }
             Assert.AreEqual(chance, caught / (double)N, 4 * Math.Sqrt(chance * (1 - chance) / N) + 0.005);
-            Assert.AreEqual(caught, g.Stat("captures"), 1e-9);
-            Assert.AreEqual(N - caught, g.Stat("captures.failed"), 1e-9);
+            Assert.AreEqual(caught, g.Stat("captures") - capturesBefore, 1e-9);
+            Assert.AreEqual(N - caught, g.Stat("captures.failed") - failedBefore, 1e-9);
         }
 
         [Test]

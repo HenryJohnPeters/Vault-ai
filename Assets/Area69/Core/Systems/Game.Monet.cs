@@ -105,6 +105,16 @@ namespace Area69
 
         // ------------------------------------------------------------------ rewarded adverts
 
+        /// <summary>Chooses the share-card style. False when <see cref="CardBlocker"/> objects.</summary>
+        public bool EquipCard(string cardId)
+        {
+            if (CardBlocker(cardId) != null) return false;
+            S.monet.equippedCard = cardId;
+            Touch();
+            Emit("save", "card");
+            return true;
+        }
+
         /// <summary>Why a rewarded offer is unavailable, or null. kinds: trim (job id) | double (expedition id) | crate | treat (unit ref).</summary>
         public string RewardedBlocker(string kind, string arg)
         {

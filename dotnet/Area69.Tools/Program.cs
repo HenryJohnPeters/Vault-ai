@@ -7,7 +7,7 @@ using Area69.Tests;
 namespace Area69.Tools
 {
     /// <summary>
-    /// a69 play [days] [sessions] [minutes] [seed] [skill] [mode]   – one bot play-through, a line per day
+    /// a69 play [days] [sessions] [minutes] [seed] [skill] [mode] [skip] – one bot play-through, a line per day ("skip": the tutorial is skipped first)
     /// a69 sweep [days] [runs]                                     – many seeds and play styles, summary table
     /// a69 content                                                 – content counts
     /// </summary>
@@ -33,6 +33,7 @@ namespace Area69.Tools
             int days = Arg(a, 1, 14), sessions = Arg(a, 2, 3), minutes = Arg(a, 3, 8);
             uint seed = (uint)Arg(a, 4, 12345);
             var bot = new SimBot(seed, a.Length > 6 ? a[6] : "standard") { skill = Arg(a, 5, 1) };
+            if (a.Length > 7 && a[7] == "skip") bot.g.SkipTutorial();
             var sw = Stopwatch.StartNew();
             for (int d = 0; d < days; d++)
             {

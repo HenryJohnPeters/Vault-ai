@@ -116,7 +116,52 @@ namespace Area69.Tests
             Research();
             Genetics();
             if (g.TutorialDone && skill >= 1) { Training(); Crafting(); Robots(); Modules(); Trades(); }
+            if (g.TutorialDone && skill >= 1) Essentials();
             g.AutoAssign();
+        }
+
+        /// <summary>
+        /// What anybody does when the larder is emptying: with nobody idle to send, pull one person off a post that
+        /// is not keeping anyone alive and put them where the shortage is. One move per essential per turn.
+        /// </summary>
+        void Essentials()
+        {
+            if (g.NetRate("food") < Margin) Reinforce(d => d.prod == "food" && (d.eat == "" || g.Res(d.eat) > 1));
+            if (g.NetRate("water") < Margin) Reinforce(d => d.prod == "water");
+            if (g.PowerSupply() < g.PowerDemand()) Reinforce(d => d.power < 0);
+        }
+
+        /// <summary>Food or water with less than this much to spare per minute counts as running short.</summary>
+        const double Margin = 0.1;
+
+        static bool Essential(RoomDef d) { return d != null && (d.prod == "food" || d.prod == "water" || d.power < 0); }
+
+        void Reinforce(Func<RoomDef, bool> makesIt)
+        {
+            var S = g.S;
+            Room target = null;
+            for (int i = 0; i < S.facility.rooms.Count && target == null; i++)
+            {
+                var room = S.facility.rooms[i];
+                var def = RoomData.Get(room.def);
+                if (def != null && makesIt(def) && g.RoomRunning(room) && room.staff.Count < g.SlotsOf(room)) target = room;
+            }
+            if (target == null) return;                         // every post is filled: Construction() builds another
+            for (int i = 0; i < S.humans.Count; i++)
+                if (S.humans[i].room < 0 && S.humans[i].busy == "" && g.IsHumanAvailable(S.humans[i])) return;   // AutoAssign will send them
+            // Whoever is best at the job among those whose post is not keeping anyone alive.
+            int attr = (int)RoomData.Get(target.def).attr;
+            Human pick = null;
+            for (int i = 0; i < S.humans.Count; i++)
+            {
+                var h = S.humans[i];
+                if (h.room < 0 || h.busy != "" || !g.IsHumanAvailable(h)) continue;
+                var from = g.RoomById(h.room);
+                if (from == null || Essential(RoomData.Get(from.def))) continue;
+                if (pick == null || h.attrs[attr] > pick.attrs[attr]) pick = h;
+            }
+            if (pick == null) return;
+            if (g.Assign(pick.id, target.id)) Inc("reassigned");
         }
 
         void Repairs()
@@ -386,16 +431,22 @@ namespace Area69.Tests
             if (cmd != null && g.UpgradeBlocker(cmd) == null) { g.StartUpgrade(cmd); Inc("upgrades"); }
             if (g.BusyCrews >= g.BuildCrews) return;
 
-            // Emergencies: storage of basics, beds, containment space, power.
+            // Emergencies, most pressing first: food, water, power, beds. Something to eat is never outbid by a
+            // reactor or a bunk, and an emergency that cannot be paid for yet is saved up for: nothing on the wish
+            // list (or the upgrade list) spends the scrap it is waiting for.
             string urgent = null;
-            if (g.NetRate("food") < 0.1 && g.Res("food") < g.Cap("food") * 0.5 && AllStaffed("hydro")) urgent = "hydro";
-            if (g.NetRate("water") < 0.1 && g.Res("water") < g.Cap("water") * 0.5 && AllStaffed("water") && g.RoomLocked(RoomData.Get("water")) == null) urgent = "water";
-            if (g.PowerSupply() < g.PowerDemand() * 1.02f && AllStaffed("reactor")) urgent = "reactor";
-            if (S.applicants.Count > 0 && S.humans.Count >= g.PopCap()) urgent = "quarters";
-            if (urgent != null && g.CanAfford(RoomData.Get(urgent).cost))
+            if (g.NetRate("food") < Margin && g.Res("food") < g.Cap("food") * 0.5 && AllStaffed("hydro")) urgent = "hydro";
+            else if (g.NetRate("water") < Margin && g.Res("water") < g.Cap("water") * 0.5 && AllStaffed("water") && g.RoomLocked(RoomData.Get("water")) == null) urgent = "water";
+            else if (g.PowerSupply() < g.PowerDemand() * 1.02f && AllStaffed("reactor")) urgent = "reactor";
+            else if (S.applicants.Count > 0 && S.humans.Count >= g.PopCap()) urgent = "quarters";
+            if (urgent != null)
             {
-                if (TryPlace(urgent)) return;
-                if (!HasSpaceFor(RoomData.Get(urgent))) { DigSomething(); return; }
+                if (g.CanAfford(RoomData.Get(urgent).cost))
+                {
+                    if (TryPlace(urgent)) return;
+                    if (!HasSpaceFor(RoomData.Get(urgent))) { DigSomething(); return; }
+                }
+                else if (urgent != "quarters" && skill >= 1) return;
             }
             // Then the wish list, in order, one of each before repeats.
             var have = new Dictionary<string, int>();

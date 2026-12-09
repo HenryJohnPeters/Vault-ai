@@ -200,6 +200,25 @@ namespace Area69.UI
             return tile;
         }
 
+        // ------------------------------------------------------------------ supporter lanyard
+
+        public static readonly Col SupporterGold = Col.Hex(0xe8c36a);
+
+        /// <summary>
+        /// The Supporter lanyard (entitlement "badge:supporter"): a small gold card with a star. compact = just the
+        /// card (next to the facility name in the HUD); otherwise the card and the word, for headers and paper.
+        /// </summary>
+        public static VNode SupporterBadge(bool compact = false, bool onPaper = false)
+        {
+            var card = V.Box(null, Icon("star", compact ? 12 : 14, Col.Hex(0x1d1702)))
+                .St(S().Size(compact ? 18 : 22, compact ? 18 : 22).Center().Radius(4).Bg(SupporterGold).Border(2, Col.Hex(0x8a6d1c)));
+            if (compact) return card.Id("badge.supporter");
+            return V.Row(null,
+                card.St(S().Margin(0, 0, 6, 0)),
+                V.Text("SUPPORTER", null).St(S().Font(FontId.Bold, Theme.Fs(14)).Spacing(1.2f).Color(onPaper ? Col.Hex(0x6d5512) : SupporterGold)))
+                .Id("badge.supporter").St(S().Al(Align.Center).Self(Align.Start).Pad(6, 2, 8, 2).Radius(6).Border(2, onPaper ? Col.Hex(0x8a6d1c) : SupporterGold));
+        }
+
         // ------------------------------------------------------------------ screen furniture
 
         /// <summary>Top bar for every screen that is not the facility: back, title, optional right-hand nodes.</summary>

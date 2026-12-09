@@ -78,6 +78,9 @@ namespace Area69
 
         // ---- carry-over fractions (added after v1; absent in older saves, which simply start from zero)
         public Dictionary<string, float> xpFrac = new Dictionary<string, float>(); // unit ref -> experience earned on the job but not yet a whole point
+
+        // ---- deliveries that are owed but have nowhere to go yet (added after v1; absent in older saves)
+        public List<PendingArrival> arrivals = new List<PendingArrival>();   // specimens waiting for a containment cell
     }
 
     // ------------------------------------------------------------------------- facility
@@ -232,6 +235,7 @@ namespace Area69
         public string affix = "";           // unique effect id
         public string owner = "";           // unit ref "h3" / "a2" / "r1" or ""
         public bool isNew = true;
+        public bool favourite;              // kept: never salvaged or recycled automatically
     }
 
     // ------------------------------------------------------------------------- timed activities
@@ -274,6 +278,8 @@ namespace Area69
         public bool doubled;                // rewarded-ad doubling already applied
         public bool hot;                    // launched during a dynamic opportunity
         public bool delayed;                // the report is written but the squad is still on its way home (a "time+" story beat)
+        public bool recalled;               // ordered home early: the report covers only the part of the trip that was made
+        public float recallShare;           // share of the planned trip completed when the recall was ordered (0..1)
     }
 
     public sealed class ExpReport
@@ -312,6 +318,41 @@ namespace Area69
         public List<string> squad = new List<string>();
         public int expedition = -1;
         public long started;
+        // ---- added after v1 so an interrupted fight resumes where it stopped (absent in older saves: those restart at round one)
+        /// <summary>Both sides exactly as they stood when the fight began (opaque text owned by Battle.Snapshot / Battle.Restore).</summary>
+        public List<string> setup = new List<string>();
+        /// <summary>The player's inputs so far. The engine is deterministic, so setup + seed + journal reproduce the position.</summary>
+        public BattleJournal journal = new BattleJournal();
+        public bool auto;                   // the AUTO switch on the battle screen
+        public string doctrine = "balanced";// aggressive | balanced | defensive: how units left to themselves behave
+    }
+
+    /// <summary>
+    /// The inputs of an interactive battle, in order. Written by <see cref="Battle"/> as the fight is driven
+    /// (Next, then Act or AutoAct for the unit it returned) and replayed by Battle.Replay.
+    /// </summary>
+    public sealed class BattleJournal
+    {
+        /// <summary>
+        /// One entry per turn taken by a unit that takes orders (the player's own, not structures or summons):
+        /// "ability" or "ability>targetIndex" for an order, "~a" / "~b" / "~d" for a turn left to the squad under
+        /// the aggressive / balanced / defensive doctrine. Enemy and structure turns need no entry.
+        /// </summary>
+        public List<string> inputs = new List<string>();
+        public int acts;                    // turns completed so far by anybody (orders, auto turns, enemy turns)
+        public bool turnOpen;               // a unit has been handed the turn and has not acted yet
+        public bool withdrew;               // the squad was ordered to withdraw
+        public bool full;                   // the list reached Battle.JournalCap: nothing later is recorded and a resume stops there
+    }
+
+    /// <summary>A specimen that is owed to the facility and is delivered as soon as there is a containment cell for it.</summary>
+    public sealed class PendingArrival
+    {
+        public string species = "";
+        public int level = 1;
+        public string origin = "";          // where it came from, as Alien.origin
+        public uint seed;                   // fixes its genome, name and temperament
+        public string note = "";            // why it is owed, for the log line when it arrives ("tutorial" = the goblin from the vents)
     }
 
     // ------------------------------------------------------------------------- research / cycles

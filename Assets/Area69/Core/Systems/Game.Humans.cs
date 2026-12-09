@@ -7,7 +7,10 @@ namespace Area69
     {
         public string id, name, desc;
         public Dictionary<string, double> cost = new Dictionary<string, double>();
+        /// <summary>How long the course really takes for this unit right now, in seconds: training-speed bonuses and the time scale already applied.</summary>
         public double sec;
+        /// <summary>The course's length before any bonus. Only the engine needs it; show <see cref="sec"/>.</summary>
+        public double baseSec;
         public string blocker;      // null when available
     }
 
@@ -29,6 +32,7 @@ namespace Area69
                     h.name = first + " " + HumanData.Surnames[r.Range(0, HumanData.Surnames.Length)];
                     if (!NameTaken(h.name)) break;
                 }
+                h.name = UniqueName(h.name, NameTaken);      // thirty collisions in a row: a numeral settles it
             }
             h.age = 19 + r.Range(0, 30) + r.Range(0, 20);
             var job = HumanData.Jobs[r.Range(0, HumanData.Jobs.Length)];
@@ -62,6 +66,80 @@ namespace Area69
             for (int i = 0; i < S.humans.Count; i++) if (S.humans[i].name == name) return true;
             for (int i = 0; i < S.applicants.Count; i++) if (S.applicants[i].name == name) return true;
             return false;
+        }
+
+        /// <summary>Renames a person (trimmed, at most 24 characters). False when <see cref="RenameHumanBlocker"/> objects.</summary>
+        public bool RenameHuman(Human h, string name)
+        {
+            if (RenameHumanBlocker(h, name) != null) return false;
+            name = name.Trim();
+            if (name.Length > 24) name = name.Substring(0, 24);
+            h.name = name;
+            Touch();
+            return true;
+        }
+
+        // ------------------------------------------------------------------ dismissal
+
+        /// <summary>Why this person cannot be let go (null = they can).</summary>
+        public string DismissBlocker(Human h)
+        {
+            if (h == null || !S.humans.Contains(h)) return "Unknown person.";
+            if (IsKeith(h)) return "Keith cannot be dismissed. We have tried. He comes back, and he brings a form.";
+            if (S.humans.Count <= B.minStaff) return "The facility cannot run on fewer than " + B.minStaff + " people. DAVE has checked the rota.";
+            string r = Ref(h);
+            if (InFight(r)) return First(h.name) + " is in a fight. Let them finish it first.";
+            if (h.busy.StartsWith("exp:")) return First(h.name) + " is out on an expedition. Dismissing somebody by radio is bad form.";
+            if (h.busy != "") return UnitBusyReason(r) ?? First(h.name) + " is busy.";
+            for (int i = 0; i < S.jobs.Count; i++) if (S.jobs[i].unit == r || S.jobs[i].unit2 == r) return First(h.name) + " is needed in the Cloning Laboratory until the vat is opened.";
+            return null;
+        }
+
+        /// <summary>What letting this person go means, in DAVE's words, for the confirmation dialog.</summary>
+        public string DismissNote(Human h)
+        {
+            if (h == null) return "";
+            int kit = 0;
+            for (int i = 0; i < S.items.Count; i++) if (S.items[i].owner == Ref(h)) kit++;
+            string s = h.name + " will be escorted to the surface with a packed lunch and a reference. This cannot be undone.";
+            s += kit > 0 ? " Their equipment (" + Fmt.Plural(kit, "item") + ") goes back into the stores." : " They have no equipment to hand back.";
+            var partner = h.partner >= 0 ? HumanById(h.partner) : null;
+            if (partner != null) s += " " + First(partner.name) + " will take it badly.";
+            return s;
+        }
+
+        /// <summary>
+        /// Lets a member of staff go for good. Their equipment returns to the stores, their post falls vacant, and
+        /// the people who were fond of them lose a little morale (a partner loses rather more). Nothing is refunded.
+        /// </summary>
+        public bool DismissHuman(Human h)
+        {
+            string why = DismissBlocker(h);
+            if (why != null) { Toast(why, "bad"); return false; }
+            string r = Ref(h);
+            Unassign(h.id);
+            ReleaseItemsOf(r);
+            h.weapon = h.armour = h.gadget = h.cyber = -1;
+            S.xpFrac.Remove(r);
+            for (int i = 0; i < S.humans.Count; i++)
+            {
+                var o = S.humans[i];
+                if (o == h) continue;
+                int aff;
+                bool wasPartner = o.partner == h.id;
+                if (wasPartner) { o.partner = -1; o.morale = Math.Max(0, o.morale - 12); Remember(o, h.name + " was dismissed."); }
+                else if (o.rel.TryGetValue(h.id, out aff) && aff >= 40) o.morale = Math.Max(0, o.morale - 3);
+                if (o.mentor == h.id) o.mentor = -1;
+                o.rel.Remove(h.id);
+            }
+            S.humans.Remove(h);
+            AddStat("staff.dismissed");
+            AddLog("info", h.name + " has been dismissed and escorted to the surface. The lanyard has been recovered.");
+            Sfx("door");
+            Touch();
+            if (Mod("auto.assign") > 0) AutoAssign();
+            Emit("save", "dismiss");
+            return true;
         }
 
         static bool TraitAllowed(Human h, TraitDef t)
@@ -533,13 +611,17 @@ namespace Area69
             return room == null ? 0 : 1 + room.level;
         }
 
+        /// <summary>
+        /// The courses a unit could take, each with its price, its real duration (<see cref="TrainingCourse.sec"/>,
+        /// speed bonuses included: exactly what <see cref="StartTraining"/> will schedule) and why it cannot start.
+        /// </summary>
         public List<TrainingCourse> Courses(string unitRef)
         {
             var list = new List<TrainingCourse>();
             int lvl = UnitLevel(unitRef);
             string common = null;
             if (RoomWithFunc("train") == null) common = "Build a Combat Training Centre.";
-            else if (!UnitReady(unitRef)) common = "Not available right now.";
+            else if (!UnitReady(unitRef)) common = UnitBusyReason(unitRef) ?? "Not available right now.";
             else if (CountJobs("train") >= TrainingSlots()) common = "All training slots are in use.";
 
             var drill = new TrainingCourse { id = "xp", name = "Basic Drills", desc = "A solid chunk of experience.", sec = 600 + lvl * 300 };
@@ -566,7 +648,13 @@ namespace Area69
                     list.Add(c);
                 }
             }
-            for (int i = 0; i < list.Count; i++) if (list[i].blocker == null && !CanAfford(list[i].cost)) list[i].blocker = "Not enough " + CostText(list[i].cost) + ".";
+            for (int i = 0; i < list.Count; i++)
+            {
+                var c = list[i];
+                c.baseSec = c.sec;
+                c.sec = Duration(c.baseSec, "train.speed") / 1000.0;
+                if (c.blocker == null && !CanAfford(c.cost)) c.blocker = "Not enough " + CostText(c.cost) + ".";
+            }
             return list;
         }
 
@@ -584,7 +672,7 @@ namespace Area69
             if (c.blocker != null) { Toast(c.blocker, "bad"); return false; }
             Pay(c.cost);
             var room = RoomWithFunc("train");
-            var j = new Job { id = NewId(), kind = "train", room = room.id, unit = unitRef, def = courseId, start = S.clock, end = S.clock + Duration(c.sec, "train.speed"), seed = R.NextU() };
+            var j = new Job { id = NewId(), kind = "train", room = room.id, unit = unitRef, def = courseId, start = S.clock, end = S.clock + Duration(c.baseSec, "train.speed"), seed = R.NextU() };
             S.jobs.Add(j);
             SetBusy(unitRef, "job:" + j.id);
             Sfx("whistle");
@@ -602,10 +690,8 @@ namespace Area69
         {
             SetBusy(j.unit, "");
             if (!UnitExists(j.unit)) return;
-            int lvl = UnitLevel(j.unit);
             string name = UnitName(j.unit);
-            if (j.def == "xp") GiveXp(j.unit, 25 + (int)(XpToNext(lvl) * 0.08f));
-            else if (j.def == "xp2") GiveXp(j.unit, 100 + (int)(XpToNext(lvl) * 0.35f));
+            if (j.def == "xp" || j.def == "xp2") GiveXp(j.unit, CourseXp(j.unit, j.def));
             else if (j.def.StartsWith("attr:"))
             {
                 var h = HumanRef(j.unit);
@@ -678,10 +764,8 @@ namespace Area69
         Human MakeClone(Human src, Rng rng)
         {
             var c = new Human();
-            int n = 2;
-            for (int i = 0; i < S.humans.Count; i++) if (S.humans[i].cloneOf == src.id) n++;
-            string[] numerals = { "", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" };
-            c.name = First(src.name) + " " + (n < numerals.Length ? numerals[n] : "#" + n);
+            // "Brian II", "Brian III"…: the first numeral nobody living is using (an earlier clone may be gone, or renamed).
+            c.name = UniqueName(First(src.name), n => n == First(src.name) || NameTaken(n));
             c.sex = src.sex; c.age = 0; c.job = "Clone of " + First(src.name);
             c.look = new HumanLook { skin = src.look.skin, hair = src.look.hair, hairCol = src.look.hairCol, face = src.look.face, eyes = src.look.eyes, mouth = src.look.mouth, extra = src.look.extra, outfit = rng.Range(0, 6), body = src.look.body };
             for (int i = 0; i < 8; i++) c.attrs[i] = Math.Max(1, src.attrs[i] - (rng.Chance(0.6f) ? 1 : 0));

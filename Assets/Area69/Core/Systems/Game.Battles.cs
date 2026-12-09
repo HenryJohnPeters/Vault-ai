@@ -61,6 +61,8 @@ namespace Area69
             return f;
         }
 
+        /// <summary>An opponent built from an enemy definition. Read-only: building one for a preview does not mark it
+        /// as met (see <see cref="NoteEnemiesMet"/>, which the real encounters call).</summary>
         public Fighter EnemyFighter(string enemyId, int level)
         {
             var d = WorldData.Enemy(enemyId);
@@ -77,8 +79,19 @@ namespace Area69
             f.hp = f.maxHp;
             f.abilities.AddRange(d.abilities);
             if (f.abilities.Count == 0) f.abilities.Add("strike");
-            if (!S.codex.seenEnemies.Contains(d.id)) S.codex.seenEnemies.Add(d.id);
             return f;
+        }
+
+        /// <summary>Files every hostile on the field of a real fight in the codex (the only place they are marked as seen).</summary>
+        void NoteEnemiesMet(Battle b)
+        {
+            if (b == null) return;
+            for (int i = 0; i < b.units.Count; i++)
+            {
+                var f = b.units[i];
+                if (f.side != 1 || f.summoned || WorldData.Enemy(f.defId) == null) continue;
+                if (!S.codex.seenEnemies.Contains(f.defId)) S.codex.seenEnemies.Add(f.defId);
+            }
         }
 
         /// <summary>A wild specimen as an opponent (capture fights and recaptures).</summary>
@@ -164,12 +177,16 @@ namespace Area69
         }
 
         /// <summary>The strongest available units, for one-tap squad selection.</summary>
-        public List<string> BestSquad(int max, bool includeRobots = true)
+        public List<string> BestSquad(int max, bool includeRobots = true) { return BestSquad(max, includeRobots, false); }
+
+        /// <summary>With countFighting, units committed to the pending battle still count: the strength of the
+        /// facility does not change because some of it is busy defending it.</summary>
+        List<string> BestSquad(int max, bool includeRobots, bool countFighting)
         {
             var all = new List<string>();
-            for (int i = 0; i < S.humans.Count; i++) if (UnitReady(Ref(S.humans[i]))) all.Add(Ref(S.humans[i]));
-            for (int i = 0; i < S.aliens.Count; i++) if (UnitReady(Ref(S.aliens[i]))) all.Add(Ref(S.aliens[i]));
-            if (includeRobots) for (int i = 0; i < S.robots.Count; i++) if (UnitReady(Ref(S.robots[i]))) all.Add(Ref(S.robots[i]));
+            for (int i = 0; i < S.humans.Count; i++) { string r = Ref(S.humans[i]); if (UnitReady(r) || (countFighting && UnitFit(r))) all.Add(r); }
+            for (int i = 0; i < S.aliens.Count; i++) { string r = Ref(S.aliens[i]); if (UnitReady(r) || (countFighting && UnitFit(r))) all.Add(r); }
+            if (includeRobots) for (int i = 0; i < S.robots.Count; i++) { string r = Ref(S.robots[i]); if (UnitReady(r) || (countFighting && UnitFit(r))) all.Add(r); }
             all.Sort((x, y) => StatsOf(y).Power.CompareTo(StatsOf(x).Power));
             if (all.Count > max) all.RemoveRange(max, all.Count - max);
             return all;
@@ -219,7 +236,7 @@ namespace Area69
             var rng = new Rng(Rng.Mix(S.seed, (uint)(n * 7919 + 1234)));
             var p = new PatrolInfo();
             int avg = 1, cnt = 0;
-            var best = BestSquad(4);
+            var best = BestSquad(4, true, true);
             for (int i = 0; i < best.Count; i++) { avg += UnitLevel(best[i]); cnt++; }
             p.level = Math.Max(1, (int)Math.Round((cnt > 0 ? (avg - 1) / (float)cnt : 1) * 0.9f) + S.day.survivalDay / 12 + (int)Mod("enemy.level"));
             string[] factions = { "ai", "wild", "aliens", "humans" };
@@ -270,25 +287,107 @@ namespace Area69
             if (why == null && kind == "patrol") why = PatrolBlocker();
             if (why == null && kind == "extinction" && !ExtinctionDue()) why = "There's nothing to defend against. Yet.";
             if (why != null) { Toast(why, "bad"); return null; }
-            S.battle = new PendingBattle { kind = kind, arg = arg ?? "", seed = R.NextU(), squad = new List<string>(squad), started = S.clock };
-            ActiveBattle = BuildBattle(S.battle);
-            if (ActiveBattle == null) { S.battle = null; return null; }
-            ActiveBattle.Begin();
+            // The pending record does not exist while the fight is being put together, so that the squad still
+            // counts as available to everything BuildBattle asks.
+            var pb = new PendingBattle { kind = kind, arg = arg ?? "", seed = R.NextU(), squad = new List<string>(squad), started = S.clock };
+            var b = BuildBattle(pb);
+            if (b == null) return null;
+            // Both sides are written down as they stand now, and the engine journals every input into the saved
+            // record: a fight interrupted by the app closing is replayed to the same position (ResumeBattle).
+            pb.setup = b.Snapshot();
+            b.journal = pb.journal;
+            S.battle = pb;
+            ActiveBattle = b;
+            b.Begin();
+            NoteEnemiesMet(b);
+            Touch();
             Emit("music", kind == "extinction" ? "boss" : "battle");
-            return ActiveBattle;
+            return b;
         }
 
-        /// <summary>Rebuilds an interrupted battle from the saved seed (it restarts from the first round).</summary>
+        /// <summary>
+        /// The battle that is pending, rebuilt after an app restart. The fighters come from the snapshot taken when
+        /// the fight began (not from the facility as it is now, which may have healed or levelled since) and the
+        /// player's recorded inputs are replayed, so the fight continues from exactly where it was left: same round,
+        /// same health, same unit waiting for orders. A save from before fights were journalled, or one whose record
+        /// cannot be read, falls back on a fresh fight from round one against the same seed.
+        /// </summary>
         public Battle ResumeBattle()
         {
-            if (S.battle == null) return null;
-            if (ActiveBattle != null && !ActiveBattle.over) return ActiveBattle;
-            for (int i = S.battle.squad.Count - 1; i >= 0; i--) if (!UnitExists(S.battle.squad[i])) S.battle.squad.RemoveAt(i);
-            if (S.battle.squad.Count == 0) { S.battle = null; return null; }
-            ActiveBattle = BuildBattle(S.battle);
-            if (ActiveBattle == null) { S.battle = null; return null; }
-            ActiveBattle.Begin();
-            return ActiveBattle;
+            var pb = S.battle;
+            if (pb == null) return null;
+            if (ActiveBattle != null) return ActiveBattle;
+            if (pb.journal == null) pb.journal = new BattleJournal();
+            if (pb.journal.inputs == null) pb.journal.inputs = new List<string>();
+            Battle b = null;
+            bool squadIntact = true;
+            for (int i = 0; i < pb.squad.Count; i++) if (!UnitExists(pb.squad[i])) squadIntact = false;
+            if (squadIntact && pb.setup != null && pb.setup.Count > 0)
+            {
+                b = Battle.Restore(pb.seed, pb.setup);
+                if (b != null && !SameSquad(b, pb.squad)) b = null;
+                if (b != null)
+                {
+                    b.Begin();
+                    if (!b.Replay(pb.journal)) b = null;
+                }
+            }
+            if (b == null)
+            {
+                for (int i = pb.squad.Count - 1; i >= 0; i--) if (!UnitExists(pb.squad[i])) pb.squad.RemoveAt(i);
+                if (pb.squad.Count == 0) { S.battle = null; Touch(); return null; }
+                S.battle = null;                    // as in StartBattle: the squad counts as available while the fight is built
+                b = BuildBattle(pb);
+                if (b == null) { Touch(); return null; }
+                pb.setup = b.Snapshot();
+                pb.journal = new BattleJournal();
+                b.journal = pb.journal;
+                S.battle = pb;
+                b.Begin();
+            }
+            b.doctrine = NormalDoctrine(pb.doctrine);
+            NoteEnemiesMet(b);
+            ActiveBattle = b;
+            return b;
+        }
+
+        static bool SameSquad(Battle b, List<string> squad)
+        {
+            int n = 0;
+            for (int i = 0; i < b.units.Count; i++)
+            {
+                var f = b.units[i];
+                if (f.side != 0 || f.refId == "") continue;
+                if (!squad.Contains(f.refId)) return false;
+                n++;
+            }
+            return n == squad.Count;
+        }
+
+        static string NormalDoctrine(string d) { return d == "aggressive" || d == "defensive" ? d : "balanced"; }
+
+        /// <summary>Whether a unit is committed to the battle that is pending (it is then not available for anything else).</summary>
+        public bool InFight(string unitRef) { return S.battle != null && S.battle.squad != null && S.battle.squad.Contains(unitRef); }
+
+        /// <summary>The AUTO switch of the pending battle: whether the squad is fighting on its own judgement. Saved with the fight.</summary>
+        public bool BattleAuto { get { return S.battle != null && S.battle.auto; } }
+
+        public void SetBattleAuto(bool on)
+        {
+            if (S.battle == null || S.battle.auto == on) return;
+            S.battle.auto = on;
+            Touch();
+        }
+
+        /// <summary>How units left to themselves behave in the pending battle (aggressive | balanced | defensive). Saved with the fight.</summary>
+        public string BattleDoctrine { get { return S.battle != null ? NormalDoctrine(S.battle.doctrine) : "balanced"; } }
+
+        public void SetBattleDoctrine(string doctrine)
+        {
+            if (S.battle == null) return;
+            S.battle.doctrine = NormalDoctrine(doctrine);
+            if (ActiveBattle != null) ActiveBattle.doctrine = S.battle.doctrine;
+            Touch();
         }
 
         Battle BuildBattle(PendingBattle pb)
@@ -352,7 +451,7 @@ namespace Area69
                 {
                     var ext = NextExtinction();
                     b.title = ext.name; b.modifier = ext.modifier;
-                    int lvl = ext.level + (int)Mod("enemy.level");
+                    int lvl = ExtinctionThreatLevel();
                     for (int w = 0; w < ext.waves.Count; w++)
                     {
                         var list = new List<Fighter>();
@@ -399,7 +498,8 @@ namespace Area69
         {
             var b = ActiveBattle ?? ResumeBattle();
             if (b == null) return null;
-            b.doctrine = doctrine;
+            SetBattleDoctrine(doctrine);
+            SetBattleAuto(true);
             b.Run(true);
             return FinishBattle();
         }
@@ -414,6 +514,10 @@ namespace Area69
             pb = S.battle;
             if (b == null || pb == null) { ActiveBattle = null; S.battle = null; return null; }
             if (!b.over) b.Retreat();
+            NoteEnemiesMet(b);                  // later waves count once they have been on the field
+            // Read before anybody is patched up, promoted or sent to the infirmary: what the patrol was worth is
+            // fixed by the facility that met it, not by the one that walked away.
+            var patrol = pb.kind == "patrol" ? CurrentPatrol() : null;
             var o = new BattleOutcome { kind = pb.kind, title = b.title, won = b.winner == 0, retreated = b.withdrew, timedOut = b.timedOut && !b.withdrew && b.winner != 0, rounds = b.round };
             int enemyLevel = 1; int enemyCount = 0;
             for (int i = 0; i < b.units.Count; i++) if (b.units[i].side == 1 && !b.units[i].summoned) { enemyLevel = Math.Max(enemyLevel, b.units[i].level); enemyCount++; }
@@ -437,8 +541,7 @@ namespace Area69
                 if (r != null) { r.battles++; r.kills += f.kills; r.hp = cond; r.glitch = Math.Min(100, r.glitch + 4); }
                 if (f.hp <= 0 && !f.fled && pb.kind != "tutorial")
                 {
-                    double minutes = (8 + enemyLevel * 2.5) * (Hardcore ? 2.0 : 1.0) * Math.Max(0.3, 1.0 - f.mods.Get("safety"));
-                    Injure(f.refId, minutes);
+                    Injure(f.refId, KnockoutMinutes(enemyLevel) * Math.Max(0.3, 1.0 - f.mods.Get("safety")));
                     o.injured.Add(f.refId);
                 }
             }
@@ -449,7 +552,7 @@ namespace Area69
 
             switch (pb.kind)
             {
-                case "patrol": FinishPatrol(b, o); break;
+                case "patrol": FinishPatrol(b, o, patrol); break;
                 case "tutorial": FinishTutorialBattle(b, o); break;
                 case "breach": FinishBreachBattle(pb, o); break;
                 case "capture": FinishCaptureBattle(pb, b, o); break;
@@ -473,9 +576,15 @@ namespace Area69
             foreach (var kv in o.stock) AddStock(kv.Key, kv.Value);
         }
 
-        void FinishPatrol(Battle b, BattleOutcome o)
+        /// <summary>Minutes in the infirmary for a unit knocked out by opposition of this level, before the unit's own
+        /// safety gear and the global healing multiplier (which <see cref="Injure"/> applies).</summary>
+        double KnockoutMinutes(int enemyLevel) { return (8 + Math.Max(1, enemyLevel) * 2.5) * (Hardcore ? 2.0 : 1.0); }
+
+        /// <summary>Scrap a patrol helps itself to when the security team loses to it.</summary>
+        double PatrolLoss(PatrolInfo p) { return Math.Min(Res("scrap"), 20 + p.level * 5); }
+
+        void FinishPatrol(Battle b, BattleOutcome o, PatrolInfo p)
         {
-            var p = CurrentPatrol();
             AddStat("patrols.fought");
             S.cooldowns["patrol"] = S.clock + Duration(o.won ? 2700 : 900);
             if (o.won)
@@ -501,7 +610,7 @@ namespace Area69
             {
                 o.headline = o.retreated ? "Tactical Withdrawal" : "Driven Back";
                 o.lines.Add("The patrol held the car park. They've helped themselves to the recycling.");
-                double lost = Math.Min(Res("scrap"), 20 + p.level * 5);
+                double lost = PatrolLoss(p);
                 Lose("scrap", lost);
                 if (lost > 0) o.lines.Add("Lost " + Fmt.Num(lost) + " scrap.");
                 AddLog("bad", "A hostile patrol (" + p.title + ") got the better of the security team.");

@@ -6,9 +6,11 @@ using Area69.Art;
 namespace Area69.UI
 {
     /// <summary>
-    /// The share card: a 1200×630 "classified file" for one specimen, or a facility status card, built as a node
-    /// tree (art + text) so the platform can render it to an image. The screen shows it scaled down, lets the player
-    /// choose the subject and the folder style, and hands it to the platform share sheet (with a copy-text fallback).
+    /// The share card: a 1200×630 "classified file" for one specimen, a facility status card, or (for a run that has
+    /// ended) the final report, built as a node tree (art + text) so the platform can render it to an image. The
+    /// screen shows it scaled down, lets the player choose the subject and the folder style, and hands it to the
+    /// platform share sheet (with a copy-text fallback). A fallen facility only ever gets the final-report card: the
+    /// facility card is stamped "Still Standing", which would not be true of it.
     /// </summary>
     public sealed partial class UiApp
     {
@@ -20,7 +22,7 @@ namespace Area69.UI
         string shareArgSeen;
         bool shareFailed, shareSent, shareBusy;
 
-        /// <summary>Opens the share-card screen. kind: "specimen" (id = alien id) or "facility" (id ignored).</summary>
+        /// <summary>Opens the share-card screen. kind: "specimen" (id = alien id), "facility" or "run" (id ignored).</summary>
         public void OpenShareCard(string kind, int id)
         {
             Go("sharecard", kind + ":" + id.ToString(CultureInfo.InvariantCulture));
@@ -36,7 +38,7 @@ namespace Area69.UI
             string kind = colon >= 0 ? arg.Substring(0, colon) : arg;
             int id = -1;
             if (colon >= 0) int.TryParse(arg.Substring(colon + 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out id);
-            if (kind == "specimen" || kind == "facility") shareKind = kind;
+            if (kind == "specimen" || kind == "facility" || kind == "run") shareKind = kind;
             else shareKind = G.S.aliens.Count > 0 ? "specimen" : "facility";
             if (kind == "specimen" && id >= 0) shareId = id;
         }
@@ -65,6 +67,8 @@ namespace Area69.UI
         {
             ReadShareArg();
             var subject = ShareSubject();
+            if (G.S.runOver) shareKind = "run";                    // a fallen run has exactly one honest card
+            else if (shareKind == "run") shareKind = "facility";
             if (shareKind == "specimen" && subject == null) shareKind = "facility";
             string kind = shareKind;
             int sid = subject != null ? subject.id : -1;
@@ -86,14 +90,20 @@ namespace Area69.UI
                 V.Spacer()).St(new Style().Grow(1).Shrink(1).Basis(0).Margin(0, 0, 12, 0));
 
             var side = V.Box("panel").St(new Style().W(sideW).Pad(12));
-            side.Add(Kit.Heading("What to show"));
-            side.Add(Kit.Tabs("tab.share", new[] { "specimen", "facility" }, new[] { "Specimen", "Facility" }, kind,
-                k =>
-                {
-                    if (k == "specimen" && G.S.aliens.Count == 0) { Toast("No specimens on file. The facility card needs no such thing.", "bad"); return; }
-                    shareKind = k; shareFailed = false; shareSent = false;
-                }, new[] { "aliens", "home" }));
-            if (kind == "specimen" && subject != null)
+            side.Add(Kit.Heading(kind == "run" ? "The final report" : "What to show"));
+            if (kind != "run")
+                side.Add(Kit.Tabs("tab.share", new[] { "specimen", "facility" }, new[] { "Specimen", "Facility" }, kind,
+                    k =>
+                    {
+                        if (k == "specimen" && G.S.aliens.Count == 0) { Toast("No specimens on file. The facility card needs no such thing.", "bad"); return; }
+                        shareKind = k; shareFailed = false; shareSent = false;
+                    }, new[] { "aliens", "home" }));
+            if (kind == "run")
+            {
+                var rec = G.RunSummary();
+                side.Add(Kit.Dim("How it ended, on one page: the cause, the days, the score. The mode is printed as it was" + (rec.assisted ? ", and so is the fact that adverts helped." : ".")));
+            }
+            else if (kind == "specimen" && subject != null)
             {
                 side.Add(Kit.ListRow("btn.share.pick", Kit.SpecimenThumb(G, subject, 52), subject.name, G.SpeciesName(subject), Kit.Icon("swap", 22, Theme.Dim),
                     () => PickSpecimen("Whose File?", "They have not consented. They are, however, photogenic.", a => null, a => "L" + a.level + "  ·  " + SpeciesData.RarityNames[Math.Max(0, Math.Min(4, G.AlienRarity(a)))],
@@ -133,19 +143,21 @@ namespace Area69.UI
                     });
                 }, shareFailed ? "secondary" : "primary", "share"))).St(new Style().Margin(0, 10, 0, 0)));
 
-            return Kit.Screen("Share Card", kind == "specimen" ? "A classified file, suitable for leaking" : "The facility, summarised for outsiders", V.Row(null, stage, side).St(new Style().Grow(1).Shrink(1).Basis(0)));
+            return Kit.Screen("Share Card", kind == "run" ? "The final report, for the survivors' newsletter" : kind == "specimen" ? "A classified file, suitable for leaking" : "The facility, summarised for outsiders", V.Row(null, stage, side).St(new Style().Grow(1).Shrink(1).Basis(0)));
         }
 
         // ------------------------------------------------------------------ words
 
         string ShareTitle(string kind, Alien a)
         {
+            if (kind == "run") return G.S.facilityName + ": final report";
             return kind == "specimen" && a != null ? "Classified file: " + a.name : G.S.facilityName + ", day " + G.S.day.survivalDay;
         }
 
         string ShareText(string kind, Alien a)
         {
             var S = G.S;
+            if (kind == "run") return RunShareText(G.RunSummary(), true) + " #Area69";
             if (kind == "specimen" && a != null)
             {
                 var sp = SpeciesData.Get(a.species);
@@ -177,7 +189,7 @@ namespace Area69.UI
                 CardText(value, FontId.Typewriter, 23, ink, true).St(new Style().Grow(1).Shrink(1).Basis(0))).St(new Style().Margin(0, 3).Al(Align.Start));
         }
 
-        /// <summary>Builds a fresh 1200×630 card tree. kind: "specimen" | "facility". style: "default" | "gold".</summary>
+        /// <summary>Builds a fresh 1200×630 card tree. kind: "specimen" | "facility" | "run" (the final report of a fallen run). style: "default" | "gold".</summary>
         public VNode BuildShareCard(string kind, int alienId, string style)
         {
             bool gold = style == "gold";
@@ -192,7 +204,7 @@ namespace Area69.UI
             var card = V.Box(null).St(new Style().Size(ShareCardW, ShareCardH).Clip());
             card.Add(V.Art((p, w, h, t) => GenDraw.CardFrame(p, w, h, st), "sharecard.frame:" + st, ShareCardW, ShareCardH).St(new Style().Abs(0, 0, null, null)));
             // folder tab
-            card.Add(CardText(a != null ? "FILE " + FileNumber(a) + "  ·  CLASSIFIED" : "FACILITY RETURN 69-B", FontId.Typewriter, 20, dim, false, true).St(GenDraw.CardFrameIsReal ? new Style().Abs(364, 17, null, null).W(420) : new Style().Abs(54, 24, null, null).W(270)));
+            card.Add(CardText(a != null ? "FILE " + FileNumber(a) + "  ·  CLASSIFIED" : kind == "run" ? "FORM Z-99  ·  FINAL REPORT" : "FACILITY RETURN 69-B", FontId.Typewriter, 20, dim, false, true).St(GenDraw.CardFrameIsReal ? new Style().Abs(364, 17, null, null).W(420) : new Style().Abs(54, 24, null, null).W(270)));
             // footer
             card.Add(V.Row(null,
                 CardText("AREA 69", FontId.Display, 30, ink).St(new Style().Spacing(2)),
@@ -246,6 +258,40 @@ namespace Area69.UI
                 card.Add(CardStamp("Classified", red, -9, 44).St(new Style().Abs(null, null, 86, 96)));
                 if (a.species2 != "") card.Add(CardStamp("Hybrid", accent, 6, 30).St(new Style().Abs(330, 96, null, null)));
                 else if (rarity >= 2) card.Add(CardStamp(SpeciesData.RarityNames[Math.Min(4, rarity)], accent, 6, 30).St(new Style().Abs(330, 96, null, null)));
+            }
+            else if (kind == "run")
+            {
+                // the final report of a run that has ended: what happened, printed as it stands
+                var rec = G.RunSummary();
+                bool hard = rec.mode == "hardcore";
+                string facility = string.IsNullOrEmpty(rec.facility) ? S.facilityName : rec.facility;
+                var left = V.Box(null).St(new Style().Abs(64, 84, null, null).W(500));
+                left.Add(CardText("FINAL REPORT  ·  NO FURTHER ENTRIES", FontId.Typewriter, 22, dim));
+                left.Add(CardText(facility, FontId.Display, facility.Length > 14 ? 50 : 66, ink, false, true).St(new Style().Spacing(2)));
+                left.Add(V.Box(null).St(new Style().H(3).Bg(accent).Margin(0, 4, 0, 12)));
+                left.Add(V.Row(null,
+                    V.Box(null,
+                        CardText("FELL ON", FontId.Typewriter, 26, dim),
+                        CardText("DAY", FontId.Typewriter, 30, dim)).St(new Style().Margin(0, 34, 14, 0)),
+                    CardText(rec.day.ToString(CultureInfo.InvariantCulture), FontId.Display, 150, ink).St(new Style().Spacing(4))).St(new Style().Al(Align.Start).H(170)));
+                left.Add(CardText("CAUSE OF CLOSURE", FontId.Typewriter, 18, dim).St(new Style().Margin(0, 6, 0, 2)));
+                left.Add(CardText(RunCause(), FontId.Typewriter, 21, ink, true).St(new Style().Max(null, 84).Clip()));
+                card.Add(left);
+
+                var right = V.Box(null).St(new Style().Abs(610, 100, 64, null));
+                right.Add(CardFact("Mode", hard ? "Hardcore: one facility, one chance" : "Standard", ink, dim, 290));
+                right.Add(CardFact("Days survived", rec.day.ToString(CultureInfo.InvariantCulture), ink, dim, 290));
+                right.Add(CardFact("Extinctions survived", rec.extinctions.ToString(CultureInfo.InvariantCulture), ink, dim, 290));
+                right.Add(CardFact("On the books", Fmt.Plural(S.humans.Count, "person", "people") + ", " + Fmt.Plural(S.aliens.Count, "specimen"), ink, dim, 290));
+                right.Add(CardFact("Advert rewards", rec.assisted ? "Used (assisted run)" : "None used", ink, dim, 290));
+                right.Add(V.Box(null).St(new Style().H(3).Bg(accent).Margin(0, 8, 0, 8)));
+                right.Add(V.Row(null,
+                    CardText("FINAL SCORE", FontId.Typewriter, 26, dim).St(new Style().W(290).Margin(0, 14, 0, 0)),
+                    CardText(Fmt.Num(rec.score), FontId.Display, 58, ink).St(new Style().Spacing(2))).St(new Style().Al(Align.Start)));
+                card.Add(right);
+                card.Add(CardStamp("Closed", red, -8, 44).St(new Style().Abs(330, null, null, 92)));
+                if (hard) card.Add(CardStamp("Hardcore", red, 5, 30).St(new Style().Abs(null, null, 250, 96)));
+                if (rec.assisted) card.Add(CardStamp("Assisted", accent, -4, 28).St(new Style().Abs(null, null, 70, 100)));
             }
             else
             {

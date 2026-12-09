@@ -21,6 +21,13 @@ namespace Area69.Unity
     ///
     /// Opacity, background colour and the transform are NOT written here: UiRenderer composes them
     /// with animation / press feedback and owns those four properties.
+    ///
+    /// The mapping deliberately mirrors the HTML preview host (dotnet/Area69.Preview/Html.cs), which is
+    /// the implementation every screen was tuned against:
+    ///   * a percentage size wins over a pixel size when both are set;
+    ///   * left/top/right/bottom only apply to absolute nodes (a relative node ignores them);
+    ///   * Style.clip is ignored on Scroll nodes (the scroll viewport does its own clipping);
+    ///   * Text and Input nodes are leaves: the flex-container properties are not applied to them.
     /// </summary>
     internal static class StyleApplier
     {
@@ -30,16 +37,20 @@ namespace Area69.Unity
         /// <param name="s">New resolved style.</param>
         /// <param name="p">Previously applied style, or null to write everything.</param>
         /// <param name="defaultGrow">flex-grow used when the style sets none (1 for the root so it fills the canvas).</param>
-        public static void Apply(VisualElement el, VisualElement box, Style s, Style p, float defaultGrow)
+        /// <param name="kind">The node kind: Input keeps the text field's own row layout, Scroll ignores clip.</param>
+        public static void Apply(VisualElement el, VisualElement box, Style s, Style p, float defaultGrow, NodeKind kind = NodeKind.Box)
         {
             bool all = p == null;
             IStyle st = el.style, bx = box.style;
 
-            // ---- container
-            if (all || s.dir != p.dir) bx.flexDirection = s.dir == Dir.Row ? FlexDirection.Row : FlexDirection.Column;
-            if (all || s.wrapItems != p.wrapItems) bx.flexWrap = s.wrapItems == true ? UnityEngine.UIElements.Wrap.Wrap : UnityEngine.UIElements.Wrap.NoWrap;
-            if (all || s.justify != p.justify) bx.justifyContent = MapJustify(s.justify);
-            if (all || s.align != p.align) bx.alignItems = MapAlignItems(s.align);
+            // ---- container (a TextField lays out its own inner parts in a row: never restyle that)
+            if (kind != NodeKind.Input)
+            {
+                if (all || s.dir != p.dir) bx.flexDirection = s.dir == Dir.Row ? FlexDirection.Row : FlexDirection.Column;
+                if (all || s.wrapItems != p.wrapItems) bx.flexWrap = s.wrapItems == true ? UnityEngine.UIElements.Wrap.Wrap : UnityEngine.UIElements.Wrap.NoWrap;
+                if (all || s.justify != p.justify) bx.justifyContent = MapJustify(s.justify);
+                if (all || s.align != p.align) bx.alignItems = MapAlignItems(s.align);
+            }
             if (all || s.pl != p.pl) bx.paddingLeft = s.pl ?? 0f;
             if (all || s.pt != p.pt) bx.paddingTop = s.pt ?? 0f;
             if (all || s.pr != p.pr) bx.paddingRight = s.pr ?? 0f;
@@ -62,14 +73,18 @@ namespace Area69.Unity
             if (all || s.mb != p.mb) st.marginBottom = s.mb ?? 0f;
 
             // ---- position
-            if (all || s.absolute != p.absolute) st.position = s.absolute == true ? Position.Absolute : Position.Relative;
-            if (all || s.left != p.left) st.left = Inset(s.left);
-            if (all || s.top != p.top) st.top = Inset(s.top);
-            if (all || s.right != p.right) st.right = Inset(s.right);
-            if (all || s.bottom != p.bottom) st.bottom = Inset(s.bottom);
+            bool abs = s.absolute == true;
+            bool absChanged = all || s.absolute != p.absolute;
+            if (absChanged) st.position = abs ? Position.Absolute : Position.Relative;
+            // insets position absolute nodes only; on a relative node they are ignored (they would otherwise nudge it)
+            if (absChanged || s.left != p.left) st.left = Inset(abs ? s.left : null);
+            if (absChanged || s.top != p.top) st.top = Inset(abs ? s.top : null);
+            if (absChanged || s.right != p.right) st.right = Inset(abs ? s.right : null);
+            if (absChanged || s.bottom != p.bottom) st.bottom = Inset(abs ? s.bottom : null);
             // an ellipsis needs overflow hidden + nowrap in UI Toolkit (as in CSS), so Style.ellipsis implies both
             bool ellipsis = s.ellipsis == true;
-            if (all || s.clip != p.clip || s.ellipsis != p.ellipsis) st.overflow = s.clip == true || ellipsis ? Overflow.Hidden : Overflow.Visible;
+            bool clip = (s.clip == true && kind != NodeKind.Scroll) || ellipsis;
+            if (all || s.clip != p.clip || s.ellipsis != p.ellipsis) st.overflow = clip ? Overflow.Hidden : Overflow.Visible;
             if (all || s.ellipsis != p.ellipsis) st.textOverflow = ellipsis ? TextOverflow.Ellipsis : TextOverflow.Clip;
             if (all || s.hidden != p.hidden) st.display = s.hidden == true ? DisplayStyle.None : DisplayStyle.Flex;
 
@@ -131,8 +146,9 @@ namespace Area69.Unity
 
         static StyleLength Size(float? px, float? pct)
         {
-            if (px.HasValue) return new StyleLength(px.Value);
+            // percentage first: the preview host emits "width: N%" whenever wPct is set, even next to a pixel width
             if (pct.HasValue) return new StyleLength(new Length(pct.Value, LengthUnit.Percent));
+            if (px.HasValue) return new StyleLength(px.Value);
             return new StyleLength(StyleKeyword.Auto);
         }
 

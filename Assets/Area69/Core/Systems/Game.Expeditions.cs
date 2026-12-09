@@ -82,6 +82,7 @@ namespace Area69
             return v;
         }
 
+        /// <summary>What an expedition would take and face, and why it cannot leave (blocker null = it can). Read-only.</summary>
         public ExpPlan PlanExpedition(string locId, List<string> squad, int tier, string objective, string risk)
         {
             var p = new ExpPlan();
@@ -220,7 +221,9 @@ namespace Area69
             for (int i = 0; i < e.squad.Count; i++) if (UnitExists(e.squad[i])) squad.Add(e.squad[i]);
             if (loc == null || squad.Count == 0) { rep.headline = "Nobody came back because nobody went."; FreeSquad(e); return; }
 
-            double minutes = loc.secs[e.tier] / 60.0;
+            // A recalled squad only made part of the trip: everything that scales with time out scales with that share.
+            float share = e.recalled ? Math.Max(0.02f, Math.Min(1f, e.recallShare)) : 1f;
+            double minutes = loc.secs[e.tier] / 60.0 * share;
             int level = LocLevel(loc, e.tier, e.risk);
             var hp = new Dictionary<string, float>();
             for (int i = 0; i < squad.Count; i++) hp[squad[i]] = 1f;
@@ -235,7 +238,7 @@ namespace Area69
                 if (SquadMaxOf(squad, "hazardproof") > 0) rep.lines.Add("The squad's survivalist read the terrain and steered everyone clear of the " + (hn ?? "hazard").ToLowerInvariant() + ".");
                 else if (key != "")
                 {
-                    float sev = 0.2f * (1f + (loc.hazard == "rad" ? Mod("hazard.rad") : 0f)) * (e.risk == "cautious" ? 0.7f : (e.risk == "reckless" ? 1.2f : 1f));
+                    float sev = 0.2f * share * (1f + (loc.hazard == "rad" ? Mod("hazard.rad") : 0f)) * (e.risk == "cautious" ? 0.7f : (e.risk == "reckless" ? 1.2f : 1f));
                     float gen = (loc.hazard == "rad" || loc.hazard == "tox") ? Mod("hazard.resist") : 0f;
                     string worst = null; float worstHit = 0;
                     for (int i = 0; i < squad.Count; i++)
@@ -257,6 +260,7 @@ namespace Area69
             float stealth = SquadSum(squad, "stealth") / Math.Max(1, squad.Count);
             if (stealth > 0 && encounters > 1) { if (rng.Chance(Math.Min(0.5f, stealth * 0.05f))) { encounters--; rep.lines.Add("The squad slipped past something large without being noticed."); } }
             else if (stealth < 0) { if (rng.Chance(Math.Min(0.5f, -stealth * 0.05f))) { encounters++; rep.lines.Add("The squad was not quiet. Something came to see what the noise was."); } }
+            if (e.recalled) encounters = (int)Math.Floor(encounters * share);      // only the trouble they had already reached
             bool ambushProof = SquadMaxOf(squad, "ambushproof") > 0;
             bool routed = false;
             int totalKills = 0;
@@ -286,6 +290,7 @@ namespace Area69
                 ApplySquadAuras(b);
                 b.Begin();
                 b.Run(true);
+                NoteEnemiesMet(b);
                 rep.fights++;
                 Fighter star = null;
                 for (int i = 0; i < b.units.Count; i++)
@@ -334,6 +339,7 @@ namespace Area69
                 pool.Add(st);
             }
             int beats = Math.Min(pool.Count, 1 + e.tier);
+            if (e.recalled) beats = (int)Math.Floor(beats * share);
             double bonusData = 0, bonusDna = 0;
             long lateMs = 0;
             long tripMs = Math.Max(0, e.end - e.start);
@@ -353,7 +359,7 @@ namespace Area69
                     case "xp": xpMult += 0.2f; break;
                     case "hurt": { string u = squad[rng.Range(0, squad.Count)]; hp[u] = Math.Max(0.1f, hp[u] - 0.15f); break; }
                     // A detour: the squad gets home late (15% of the trip per mishap, between half a minute and half an hour).
-                    case "time+": lateMs += Math.Max(30000L, Math.Min(30 * 60000L, (long)(tripMs * 0.15))); break;
+                    case "time+": if (!e.recalled) lateMs += Math.Max(30000L, Math.Min(30 * 60000L, (long)(tripMs * 0.15))); break;
                     case "data": bonusData += 10 + level * 2; break;
                     case "dna": bonusDna += 8 + level * 2; break;
                     case "morale": for (int i = 0; i < human.Count; i++) { var hh = HumanRef(human[i]); if (hh != null) hh.morale = Math.Min(100, hh.morale + 4); } break;
@@ -395,12 +401,12 @@ namespace Area69
             if (!rep.retreated)
             {
                 for (int i = 0; i < loc.stock.Length; i++)
-                    if (rng.Chance(0.14f + 0.1f * e.tier + detect * 0.004f))
+                    if (rng.Chance((0.14f + 0.1f * e.tier + detect * 0.004f) * share))
                     {
                         int cur; rep.stock.TryGetValue(loc.stock[i], out cur);
                         rep.stock[loc.stock[i]] = cur + 1;
                     }
-                float itemChance = (e.tier == 0 ? 0.08f : (e.tier == 1 ? 0.25f : 0.5f)) + SquadSum(squad, "exp.item");
+                float itemChance = ((e.tier == 0 ? 0.08f : (e.tier == 1 ? 0.25f : 0.5f)) + SquadSum(squad, "exp.item")) * share;
                 if (rng.Chance(itemChance))
                 {
                     var poolItems = new List<ItemDef>();
@@ -416,14 +422,14 @@ namespace Area69
             }
 
             // --- decisions waiting for the director
-            if (!rep.retreated) GenerateDecisions(e, loc, rep, rng, squad, detect, level);
+            if (!rep.retreated) GenerateDecisions(e, loc, rep, rng, squad, detect, level, share);
 
             // --- experience, injuries, counters (applied now so the squad is immediately usable)
             int medsLeft = e.meds;
             for (int i = 0; i < squad.Count; i++)
             {
                 string u = squad[i];
-                int xp = (int)Math.Round(minutes * B.expXpPerMinute * (1.0 + rep.fights * 0.25) * xpMult * (0.6 + level * 0.08) * (rep.retreated ? 0.6 : 1.0)) + 6;
+                int xp = (int)Math.Round(minutes * B.expXpPerMinute * (1.0 + rep.fights * 0.25) * xpMult * (0.6 + level * 0.08) * (rep.retreated ? 0.6 : 1.0)) + (int)Math.Round(6 * share);
                 rep.xp[u] = xp;
                 GiveXp(u, xp, true);
                 var hh = HumanRef(u); if (hh != null) { hh.expeditions++; hh.hp = Math.Max(10, hp[u] * 100); Remember(hh, "Went to " + loc.name + "."); }
@@ -438,6 +444,11 @@ namespace Area69
             }
             Gain("medicine", medsLeft, true);        // unused medkits come home
             rep.headline = rep.retreated ? "They came back. Most of them. Quickly." : (rep.score >= 85 ? "A triumph, by local standards." : (rep.score >= 60 ? "Mission accomplished." : "Could have gone worse."));
+            if (e.recalled && !rep.retreated)
+            {
+                rep.headline = "Recalled early. They brought back what they had.";
+                rep.lines.Insert(0, "The squad was called home with about " + Fmt.Pct(share) + " of the trip behind it. Everything found up to that point came back with them.");
+            }
             if (lateMs > 0)
             {
                 // Held up on the way back. The outcome is settled, but nobody is home (or free) until the new time.
@@ -459,9 +470,14 @@ namespace Area69
             foreach (var kv in rep.hurt) Injure(kv.Key, kv.Value);
             if (loc == null) return;
 
-            int visits; S.locVisits.TryGetValue(e.loc, out visits);
-            S.locVisits[e.loc] = visits + 1;
-            AddStat("exp.done");
+            // A squad called back before the halfway mark never really got there: it is not a visit and not a
+            // completed expedition (so recalling at once is no shortcut to either), just people coming home.
+            if (!e.recalled || e.recallShare >= 0.5f)
+            {
+                int visits; S.locVisits.TryGetValue(e.loc, out visits);
+                S.locVisits[e.loc] = visits + 1;
+                AddStat("exp.done");
+            }
             AddLog(rep.retreated ? "bad" : "good", "The expedition to " + loc.name + " has returned. " + rep.headline);
             if (!quiet)
             {
@@ -479,14 +495,15 @@ namespace Area69
             if (Mod("auto.assign") > 0) AutoAssign();
         }
 
-        void GenerateDecisions(Expedition e, LocDef loc, ExpReport rep, Rng rng, List<string> squad, float detect, int level)
+        /// <summary>share: how much of the planned trip was made (1 unless the squad was recalled): every chance of a find scales with it.</summary>
+        void GenerateDecisions(Expedition e, LocDef loc, ExpReport rep, Rng rng, List<string> squad, float detect, int level, float share)
         {
             // A specimen sighting.
             if (loc.specimens.Count > 0)
             {
                 float chance = (0.2f + (e.objective == "specimens" ? 0.3f : 0f) + detect * 0.008f) * (e.tier == 0 ? 0.7f : 1f) * (1f + Mod("exp.specimen"));
                 if (!TutorialDone) chance = 0;
-                if (rng.Chance(Math.Min(0.92f, chance)))
+                if (rng.Chance(Math.Min(0.92f, chance) * share))
                 {
                     var ids = new List<string>(); var w = new List<float>();
                     foreach (var kv in loc.specimens)
@@ -507,7 +524,7 @@ namespace Area69
                 }
             }
             // A locked cache.
-            if (rng.Chance(0.12f + 0.09f * e.tier))
+            if (rng.Chance((0.12f + 0.09f * e.tier) * share))
             {
                 var d = new ExpDecision { kind = "cache", seed = rng.NextU(), arg = level.ToString() };
                 d.text = "The squad dragged home a locked government strongbox marked 'NOT TO BE OPENED BY ANYONE, ESPECIALLY YOU'.";
@@ -515,7 +532,7 @@ namespace Area69
                 rep.decisions.Add(d);
             }
             // A survivor.
-            if (rep.decisions.Count < 2 && TutorialDone && rng.Chance(0.03f + 0.025f * e.tier + (loc.faction == "humans" ? 0.03f : 0f)))
+            if (rep.decisions.Count < 2 && TutorialDone && rng.Chance((0.03f + 0.025f * e.tier + (loc.faction == "humans" ? 0.03f : 0f)) * share))
             {
                 var d = new ExpDecision { kind = "rescue", seed = rng.NextU() };
                 d.text = "A survivor followed the squad home and is asking, politely, if there's room for one more.";
@@ -523,7 +540,7 @@ namespace Area69
                 rep.decisions.Add(d);
             }
             // A curio.
-            if (rep.decisions.Count < 2 && rng.Chance(0.08f + (e.objective == "intel" ? 0.12f : 0f)))
+            if (rep.decisions.Count < 2 && rng.Chance((0.08f + (e.objective == "intel" ? 0.12f : 0f)) * share))
             {
                 var d = new ExpDecision { kind = "relic", seed = rng.NextU(), arg = level.ToString() };
                 d.text = "Among the haul is an object nobody can identify. It is warm, it hums, and it has a serial number.";
@@ -580,6 +597,25 @@ namespace Area69
             var e = parts.Length > 0 ? ExpeditionById(ParseInt(parts[0])) : null;
             var loc = e != null ? WorldData.Loc(e.loc) : null;
             return loc == null ? 1 : Math.Max(1, (int)Math.Round(loc.danger * 0.6f));
+        }
+
+        // What each expedition decision pays. ResolveDecision pays from these and DecisionHint quotes them.
+        static double SampleDna(SpeciesDef sp) { return 15 + (sp != null ? sp.rarity * 15 : 0); }
+        static double CacheSale(int lvl) { return 60 + lvl * 25; }
+        static int CacheNeed(int lvl) { return 9 + Math.Min(6, lvl / 3); }
+        static double CacheMaterials(int lvl) { return 40 + lvl * 12; }
+        static double CacheScrap(int lvl) { return 20 + lvl * 5; }
+        static double RelicData(int lvl) { return 40 + lvl * 14; }
+        static double RelicSale(int lvl) { return 120 + lvl * 40; }
+        const double RescueGiftFood = 20;
+
+        /// <summary>Who would have a go at a locked strongbox: the best available person at the attribute, and their score.</summary>
+        Human CacheOpener(Attr attr, out float score)
+        {
+            Human best = null; score = -1;
+            for (int i = 0; i < S.humans.Count; i++) { float v = EffectiveAttr(S.humans[i], attr); if (IsHumanAvailable(S.humans[i]) && v > score) { score = v; best = S.humans[i]; } }
+            if (best == null) { best = S.humans.Count > 0 ? S.humans[0] : null; score = best != null ? EffectiveAttr(best, attr) : 3; }
+            return best;
         }
 
         /// <summary>
@@ -648,7 +684,7 @@ namespace Area69
                     }
                     else
                     {
-                        double dna = 15 + (sp != null ? sp.rarity * 15 : 0);
+                        double dna = SampleDna(sp);
                         Gain("dna", dna, true);
                         text = "The squad took a polite swab and backed away slowly. +" + Fmt.Num(dna) + " Alien DNA.";
                     }
@@ -657,24 +693,22 @@ namespace Area69
                 case "cache":
                 {
                     int lvl = Math.Max(1, ParseInt(d.arg));
-                    if (option == 2) { double v = 60 + lvl * 25; Gain("vouchers", v, true); text = "Sold, unopened, to a collector of unopened things. +" + Fmt.Num(v) + " vouchers."; break; }
-                    Attr attr = option == 0 ? Attr.Str : Attr.Tec;
-                    Human best = null; float bv = -1;
-                    for (int i = 0; i < S.humans.Count; i++) { float v = EffectiveAttr(S.humans[i], attr); if (IsHumanAvailable(S.humans[i]) && v > bv) { bv = v; best = S.humans[i]; } }
-                    if (best == null) { best = S.humans.Count > 0 ? S.humans[0] : null; bv = best != null ? EffectiveAttr(best, attr) : 3; }
+                    if (option == 2) { double v = CacheSale(lvl); Gain("vouchers", v, true); text = "Sold, unopened, to a collector of unopened things. +" + Fmt.Num(v) + " vouchers."; break; }
+                    float bv;
+                    Human best = CacheOpener(option == 0 ? Attr.Str : Attr.Tec, out bv);
                     int roll = rng.Range(1, 11);
                     string who = best != null ? First(best.name) : "Somebody";
-                    if (bv + roll >= 9 + Math.Min(6, lvl / 3))
+                    if (bv + roll >= CacheNeed(lvl))
                     {
                         var it = RandomItem(1 + lvl / 6, 1, rng);
-                        double mats = 40 + lvl * 12;
+                        double mats = CacheMaterials(lvl);
                         Gain("materials", mats, true);
                         if (best != null) GiveHumanXp(best, 25 + lvl * 3);
                         text = who + (option == 0 ? " opened it with a crowbar and a short run-up." : " had it open in under a minute, humming.") + " Inside: " + (it != null ? ItemName(it) + " and " : "") + Fmt.Num(mats) + " materials.";
                     }
                     else
                     {
-                        double scrap = 20 + lvl * 5;
+                        double scrap = CacheScrap(lvl);
                         Gain("scrap", scrap, true);
                         text = who + (option == 0 ? " forced it. The contents did not survive being forced." : " triggered the anti-tamper device, which was a small firework.") + " Salvaged " + Fmt.Num(scrap) + " scrap.";
                     }
@@ -690,7 +724,7 @@ namespace Area69
                     }
                     else
                     {
-                        Lose("food", 20);
+                        Lose("food", RescueGiftFood);
                         ChangeRep("humans", 3);
                         text = "They left with a packed lunch and a hand-drawn map. Word of our generosity will spread. (The Remnant +3)";
                     }
@@ -699,8 +733,8 @@ namespace Area69
                 case "relic":
                 {
                     int lvl = Math.Max(1, ParseInt(d.arg));
-                    if (option == 0) { double v = 40 + lvl * 14; Gain("data", v, true); text = "The scientists poked it for a day and learned a great deal, mostly about not poking it. +" + Fmt.Num(v) + " Research Data."; }
-                    else { double v = 120 + lvl * 40; Gain("vouchers", v, true); text = "A trader swapped it for vouchers and left hurriedly, which is either a good sign or a very bad one. +" + Fmt.Num(v) + " vouchers."; }
+                    if (option == 0) { double v = RelicData(lvl); Gain("data", v, true); text = "The scientists poked it for a day and learned a great deal, mostly about not poking it. +" + Fmt.Num(v) + " Research Data."; }
+                    else { double v = RelicSale(lvl); Gain("vouchers", v, true); text = "A trader swapped it for vouchers and left hurriedly, which is either a good sign or a very bad one. +" + Fmt.Num(v) + " vouchers."; }
                     break;
                 }
             }
@@ -754,6 +788,57 @@ namespace Area69
             o.lines.Add(d.outcome);
             d.resolved = true;
             if (e != null) CloseIfDone(e);
+        }
+
+        // ------------------------------------------------------------------ recalling a squad early
+
+        /// <summary>How long the walk home takes if the squad is recalled now: a share (Balance.recallHomeShare) of the time it has been out.</summary>
+        public double RecallHomeSeconds(Expedition e)
+        {
+            if (e == null) return 0;
+            return Math.Max(3.0, (S.clock - e.start) / 1000.0 * B.recallHomeShare);
+        }
+
+        /// <summary>Why an expedition cannot be called back (null = it can).</summary>
+        public string RecallBlocker(Expedition e)
+        {
+            if (e == null || !S.expeditions.Contains(e) || e.state != "out") return "That expedition is not out in the field.";
+            if (e.recalled) return "Already recalled. They are on their way.";
+            if (e.delayed) return "They are already on their way home, by the scenic route.";
+            if (S.clock + (long)(RecallHomeSeconds(e) * 1000) >= e.end) return "They are nearly done. Calling them back now would not get them home any sooner.";
+            return null;
+        }
+
+        /// <summary>What recalling this expedition means, for the confirmation dialog.</summary>
+        public string RecallNote(Expedition e)
+        {
+            if (e == null) return "";
+            float share = e.end > e.start ? Math.Max(0f, Math.Min(1f, (S.clock - e.start) / (float)(e.end - e.start))) : 1f;
+            return "The squad turns round now and is home in " + Fmt.Time(RecallHomeSeconds(e)) + " instead of " + Fmt.Time(Remaining(e))
+                + ". They keep whatever they have found so far (about " + Fmt.Pct(share) + " of the trip) and nobody is penalised for coming when called. The supplies they packed are not refunded"
+                + (share < 0.5f ? ", and a trip abandoned before halfway does not count as a visit." : ".");
+        }
+
+        /// <summary>
+        /// Calls an expedition home early. The squad needs a share of the time it has been out to walk back, the
+        /// report covers only the part of the trip that was made (loot, finds, trouble and experience all scale
+        /// with it), and it is not counted as a retreat: no loot is forfeited and nobody is hurt by the order.
+        /// </summary>
+        public bool RecallExpedition(Expedition e)
+        {
+            string why = RecallBlocker(e);
+            if (why != null) { Toast(why, "bad"); return false; }
+            long planned = Math.Max(1, e.end - e.start);
+            e.recallShare = Math.Max(0f, Math.Min(1f, (S.clock - e.start) / (float)planned));
+            e.recalled = true;
+            e.end = S.clock + (long)(RecallHomeSeconds(e) * 1000);
+            var loc = WorldData.Loc(e.loc);
+            AddStat("exp.recalled");
+            AddLog("info", "The expedition to " + (loc != null ? loc.name : "the wasteland") + " has been recalled.");
+            Sfx("expedition_back");
+            Touch();
+            Emit("save", "recall");
+            return true;
         }
 
         /// <summary>Why "Send Again" is unavailable for a returned expedition (null = fine). Needs DAVE's Standing Orders module.</summary>

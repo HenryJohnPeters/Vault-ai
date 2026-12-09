@@ -8,7 +8,7 @@ namespace Area69.UI
     public sealed class SlotInfo
     {
         public string slot;
-        public bool exists, runOver, recovered, unreadable;
+        public bool exists, runOver, recovered, unreadable, supporter;
         public string facility = "", mode = "standard";
         public int day;
         public long lastPlayedUtc;
@@ -103,6 +103,7 @@ namespace Area69.UI
             info.exists = true; info.unreadable = false;
             info.facility = s.facilityName; info.mode = s.mode; info.day = s.day.survivalDay; info.runOver = s.runOver;
             info.lastPlayedUtc = s.lastWallUtc; info.staff = s.humans.Count; info.specimens = s.aliens.Count;
+            info.supporter = s.monet.owned.Contains("badge:supporter");
         }
 
         public SlotInfo SlotSummary(string slot)
@@ -198,14 +199,14 @@ namespace Area69.UI
             lastStateVer = g.StateVersion;
             musicOverride = null;
             ResetFacilityView();
-            tutCollapsed = false;
-            daveQueue.Clear(); daveLine = null;
+            tutCollapsed = false; tutPeek = false;
+            ResetDave();
             Reset("facility");
             Theme.Apply(Prefs, g.S.monet.equippedTheme);
             try { P.Store.Write(LastSlotKey, slot); } catch (Exception) { }
             DrainSignals();
             SaveNow();
-            nextAmbient = Time + 40;
+            nextAmbient = Time + 60;
             if (g.S.runOver) ShowRunOver("");
             else if (g.S.away != null) ShowAwayReport();
             else if (!isNew && g.TutorialDone) Say(g.DaveGreeting(Local()), "greet");
@@ -219,7 +220,7 @@ namespace Area69.UI
             if (G != null) { G.Tick(Wall(), Local()); SaveNow(); }
             G = null; Slot = "";
             musicOverride = null;
-            daveQueue.Clear(); daveLine = null;
+            ResetDave();
             toasts.Clear();
             Reset("title");
             Theme.Apply(Prefs, "default");
@@ -283,7 +284,7 @@ namespace Area69.UI
                     case "music": musicOverride = s.text == "base" || s.text == "" ? null : s.text; ApplyMusic(); break;
                     case "save": saveRequested = true; break;
                     case "dave": Say(s.text, s.arg); break;
-                    case "tutorial": tutCollapsed = false; if (s.text == "done") P.Sfx("victory_big"); break;   // stingers are plain Sfx ids on the host
+                    case "tutorial": tutCollapsed = false; tutPeek = false; if (s.text == "done") P.Sfx("victory_big"); break;   // stingers are plain Sfx ids on the host
                     case "incident": if (s.arg == "bad" && Prefs.haptics) P.Haptic("medium"); IncidentArrived(s.text, s.arg); break;
                     case "runover": ShowRunOver(s.text); break;
                     case "theme": Theme.Apply(Prefs, G.S.monet.equippedTheme); break;
