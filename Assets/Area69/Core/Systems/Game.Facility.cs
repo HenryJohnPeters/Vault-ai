@@ -224,8 +224,12 @@ namespace Area69
             if (def.cmd > CommandLevel) return "Needs Command Centre level " + def.cmd + ".";
             if (!Researched(def.unlock)) { var r = ResearchData.Get(def.unlock); return "Needs research: " + (r != null ? r.name : def.unlock) + "."; }
             if (CountRooms(def.id) >= def.max) return def.max == 1 ? "Only one allowed." : "Limit of " + def.max + " reached.";
+            if (S.facility.rooms.Count >= RoomCap()) return "The facility is at capacity (" + RoomCap() + " rooms). Upgrade the Command Centre.";
             return null;
         }
+
+        /// <summary>How many rooms the facility can support. Grows with the Command Centre.</summary>
+        public int RoomCap() { return B.roomCapBase + B.roomCapPerCommand * CommandLevel + (int)Mod("rooms.cap"); }
 
         public string PlaceBlocker(RoomDef def, int x, int y, int ignoreRoomId = -1)
         {
@@ -293,9 +297,9 @@ namespace Area69
         {
             // scrap, materials, circuits, vouchers, seconds   (index = current level - 1)
             new double[] { 220, 160, 0, 200, 600 },
-            new double[] { 650, 550, 25, 600, 3600 },
-            new double[] { 1600, 1500, 90, 1500, 21600 },
-            new double[] { 4000, 4000, 260, 4000, 86400 },
+            new double[] { 900, 800, 40, 1000, 14400 },
+            new double[] { 2600, 2400, 160, 3000, 57600 },
+            new double[] { 7000, 7000, 500, 9000, 172800 },
         };
 
         public Dictionary<string, double> UpgradeCost(Room room)

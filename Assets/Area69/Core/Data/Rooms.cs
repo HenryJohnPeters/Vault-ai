@@ -82,11 +82,11 @@ namespace Area69
         public static readonly List<RoomDef> Rooms = new List<RoomDef>
         {
             // ------------------------------------------------------------ essential infrastructure
-            new RoomDef { id = "command", name = "Command Centre", cat = "infra", w = 3, max = 1, slots = 2, attr = Attr.Soc, prod = "vouchers", rate = 2.0, power = 2,
+            new RoomDef { id = "command", name = "Command Centre", cat = "infra", w = 3, max = 1, slots = 2, attr = Attr.Soc, prod = "vouchers", rate = 0.7, power = 2,
                 cost = C("scrap", 0), buildSec = 5, tags = T("admin", "command"), likes = T("comms", "security"),
                 mods = M("build.speed", 0.04f), func = "command",
                 desc = "Where decisions are made, regretted and then blamed on DAVE. Its level gates the rest of the facility." },
-            new RoomDef { id = "quarters", name = "Living Quarters", cat = "infra", w = 2, slots = 0, power = 1, pop = 4,
+            new RoomDef { id = "quarters", name = "Living Quarters", cat = "infra", w = 2, slots = 0, power = 1, pop = 4, max = 5,
                 cost = C("scrap", 40, "materials", 20), buildSec = 45, tags = T("living"), likes = T("leisure", "canteen"), dislikes = T("contain", "reactor", "waste"),
                 specs = T("bunks", "suites"),
                 desc = "Beds, lockers and a strongly worded rota about the washing-up." },
@@ -250,11 +250,11 @@ namespace Area69
                 desc = "Trapdoors, tripwires and one rake. The rake has the highest kill count." },
 
             // ------------------------------------------------------------ lifestyle and morale
-            new RoomDef { id = "canteen", name = "Staff Canteen", cat = "life", w = 2, slots = 1, attr = Attr.Soc, prod = "vouchers", rate = 0.8, power = 2, morale = 5,
+            new RoomDef { id = "canteen", name = "Staff Canteen", cat = "life", w = 2, slots = 1, attr = Attr.Soc, prod = "vouchers", rate = 0.3, power = 2, morale = 5,
                 cost = C("scrap", 60, "materials", 30), buildSec = 60, tags = T("canteen", "leisure"), likes = T("living", "foodproc", "hydro"), dislikes = T("waste", "contain"),
                 mods = M("upkeep.food", -0.04f),
                 desc = "Today's special is the same as yesterday's special. It is not special." },
-            new RoomDef { id = "pub", name = "Bunker Pub", cat = "life", w = 2, slots = 1, attr = Attr.Soc, prod = "vouchers", rate = 1.2, power = 2, morale = 8, cmd = 2,
+            new RoomDef { id = "pub", name = "Bunker Pub", cat = "life", w = 2, slots = 1, attr = Attr.Soc, prod = "vouchers", rate = 0.45, power = 2, morale = 8, cmd = 2,
                 cost = C("scrap", 120, "materials", 90), buildSec = 300, tags = T("pub", "leisure"), likes = T("living", "leisure"), max = 2,
                 mods = M("rel.speed", 0.25f),
                 desc = "'The Blast Radius'. Quiz night is on Thursdays; the answer is usually 'the apocalypse'." },
@@ -270,7 +270,7 @@ namespace Area69
                 cost = C("scrap", 160, "materials", 120, "circuits", 10), buildSec = 600, tags = T("leisure", "arcade"), likes = T("living", "server"), max = 1,
                 mods = M("xp.human", 0.03f),
                 desc = "Four cabinets, one of which contains a small trapped AI that just wants to play Pong." },
-            new RoomDef { id = "nightclub", name = "Alien Nightclub", cat = "life", w = 3, slots = 1, attr = Attr.Soc, prod = "vouchers", rate = 2.2, power = 6, morale = 6, cmd = 4, unlock = "con_4", max = 1,
+            new RoomDef { id = "nightclub", name = "Alien Nightclub", cat = "life", w = 3, slots = 1, attr = Attr.Soc, prod = "vouchers", rate = 0.8, power = 6, morale = 6, cmd = 4, unlock = "con_4", max = 1,
                 cost = C("scrap", 350, "materials", 300, "vouchers", 500), buildSec = 3600, tags = T("leisure", "nightclub"), likes = T("contain", "pub"),
                 mods = M("contain.calm", 0.20f, "xp.alien", 0.05f),
                 desc = "'Club Tentacle'. Strict door policy: no shoes, no shirt, no problem, you're an alien." },
@@ -286,7 +286,7 @@ namespace Area69
                 cost = C("scrap", 70, "materials", 50), buildSec = 180, tags = T("complaints", "admin"), likes = T("command"),
                 mods = M("morale.floor", 6f, "rel.conflict", -0.25f),
                 desc = "A hatch, a bell and a shredder. The shredder is directly connected to the hatch." },
-            new RoomDef { id = "giftshop", name = "Gift Shop", cat = "life", w = 2, slots = 1, attr = Attr.Soc, prod = "vouchers", rate = 1.8, power = 2, cmd = 3, max = 1,
+            new RoomDef { id = "giftshop", name = "Gift Shop", cat = "life", w = 2, slots = 1, attr = Attr.Soc, prod = "vouchers", rate = 0.65, power = 2, cmd = 3, max = 1,
                 cost = C("scrap", 180, "materials", 140), buildSec = 900, tags = T("giftshop", "leisure"), likes = T("contain", "comms"),
                 mods = M("trade.rate", 0.08f),
                 desc = "'I Survived The Apocalypse And All I Got Was Radiation Poisoning' mugs. Exit through here, legally." },

@@ -436,9 +436,8 @@ namespace Area69
                 tone = "story", weight = 8, minDay = 2, needs = "room:training", cast = { Ev.H("h1"), Ev.H("h2") },
                 choices =
                 {
-                    Ev.Check("Hold a proper contest", "h1", Attr.Com, 11,
-                        "{h1} takes the record with a blow that sends the cardboard alien into the next room. {h2} demands a rematch and trains all night.", Ev.Do(Fx.Xp("h1", 40), Fx.Xp("h2", 30), Fx.Rel("h1", "h2", 8)),
-                        "{h1} misses the cardboard alien and connects with a traffic cone. The cone wins.", Ev.Do(Fx.Hurt("h1", 40), Fx.Xp("h2", 25))),
+                    Ev.Ch("Hold a proper contest", "{h1} takes the record with a blow that sends the cardboard alien into the next room, and a follow-through that finds a traffic cone. {h2} demands a rematch and trains all night.",
+                        Fx.Xp("h1", 40), Fx.Xp("h2", 30), Fx.Rel("h1", "h2", 8), Fx.Hurt("h1", 30)),
                     Ev.Ch("Retire the cardboard alien", "It is given a send-off with full honours and the whole facility turns out. A request for a real one 'for realism' is on your desk. You are not signing it.",
                         Fx.Morale(3), Fx.Mood("h1", -4), Fx.Mood("h2", -4)),
                 },

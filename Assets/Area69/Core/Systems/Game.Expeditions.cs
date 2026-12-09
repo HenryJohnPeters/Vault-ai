@@ -160,9 +160,7 @@ namespace Area69
             S.expeditions.Add(e);
             for (int i = 0; i < squad.Count; i++)
             {
-                var h = HumanRef(squad[i]); if (h != null) Unassign(h.id);
-                var a = AlienRef(squad[i]); if (a != null && a.work >= 0) PostAlien(a.id, -1);
-                var r = RobotRef(squad[i]); if (r != null && r.room >= 0) PostRobot(r.id, -1);
+                // Everyone keeps their post: it simply stands empty until they are back.
                 SetBusy(squad[i], "exp:" + e.id);
             }
             AddStat("exp.sent");
@@ -486,7 +484,7 @@ namespace Area69
                 rep.decisions.Add(d);
             }
             // A survivor.
-            if (rep.decisions.Count < 2 && TutorialDone && rng.Chance(0.06f + 0.05f * e.tier + (loc.faction == "humans" ? 0.06f : 0f)))
+            if (rep.decisions.Count < 2 && TutorialDone && rng.Chance(0.03f + 0.025f * e.tier + (loc.faction == "humans" ? 0.03f : 0f)))
             {
                 var d = new ExpDecision { kind = "rescue", seed = rng.NextU() };
                 d.text = "A survivor followed the squad home and is asking, politely, if there's room for one more.";

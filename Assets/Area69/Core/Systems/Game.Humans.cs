@@ -239,6 +239,8 @@ namespace Area69
         void OnHumanLevel(Human h)
         {
             if (h.level >= B.classLevel) h.skillPts++;
+            h.hp = 100;
+            if (h.level % 2 != 0) return;          // an attribute point every other level
             var cls = HumanData.Class(h.cls);
             var rng = new Rng(Rng.Mix(S.seed, (uint)(h.id * 131 + h.level)));
             int pick;
@@ -461,6 +463,8 @@ namespace Area69
             if (S.applicants.Count >= MaxApplicants) return;
             float speed = 1f + Mod("recruit.speed");
             for (int i = 0; i < S.humans.Count; i++) speed += HumanMods(S.humans[i]).Get("recruit");
+            if (S.humans.Count < 6) speed *= 2.5f;                   // a nearly empty bunker attracts attention
+            speed /= 1f + S.humans.Count / 8f;                      // the bigger the crowd, the pickier the applicants
             if (S.humans.Count >= PopCap()) speed *= 0.35f;          // word gets round that there are no beds
             double p = Stat("recruit.progress") + minutes * speed / B.recruitEveryMin;
             if (p >= 1)
@@ -538,12 +542,12 @@ namespace Area69
             else if (!UnitReady(unitRef)) common = "Not available right now.";
             else if (CountJobs("train") >= TrainingSlots()) common = "All training slots are in use.";
 
-            var drill = new TrainingCourse { id = "xp", name = "Basic Drills", desc = "A solid chunk of experience.", sec = 240 + lvl * 90 };
+            var drill = new TrainingCourse { id = "xp", name = "Basic Drills", desc = "A solid chunk of experience.", sec = 600 + lvl * 300 };
             drill.cost["vouchers"] = 40 + lvl * 18; drill.cost["food"] = 15 + lvl * 4;
             drill.blocker = common ?? (lvl >= MaxLevelOf(unitRef) ? "Already at the maximum level." : null);
             list.Add(drill);
 
-            var intense = new TrainingCourse { id = "xp2", name = "Intensive Course", desc = "Four times the experience. Considerably more shouting.", sec = 1500 + lvl * 420 };
+            var intense = new TrainingCourse { id = "xp2", name = "Intensive Course", desc = "Four times the experience. Considerably more shouting.", sec = 3600 + lvl * 900 };
             intense.cost["vouchers"] = 140 + lvl * 55; intense.cost["food"] = 50 + lvl * 12; intense.cost["medicine"] = 2 + lvl / 6;
             intense.blocker = common ?? (lvl >= MaxLevelOf(unitRef) ? "Already at the maximum level." : (CommandLevel < 2 ? "Needs Command Centre level 2." : null));
             list.Add(intense);
@@ -582,8 +586,6 @@ namespace Area69
             var room = RoomWithFunc("train");
             var j = new Job { id = NewId(), kind = "train", room = room.id, unit = unitRef, def = courseId, start = S.clock, end = S.clock + Duration(c.sec, "train.speed"), seed = R.NextU() };
             S.jobs.Add(j);
-            var h = HumanRef(unitRef);
-            if (h != null) Unassign(h.id);
             SetBusy(unitRef, "job:" + j.id);
             Sfx("whistle");
             return true;
@@ -595,8 +597,8 @@ namespace Area69
             if (!UnitExists(j.unit)) return;
             int lvl = UnitLevel(j.unit);
             string name = UnitName(j.unit);
-            if (j.def == "xp") GiveXp(j.unit, 30 + (int)(XpToNext(lvl) * 0.4f));
-            else if (j.def == "xp2") GiveXp(j.unit, 120 + (int)(XpToNext(lvl) * 1.6f));
+            if (j.def == "xp") GiveXp(j.unit, 25 + (int)(XpToNext(lvl) * 0.08f));
+            else if (j.def == "xp2") GiveXp(j.unit, 100 + (int)(XpToNext(lvl) * 0.35f));
             else if (j.def.StartsWith("attr:"))
             {
                 var h = HumanRef(j.unit);

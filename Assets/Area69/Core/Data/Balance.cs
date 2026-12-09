@@ -16,9 +16,9 @@ namespace Area69
         public float offlineStepSec = 60f;           // integration step for catch-up
         public float maxJumpDays = 60f;              // absolute clamp on a single clock jump
         public float rollbackToleranceSec = 120f;    // backwards clock changes smaller than this are ignored silently
-        public int maxOfflineIncidents = 4;
-        public float offlineIncidentEveryMin = 50f;
-        public float onlineIncidentEveryMin = 9f;    // average while actively playing
+        public int maxOfflineIncidents = 2;
+        public float offlineIncidentEveryMin = 120f;
+        public float onlineIncidentEveryMin = 12f;    // average while actively playing
         public int maxPendingIncidents = 6;
 
         // ---- early-game acceleration (multiplies durations; < 1 is faster)
@@ -27,8 +27,8 @@ namespace Area69
         public float globalTimeScale = 1f;           // master dial for all timers
 
         // ---- upkeep (per unit per minute)
-        public float humanFood = 0.45f;
-        public float humanWater = 0.5f;
+        public float humanFood = 0.30f;
+        public float humanWater = 0.30f;
         public float alienBiomass = 0.25f;
         public float robotPower = 2f;
 
@@ -47,7 +47,8 @@ namespace Area69
         public float crateEveryMin = 6f;             // a staffed producer makes one bonus crate this often
         public float crateValueMin = 3.5f;           // a crate is worth this many minutes of production
         public int crateCap = 3;
-        public float understaffedFloor = 0.0f;       // production with no staff at all
+        public float understaffedFloor = 0.15f;      // production with no staff at all
+        public float essentialFloor = 0.40f;         // …for food, water and power, so an empty post never starves anyone
         public float adjacencyBonus = 0.10f;
         public float adjacencyPenalty = 0.10f;
         public float digBaseSec = 20f;
@@ -59,16 +60,16 @@ namespace Area69
         public int humanMaxLevel = 40;
         public int alienMaxLevel = 40;
         public int robotMaxLevel = 30;
-        public float xpBase = 40f;                   // xp to reach level 2
-        public float xpGrowth = 1.32f;
-        public float workXpPerMin = 0.8f;
+        public float xpBase = 90f;                   // xp to reach level 2
+        public float xpPower = 1.4f;                 // xp for level L→L+1 = xpBase × L^xpPower
+        public float workXpPerMin = 0.15f;
         public int classLevel = 3;                   // level at which a human picks a specialisation
         public float moraleBase = 58f;
         public float moraleDriftPerMin = 0.6f;
         public float injuryHealMult = 1f;
 
         // ---- genetics
-        public float mutateBaseSec = 300f;
+        public float mutateBaseSec = 900f;
         public float mutateInstabilityGain = 9f;
         public float sideEffectBase = 0.10f;         // + instability/200
         public float rareGeneBase = 0.07f;
@@ -109,6 +110,13 @@ namespace Area69
 
         // ---- population
         public int startPopCap = 4;
-        public float recruitEveryMin = 240f;
+        public float recruitEveryMin = 720f;
+
+        // ---- pacing
+        public int roomCapBase = 6;                  // rooms allowed = base + perCommand × Command Centre level
+        public int roomCapPerCommand = 8;
+        public float[] researchTierTime = { 5f, 10f, 10f, 8f, 5f, 4f };   // per-tier multiplier on the durations in the research table
+        public float researchCostScale = 3f;         // multiplies the Research Data cost of tier 2+ projects
+        public float overflowCap = 2f;               // rewards may overfill storage up to this multiple of capacity
     }
 }

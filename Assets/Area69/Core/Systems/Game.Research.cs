@@ -17,7 +17,7 @@ namespace Area69
 
         public Dictionary<string, double> ResearchCost(ResearchDef def)
         {
-            var c = new Dictionary<string, double> { { "data", def.data } };
+            var c = new Dictionary<string, double> { { "data", Math.Round(def.data * (def.tier >= 2 ? B.researchCostScale : 1f)) } };
             foreach (var kv in def.extra) c[kv.Key] = kv.Value;
             return c;
         }
@@ -26,7 +26,7 @@ namespace Area69
         {
             var lab = RoomWithFunc("research");
             float staff = lab != null ? StaffFactor(lab) : 0f;
-            double sec = def.sec / (0.55 + 0.45 * Math.Min(1.6f, staff)) / (1.0 + (lab != null ? 0.12 * (lab.level - 1) : 0));
+            double sec = def.sec * B.researchTierTime[Math.Max(0, Math.Min(B.researchTierTime.Length - 1, def.tier - 1))] / (0.55 + 0.45 * Math.Min(1.6f, staff)) / (1.0 + (lab != null ? 0.12 * (lab.level - 1) : 0));
             return Duration(sec, "research.speed") / 1000.0;
         }
 
@@ -82,7 +82,7 @@ namespace Area69
             string extra = "";
             if (rng.Chance(Math.Min(0.5f, breakthrough)))
             {
-                double refund = Math.Round(def.data * 0.35);
+                double refund = Math.Round(ResearchCost(def)["data"] * 0.35);
                 Gain("data", refund, true);
                 S.research.breakthroughs++;
                 extra = " A breakthrough! " + Fmt.Num(refund) + " Research Data recovered.";

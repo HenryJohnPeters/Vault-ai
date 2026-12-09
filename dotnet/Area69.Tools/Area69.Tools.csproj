@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Developer console: headless play-throughs and balance reports. Not shipped with the game. -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><AssemblyName>a69</AssemblyName><RootNamespace>Area69.Tools</RootNamespace></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <Compile Include="$(A69)/Tests/SimBot.cs" />
+    <ProjectReference Include="../Area69.Core/Area69.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -34,7 +34,7 @@ namespace Area69
                     Ev.Ch("Renew", "Renewed. {dave} thanks you for being a valued breather and works with a spring in his step.", Fx.Morale(2), Fx.Research(30)).Cost("vouchers", 100),
                     Ev.Ch("Threaten to cancel", "After forty minutes on hold to a system in the same room, {dave} offers a retention deal: a partial refund, and he keeps the word 'Premium'.",
                         Fx.Res("vouchers", 60), Fx.Morale(-1)),
-                    Ev.Ch("Let it lapse", "The subscription lapses. Nothing changes whatsoever, which {dave} insists was the premium experience all along. {h1} feels cheated on your behalf.", Fx.Mood("h1", -4)),
+                    Ev.Ch("Let it lapse", "The subscription lapses. Nothing changes whatsoever, which {dave} insists was the premium experience all along. {h1} leads a round of quiet applause.", Fx.Morale(1), Fx.Mood("h1", 4)),
                 },
             },
 
@@ -198,9 +198,8 @@ namespace Area69
                 tone = "story", weight = 9, cast = { Ev.H("h1") },
                 choices =
                 {
-                    Ev.Check("Have {h1} find a loophole", "h1", Attr.Int, 12,
-                        "{h1} discovers that a Form 27B/5 can be upgraded with a pen. Central supply sends a full crate and a commendation.", Ev.Do(Fx.Res("vouchers", 150), Fx.Xp("h1", 35)),
-                        "{h1} reads the guidance notes for the guidance notes and has to go and lie down.", Ev.Do(Fx.Hurt("h1", 30), Fx.Mood("h1", -5))),
+                    Ev.Ch("Have {h1} find a loophole", "After reading the guidance notes for the guidance notes, {h1} finds that a Form 27B/5 can be upgraded with a pen. Central supply sends a crate. {h1} has to go and lie down.",
+                        Fx.Res("vouchers", 120), Fx.Xp("h1", 30), Fx.Hurt("h1", 30)),
                     Ev.Ch("Forge one", "A convincing forgery is made with a potato stamp. Supplies arrive. So does a letter headed 'IRREGULARITIES'.",
                         Fx.Res("materials", 80), Fx.Rep("humans", -2)),
                     Ev.Ch("Go without", "The facility goes without. Three requests stall and nobody can prove they were ever made, which is oddly restful.", Fx.Morale(-2), Fx.Mood("h1", 5)),
@@ -426,7 +425,7 @@ namespace Area69
                     Ev.Ch("Archive it for research", "The capsule is catalogued. The newspaper yields useful pre-war maps; the cassette yields a recorder solo that {dave} calls 'a war crime'.",
                         Fx.Res("data", 50), Fx.Morale(-1)),
                     Ev.Ch("Bury a reply", "Staff bury a reply for whoever comes next. It says 'bring biscuits'. {h1} adds a map to the one vending machine that works.",
-                        Fx.Morale(3), Fx.Xp("h1", 20)).Cost("materials", 20),
+                        Fx.Morale(4), Fx.Xp("h1", 30), Fx.Mood("h1", 6)).Cost("materials", 20),
                 },
             },
         };

@@ -382,9 +382,8 @@ namespace Area69
                 tone = "good", weight = 12, needs = "weekly:debris", cast = { Ev.H("h1") },
                 choices =
                 {
-                    Ev.Check("Send {h1} to strip it", "h1", Attr.Tec, 12,
-                        "{h1} has the good panels off in twenty minutes and is home before the ticket is dry.", Ev.Do(Fx.Res("circuits", 20), Fx.Res("scrap", 150), Fx.Xp("h1", 40)),
-                        "{h1} opens the wrong hatch. The hold music gets louder. Something inside asks {h1.him} to continue holding.", Ev.Do(Fx.Hurt("h1", 60), Fx.Res("scrap", 60))),
+                    Ev.Ch("Send {h1} to strip it", "{h1} has the good panels off in twenty minutes, then opens one hatch too many. The hold music gets louder and something inside asks {h1.him} to continue holding. The panels made it home.",
+                        Fx.Res("circuits", 15), Fx.Res("scrap", 120), Fx.Xp("h1", 30), Fx.Hurt("h1", 40)),
                     Ev.Ch("Split it with the Confederacy", "A deal: they keep the hull and the parking rights, you get the insides. Everyone signs. The ticket is torn up, ceremonially.",
                         Fx.Res("circuits", 10), Fx.Res("scrap", 80), Fx.Rep("humans", 3)),
                     Ev.Ch("Leave it for science", "Instruments are trained on it from a safe distance for a week, until the pensioners take it away in forty tartan trolleys.",

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>Area69.AudioDump</AssemblyName>
+    <RootNamespace>Area69.AudioDump</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup><Compile Include="*.cs" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../Area69.Synth/Area69.Synth.csproj" /></ItemGroup>
+</Project>

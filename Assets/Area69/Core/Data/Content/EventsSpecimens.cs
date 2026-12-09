@@ -268,9 +268,8 @@ namespace Area69
                         Fx.Instab("a1", -18), Fx.Mood("a1", 3)).Cost("medicine", 6),
                     Ev.Ch("Observe the wobble", "The lab films everything. The footage is a career-maker. {a1} settles on its own, eventually, into more or less the original.",
                         Fx.Res("data", 50), Fx.Res("dna", 25), Fx.Instab("a1", 10)),
-                    Ev.Check("Have {h1} talk it steady", "h1", Attr.Sur, 11,
-                        "{h1} sits by the glass and reads it the canteen menu in a calm voice. The wobble subsides. Nobody understands why this works.", Ev.Do(Fx.Instab("a1", -12), Fx.Xp("h1", 30), Fx.Mood("a1", 6)),
-                        "{h1}'s calm voice wobbles too. {a1} takes this as permission.", Ev.Do(Fx.Instab("a1", 8), Fx.Mood("h1", -5))),
+                    Ev.Ch("Have {h1} talk it steady", "{h1} sits by the glass and reads it the canteen menu in a calm voice for three hours. The wobble eases. Nobody understands why this works, and {h1} can no longer face the menu.",
+                        Fx.Instab("a1", -8), Fx.Xp("h1", 25), Fx.Mood("h1", -5)),
                 },
             },
 

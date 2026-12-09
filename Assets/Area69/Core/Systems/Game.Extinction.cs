@@ -53,7 +53,7 @@ namespace Area69
         {
             var rng = new Rng(Rng.Mix(S.seed ^ 0xE671u, (uint)day));
             int n = day / Math.Max(1, B.extinctionEvery);
-            int level = Math.Max(1, (int)Math.Round(day * 0.38));
+            int level = Math.Max(1, (int)Math.Round(1 + day * 0.42));
             int f = rng.Range(0, 3);
             string faction = f == 0 ? "ai" : f == 1 ? "aliens" : "wild";
             string[] light, heavy, boss;

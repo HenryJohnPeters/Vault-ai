@@ -123,23 +123,23 @@ namespace Area69
 
         public static readonly List<WeeklyDef> Weeklies = new List<WeeklyDef>
         {
-            new WeeklyDef { id = "migration", name = "Unusual Alien Migration", stat = "captures", target = 3, stock = "goo", reward = C("dna", 150, "vouchers", 500),
+            new WeeklyDef { id = "migration", name = "Unusual Alien Migration", stat = "captures", target = 8, stock = "goo", reward = C("dna", 150, "vouchers", 500),
                 desc = "Herds of specimens are crossing the wasteland. Sightings on expeditions are far more common.", mods = RoomData.M("exp.specimen", 0.5f) },
-            new WeeklyDef { id = "incursion", name = "AI Incursion", stat = "battles.won", target = 6, stock = "cyberkit", reward = C("circuits", 60, "vouchers", 500),
+            new WeeklyDef { id = "incursion", name = "AI Incursion", stat = "battles.won", target = 20, stock = "cyberkit", reward = C("circuits", 60, "vouchers", 500),
                 desc = "OPTIMA patrols are everywhere. Fights are harder; machines drop 50% more circuitry.", mods = RoomData.M("exp.circuits", 0.5f, "enemy.level", 1f) },
-            new WeeklyDef { id = "outbreak", name = "Rare Specimen Outbreak", stat = "exp.done", target = 6, stock = "net", reward = C("dna", 120, "biomass", 150),
+            new WeeklyDef { id = "outbreak", name = "Rare Specimen Outbreak", stat = "exp.done", target = 25, stock = "net", reward = C("dna", 120, "biomass", 150),
                 desc = "Something has disturbed the rarer species. Uncommon and rare specimens appear twice as often.", mods = RoomData.M("exp.rare", 1f) },
-            new WeeklyDef { id = "radstorm", name = "Radioactive Storm", stat = "mutations", target = 4, stock = "sludge", reward = C("dna", 100, "data", 150),
+            new WeeklyDef { id = "radstorm", name = "Radioactive Storm", stat = "mutations", target = 20, stock = "sludge", reward = C("dna", 100, "data", 150),
                 desc = "A glowing storm sits over the county. Reactors run 15% hot, radiation hazards are worse, and mutations get… creative.", mods = RoomData.M("power.supply", 0.15f, "mutate.rare", 0.04f, "hazard.rad", 0.4f) },
-            new WeeklyDef { id = "debris", name = "Mothership Debris Shower", stat = "exp.done", target = 5, stock = "voidshard", reward = C("circuits", 50, "dna", 100),
+            new WeeklyDef { id = "debris", name = "Mothership Debris Shower", stat = "exp.done", target = 22, stock = "voidshard", reward = C("circuits", 50, "dna", 100),
                 desc = "Bits of mothership are falling off. Every expedition brings back extra DNA and circuitry.", mods = RoomData.M("exp.dna", 0.4f, "exp.circuits", 0.3f) },
-            new WeeklyDef { id = "instability", name = "Genetic Instability Week", stat = "newgenes", target = 3, stock = "stabiliser", reward = C("dna", 150, "data", 100),
+            new WeeklyDef { id = "instability", name = "Genetic Instability Week", stat = "newgenes", target = 10, stock = "stabiliser", reward = C("dna", 150, "data", 100),
                 desc = "Every genome in the building is twitchy. Rare outcomes and side effects are both more likely.", mods = RoomData.M("mutate.rare", 0.05f, "mutate.side", 0.05f) },
-            new WeeklyDef { id = "rebellion", name = "Robot Rebellion", stat = "patrols.won", target = 4, stock = "repairkit", reward = C("circuits", 70, "scrap", 400),
+            new WeeklyDef { id = "rebellion", name = "Robot Rebellion", stat = "patrols.won", target = 12, stock = "repairkit", reward = C("circuits", 70, "scrap", 400),
                 desc = "The appliances are restless again. Your robots glitch more, but hostile machines are everywhere and full of parts.", mods = RoomData.M("robot.glitch", 0.5f, "exp.circuits", 0.3f) },
-            new WeeklyDef { id = "rivalry", name = "Rival Facility Competition", stat = "produced.data", target = 1500, stock = "manual", reward = C("vouchers", 1000, "materials", 300),
+            new WeeklyDef { id = "rivalry", name = "Rival Facility Competition", stat = "produced.data", target = 9000, stock = "manual", reward = C("vouchers", 1000, "materials", 300),
                 desc = "Government Bunker 12 has challenged us to a research-off. Losing is not an option. They have a pool.", mods = RoomData.M("prod.data", 0.15f) },
-            new WeeklyDef { id = "science", name = "National Science Week", stat = "research.done", target = 3, stock = "brainjuice", reward = C("data", 300, "vouchers", 400),
+            new WeeklyDef { id = "science", name = "National Science Week", stat = "research.done", target = 8, stock = "brainjuice", reward = C("data", 300, "vouchers", 400),
                 desc = "Nobody cancelled this either. Research is 20% faster all week.", mods = RoomData.M("research.speed", 0.20f) },
         };
 

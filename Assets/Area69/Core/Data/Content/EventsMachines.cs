@@ -212,7 +212,7 @@ namespace Area69
                     Ev.Ch("Schedule his appraisal", "He prepares 600 slides on his own achievements. They are, annoyingly, all true, and contain several things worth knowing. Nobody enjoys it.",
                         Fx.Research(45), Fx.Morale(-2)),
                     Ev.Ch("Give him a plaque", "He is now 'Facility Intelligence of the Month'. The plaque is on the server door. He was the only candidate and has asked who came second.",
-                        Fx.Morale(2), Fx.Research(20)).Cost("vouchers", 40),
+                        Fx.Morale(3), Fx.Research(30)).Cost("vouchers", 40),
                 },
             },
             new EventDef("mac_dave_hobby", "DAVE Has A Hobby",
@@ -343,9 +343,8 @@ namespace Area69
                 tone = "bad", weight = 9, cast = { Ev.H("h1") },
                 choices =
                 {
-                    Ev.Check("Have {h1} fix it", "h1", Attr.Tec, 10,
-                        "{h1} opens a flap nobody knew about, removes a fossilised sandwich and closes it. The printer prints everything queued since the invasion, including the voucher claims.", Ev.Do(Fx.Res("vouchers", 100), Fx.Xp("h1", 30)),
-                        "{h1} follows the on-screen instructions. The printer is now out of magenta and {h1} is out of patience.", Ev.Do(Fx.Mood("h1", -8), Fx.Morale(-1))),
+                    Ev.Ch("Have {h1} fix it", "{h1} opens a flap nobody knew about, removes a fossilised sandwich and loses a thumbnail to the hinge. The printer prints everything queued since the invasion, voucher claims included.",
+                        Fx.Res("vouchers", 90), Fx.Xp("h1", 25), Fx.Hurt("h1", 20)),
                     Ev.Ch("Buy it some cyan", "A trader finds a cartridge of cyan. The printer accepts it, prints one page and asks for 'photo paper'. But it prints.",
                         Fx.Morale(2), Fx.Mood("h1", 5)).Cost("vouchers", 70),
                     Ev.Ch("Write everything by hand", "Forms are now handwritten. Paperwork slows, penmanship soars, and Form 27B/6 acquires little illustrations.",

@@ -230,7 +230,7 @@ namespace Area69
 
         // ------------------------------------------------------------------ experience
 
-        public int XpToNext(int level) { return (int)Math.Round(B.xpBase * Math.Pow(B.xpGrowth, level - 1)); }
+        public int XpToNext(int level) { return (int)Math.Round(B.xpBase * Math.Pow(Math.Max(1, level), B.xpPower)); }
 
         UnitStats Cached(string key)
         {

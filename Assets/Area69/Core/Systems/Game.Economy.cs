@@ -62,7 +62,8 @@ namespace Area69
         {
             if (amount <= 0) return 0;
             double cur = Res(id);
-            double cap = ignoreCap ? double.MaxValue : Math.Max(Cap(id), cur);
+            // "ignoreCap" rewards (loot, objectives) may overfill storage, but only so far.
+            double cap = Math.Max(ignoreCap ? Cap(id) * B.overflowCap : Cap(id), cur);
             double next = Math.Min(cap, cur + amount);
             S.res[id] = next;
             return next - cur;
@@ -174,7 +175,9 @@ namespace Area69
                 if (b == null || b.busy != "" || b.injuredUntil > S.clock) continue;
                 f += 0.2f + 0.02f * b.level + ItemChipMod(b, "work");
             }
-            float floor = Mod("auto.floor");
+            // Automatic systems keep things ticking over with nobody at the controls; essentials more so.
+            bool essential = def.prod == "food" || def.prod == "water" || def.power < 0;
+            float floor = Mod("auto.floor") + (essential ? B.essentialFloor : B.understaffedFloor);
             if (f < floor) f = floor;
             return Math.Min(2.2f, f);
         }
@@ -279,7 +282,7 @@ namespace Area69
             var def = RoomData.Get(room.def);
             if (def == null || def.prod == "" || !RoomRunning(room)) return 0;
             double rate = def.rate;
-            if (def.func == "contain") rate = 0.22 * room.guestsInContainment(this);
+            if (def.func == "contain") rate = 0.08 * room.guestsInContainment(this);
             return rate * Efficiency(room).total;
         }
 
@@ -563,7 +566,7 @@ namespace Area69
                 var room = S.facility.rooms[i];
                 if (room.state == "building") continue;
                 var def = RoomData.Get(room.def);
-                if (def != null) cap += def.pop * room.level;
+                if (def != null && def.pop > 0) cap += def.pop + (room.level - 1) * Math.Max(1, def.pop / 2);
             }
             return cap + (int)Mod("pop.cap") - B.startPopCap * (HasRoom("quarters") ? 1 : 0);
         }
