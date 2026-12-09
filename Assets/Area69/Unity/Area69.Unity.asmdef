@@ -1,0 +1,14 @@
+{
+  "name": "Area69.Unity",
+  "rootNamespace": "",
+  "references": ["Area69.Core","Area69.Art","Area69.Synth","Area69.UI"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>netstandard2.1</TargetFramework><AssemblyName>Area69.Synth</AssemblyName><RootNamespace>Area69</RootNamespace></PropertyGroup>
+  <ItemGroup><Compile Include="$(A69)/Audio/**/*.cs" /></ItemGroup>
+  <ItemGroup></ItemGroup>
+</Project>

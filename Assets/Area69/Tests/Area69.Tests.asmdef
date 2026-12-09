@@ -1,0 +1,14 @@
+{
+  "name": "Area69.Tests",
+  "rootNamespace": "",
+  "references": ["Area69.Core", "Area69.Art", "Area69.Synth", "Area69.UI", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+  "includePlatforms": ["Editor"],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

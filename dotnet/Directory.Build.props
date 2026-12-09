@@ -1,0 +1,14 @@
+<Project>
+  <!-- Headless verification build. The real game is built by Unity from Assets/; these projects
+       compile the SAME source files with Unity's language level so they can be tested without the Editor. -->
+  <PropertyGroup>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CS0649;CS0414;NU1701</NoWarn>
+    <A69>$(MSBuildThisFileDirectory)../Assets/Area69</A69>
+    <UnityRefs>$(MSBuildThisFileDirectory)refs</UnityRefs>
+  </PropertyGroup>
+</Project>

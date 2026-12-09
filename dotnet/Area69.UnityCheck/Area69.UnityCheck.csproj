@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Compiles the engine-facing layer against Unity 2022.3 reference assemblies placed in dotnet/refs
+       (not committed). This only proves the code compiles against the real API surface. -->
+  <PropertyGroup><TargetFramework>netstandard2.1</TargetFramework><DefineConstants>$(DefineConstants);UNITY_2022_3_OR_NEWER;UNITY_ANDROID</DefineConstants></PropertyGroup>
+  <ItemGroup><Compile Include="$(A69)/Unity/**/*.cs" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Area69.Core/Area69.Core.csproj" />
+    <ProjectReference Include="../Area69.Art/Area69.Art.csproj" />
+    <ProjectReference Include="../Area69.Synth/Area69.Synth.csproj" />
+    <ProjectReference Include="../Area69.UI/Area69.UI.csproj" />
+    <Reference Include="$(UnityRefs)/UnityEngine*.dll" Private="false" />
+  </ItemGroup>
+</Project>

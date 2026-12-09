@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>netstandard2.1</TargetFramework><AssemblyName>Area69.UI</AssemblyName><RootNamespace>Area69</RootNamespace></PropertyGroup>
+  <ItemGroup><Compile Include="$(A69)/UI/**/*.cs" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../Area69.Core/Area69.Core.csproj" /><ProjectReference Include="../Area69.Art/Area69.Art.csproj" /></ItemGroup>
+</Project>
