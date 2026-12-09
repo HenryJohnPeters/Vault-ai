@@ -446,7 +446,7 @@ namespace Area69.UI
                 case "everyone": return "Everyone else";
                 case "all": return friendly ? "All allies" : "All enemies";
                 case "row": return "A whole row";
-                default: return friendly ? "One ally" : (a.reach == "melee" ? "One enemy, front first" : "Any one enemy");
+                default: return friendly ? "One ally" : (a.reach == "melee" ? "Front enemy" : "Any enemy");
             }
         }
 
