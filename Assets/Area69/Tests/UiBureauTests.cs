@@ -1284,12 +1284,12 @@ namespace Area69.Tests
             p.interstitialReady = true; g.S.monet.sessions = 10; g.S.playedMs = 3600000;
             Assert.IsFalse(app.MaybeInterstitial("runover"), "and no advert is shown over a eulogy");
 
-            // sharing opens the share card, and Back from it lands on the report again, not in the dead facility
+            // sharing a fallen run copies the honest text of the report and goes nowhere
             Assert.IsTrue(Tap(app, p, "btn.runover.share"));
-            Assert.AreEqual("sharecard", app.CurrentScreen);
-            Check(app, "share card of a fallen run");
-            for (int k = 0; k < 8 && app.CurrentScreen != "runover"; k++) { app.OnBack(); Step(app, p); Step(app, p); }
             Assert.AreEqual("runover", app.CurrentScreen);
+            Assert.IsNotNull(p.copied, "the report was handed to the clipboard");
+            StringAssert.Contains(Points(scoreBefore), p.copied);
+            StringAssert.Contains("Fell on survival day", p.copied);
 
             // a new run: asks first, can be cancelled, then starts clean with the keepsakes
             Assert.IsTrue(Tap(app, p, "btn.runover.new"));
@@ -1373,6 +1373,12 @@ namespace Area69.Tests
             Assert.AreEqual("runover", app.CurrentScreen);
             Check(app, "retirement form");
             Assert.IsFalse(g.S.runOver, "opening the form retires nobody");
+            // a living facility shares through the share card, and Back from it lands on the form again
+            Assert.IsTrue(Tap(app, p, "btn.runover.share"));
+            Assert.AreEqual("sharecard", app.CurrentScreen);
+            Check(app, "share card from the retirement form");
+            for (int k = 0; k < 40 && app.CurrentScreen != "runover"; k++) { app.OnBack(); Step(app, p); }
+            Assert.AreEqual("runover", app.CurrentScreen);
             Assert.IsTrue(Tap(app, p, "btn.runover.keep"));
             Assert.AreNotEqual("runover", app.CurrentScreen, "Keep Working closes the form");
             Assert.AreSame(g, app.G);

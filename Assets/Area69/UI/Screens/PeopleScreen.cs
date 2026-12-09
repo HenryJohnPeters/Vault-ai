@@ -524,9 +524,9 @@ namespace Area69.UI
                     V.Text(rdef != null ? "Runs on " + HumanData.AttrNames[(int)rdef.attr] + " (" + h.attrs[(int)rdef.attr] + ")" : "Standing in a corridor, looking purposeful.", "t-sm c-dim t-wrap"))
                     .St(Ps().Grow(1).Shrink(1).Basis(0))).St(Ps().Margin(0, 0, 0, 8)));
             colB.Add(V.Row(null,
-                Kit.Grow(Kit.Btn("btn.person.post", room != null ? "Reassign" : "Assign A Post", () => PickPostFor(h.id), "secondary", "swap", h.busy != "" ? h.name + " is busy." : null)),
+                Kit.Grow(Kit.Btn("btn.person.post", room != null ? "Reassign" : "Assign A Post", () => PickPostFor(h.id), "secondary", "swap", h.busy != "" ? h.name + " is busy." : null).St(Ps().Pad(10, 8))),
                 room != null ? Kit.Gap(8) : null,
-                room != null ? Kit.Grow(Kit.Ghost("btn.person.unpost", "Stand Down", () => { G.Unassign(h.id); Toast(Game.First(h.name) + " has been stood down.", "info"); }, "close")) : null));
+                room != null ? Kit.Grow(Kit.Ghost("btn.person.unpost", "Stand Down", () => { G.Unassign(h.id); Toast(Game.First(h.name) + " has been stood down.", "info"); }, "close").St(Ps().Pad(10, 8))) : null));
 
             // character
             colB.Add(Kit.Section("Character"));

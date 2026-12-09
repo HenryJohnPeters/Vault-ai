@@ -173,9 +173,12 @@ namespace Area69.UI
                     if (ResearchData.All[i].branch == branch) { defs.Add(ResearchData.All[i]); if (G.Researched(ResearchData.All[i].id)) filed++; }
                 bool complete = filed == defs.Count;
 
+                // the heading sits on a plate of page colour: a route that crosses it passes behind the words
                 var head = V.Row(null,
-                    V.Text(ResearchData.Branches[r][1].ToUpperInvariant(), "t-cap").St(Ps().Color(complete ? Theme.Good : Theme.Hazard).Margin(0, 0, 10, 0)),
-                    Kit.Cut(ResearchData.Branches[r][2], "t-sm c-faint"),
+                    V.Row(null,
+                        V.Text(ResearchData.Branches[r][1].ToUpperInvariant(), "t-cap").St(Ps().Color(complete ? Theme.Good : Theme.Hazard).Margin(0, 0, 10, 0)),
+                        V.Text(ResearchData.Branches[r][2], "t-sm c-faint")).St(Ps().Al(Align.Center).Bg(Theme.Bg1).Pad(0, 2, 8, 2)),
+                    V.Spacer(),
                     complete ? Kit.Icon("check", 16, Theme.Good).St(Ps().Margin(0, 0, 4, 0)) : null,
                     V.Text(filed + " / " + defs.Count, "t-sm").St(Ps().Color(complete ? Theme.Good : Theme.Dim).Margin(0, 0, 14, 0)))
                     .St(Ps().Al(Align.Center).H(g.headH).Margin(g.left, 6, 0, 0));
@@ -227,7 +230,8 @@ namespace Area69.UI
                     if (q == null || q.branch == sel.branch) continue;
                     TechRoute(over, g, q, sel, G.Researched(q.id) ? Theme.Good : Theme.Hazard, 4);
                 }
-                if (over.kids != null) { if (!Theme.ReducedMotion) over.enter = "fade"; tree.Add(over); }
+                // first in the pile, so headings and cards are drawn over the lines
+                if (over.kids != null) { if (!Theme.ReducedMotion) over.enter = "fade"; tree.kids.Insert(0, over); }
             }
 
             return V.Box(null, tree).St(Ps().Clip());
@@ -281,7 +285,7 @@ namespace Area69.UI
                         if (q != null && q.branch == d.branch && !G.Researched(q.id)) obvious = true;
                     }
                     if (why.StartsWith("Requires: ")) why = "Needs " + why.Substring(10);
-                    else if (why.StartsWith("Needs Command Centre level ")) why = "Command Centre " + why.Substring(27);
+                    else if (why.StartsWith("Needs Command Centre level ")) why = (w >= 200 ? "Command Centre " : Theme.TextScale > 1.05f ? "Command " : "Command lv ") + why.Substring(27);
                     bg = Theme.Bg1; border = Theme.LineSoft; ink = Theme.Faint;
                     if (obvious)
                     {

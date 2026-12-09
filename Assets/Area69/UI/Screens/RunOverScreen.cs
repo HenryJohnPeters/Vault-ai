@@ -114,9 +114,14 @@ namespace Area69.UI
         void ShareRun()
         {
             if (G == null) return;
-            // the share card (Screens/ShareCardScreen.cs) draws the facility's file; Back from it returns to this report
-            OpenShareCard("facility", -1);
-            if (CurrentScreen == "sharecard") return;
+            // A living facility goes to the share card (Screens/ShareCardScreen.cs); Back from it returns to this form.
+            // A fallen one is shared as the text of this report: the facility card is stamped "Still Standing",
+            // which would not be true of it.
+            if (!G.S.runOver)
+            {
+                OpenShareCard("facility", -1);
+                if (CurrentScreen == "sharecard") return;
+            }
             P.CopyText(RunShareText(G.RunSummary(), G.S.runOver));
             Toast("Final report copied. Paste it wherever the survivors gather.", "good");
         }
@@ -188,7 +193,7 @@ namespace Area69.UI
             {
                 buttons.Add(Kit.Primary("btn.runover.new", "Start A New Run", AskNextRun, "play").Cls("btn-wide"));
                 buttons.Add(V.Row(null,
-                    Kit.Secondary("btn.runover.share", "Share Card", ShareRun, "share").St(new Style().Grow(1).Shrink(1).Basis(0).Margin(0, 0, 8, 0)),
+                    Kit.Secondary("btn.runover.share", "Copy Report", ShareRun, "share").St(new Style().Grow(1).Shrink(1).Basis(0).Margin(0, 0, 8, 0)),
                     Kit.Secondary("btn.runover.title", "Back To Title", () => { CloseAllModals(); LeaveGame(); }, "home").St(new Style().Grow(1).Shrink(1).Basis(0))).St(new Style().Margin(0, 8, 0, 0)));
             }
             else
@@ -202,7 +207,7 @@ namespace Area69.UI
             var right = V.Box("panel",
                 scoreBlock,
                 Kit.Gap(10),
-                Kit.ScrollY("runover.score", ScoreSheet(false)),
+                Kit.ScrollY("runover.score", ScoreSheet(false, true)),
                 V.Box(null, buttons).St(new Style().Margin(0, 10, 0, 0))).St(new Style().Grow(1).Shrink(1).Basis(0).Pad(16, 14, 16, 14));
 
             var page = V.Row(null, paper, right).St(new Style().Grow(1).Shrink(1).Basis(0));

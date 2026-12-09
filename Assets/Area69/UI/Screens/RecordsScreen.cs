@@ -91,10 +91,12 @@ namespace Area69.UI
         /// <summary>A score in full: points are never abbreviated ("1,020", not "1K").</summary>
         static string Points(double v) { return Math.Round(v).ToString("#,0", System.Globalization.CultureInfo.InvariantCulture); }
 
-        VNode ScoreSheet(bool onPaper)
+        /// <summary>The score, line by line. compact leaves out the lines that scored nothing and says how many there were.</summary>
+        VNode ScoreSheet(bool onPaper, bool compact = false)
         {
             var lines = G.ScoreBreakdown();
             double sum = 0;
+            int blanks = 0;
             var col = V.Box(null);
             string cls = onPaper ? "t-type c-ink" : "t-body";
             string dim = onPaper ? "t-type-sm c-inkdim" : "t-sm c-dim";
@@ -102,12 +104,14 @@ namespace Area69.UI
             {
                 var l = lines[i];
                 sum += l.points;
+                if (compact && l.points <= 0) { blanks++; continue; }
                 col.Add(V.Row("row",
                     V.Text(l.label, cls + " t-cut").St(new Style().Grow(1).Shrink(1).Basis(0)),
                     V.Text(Fmt.Num(l.count) + " × " + l.each, dim).St(new Style().Margin(8, 0, 12, 0)),
                     V.Text(Points(l.points), onPaper ? "t-type c-ink t-right" : "t-num t-right").St(new Style().W(86))).Key("s" + i).St(new Style().Margin(0, 2).Opacity(l.points > 0 ? 1f : 0.55f)));
             }
             double mult = G.ScoreMultiplier();
+            if (blanks > 0) col.Add(V.Text(Fmt.Plural(blanks, "other heading") + " scored nothing. The full sheet is in Records.", dim + " t-wrap").St(new Style().Margin(0, 2, 0, 0)));
             col.Add(V.Box(null).St(new Style().H(2).Bg(onPaper ? Theme.PaperLine : Theme.LineSoft).Margin(0, 6, 0, 6)));
             if (mult != 1.0)
                 col.Add(V.Row("row",
