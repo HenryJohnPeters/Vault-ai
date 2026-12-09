@@ -224,7 +224,7 @@ namespace Area69
         public static readonly List<ProductDef> Products = new List<ProductDef>
         {
             new ProductDef { id = "supporter", storeId = "area69_supporter", name = "AREA 69 Supporter Edition", priceHint = "£5.99", kind = "supporter",
-                desc = "Removes all interstitial adverts, forever. Unlocks the Luxury Executive Bunker theme, gold-foil share cards, the Supporter lanyard and two extra facility save slots. Funds more irresponsible science.",
+                desc = "Removes all interstitial adverts, forever. Unlocks the Luxury Executive Bunker theme, gold-foil share cards and the Supporter lanyard. Funds more irresponsible science.",
                 grants = new[] { "noads", "theme:executive", "card:gold", "badge:supporter" } },
             new ProductDef { id = "theme_retro", storeId = "area69_theme_retro", name = "Retro Government Laboratory", priceHint = "£1.99", kind = "theme", desc = "Avocado walls, teak trim, beige terminals. 1974 never ended down here.", grants = new[] { "theme:retro" } },
             new ProductDef { id = "theme_disco", storeId = "area69_theme_disco", name = "Alien Disco", priceHint = "£1.99", kind = "theme", desc = "Purple, pink and far too many lights.", grants = new[] { "theme:disco" } },
