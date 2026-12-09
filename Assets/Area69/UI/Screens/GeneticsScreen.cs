@@ -258,7 +258,10 @@ namespace Area69.UI
             col.Add(V.Row(null,
                 V.Text(c.name, "t-h3 t-wrap").St(new Style().Grow(1).Shrink(1).Basis(0)),
                 Kit.Tag(Kit.CatalystKindName(c.kind), kc, Kit.CatalystIcon(c.kind)).St(new Style().Self(Align.Start).Margin(8, 3, 0, 0))).St(new Style().Al(Align.Start)));
-            col.Add(Kit.Para(c.desc, "t-type-sm c-dim").St(new Style().Margin(0, 2, 0, 6)));
+            // with large text on, the flavour line and the per-slot summary make way for the odds themselves
+            bool roomy = Theme.TextScale <= 1f;
+            if (roomy) col.Add(Kit.Para(c.desc, "t-type-sm c-dim").St(new Style().Margin(0, 2, 0, 6)));
+            else col.Add(Kit.Gap(6));
 
             if (subject == null)
             {
@@ -303,7 +306,7 @@ namespace Area69.UI
                     if (!bySlot.TryGetValue(GeneData.Slots[i], out v) || v <= 0) continue;
                     chips.Add(V.Row("chip", V.Text(GeneData.SlotNames[GeneData.Slots[i]] + " ", "t-sm c-dim"), V.Text(Kit.Chance(v), "t-bold").St(new Style().Font(FontId.Bold, Theme.Fs(16)))).Key(GeneData.Slots[i]).St(new Style().Margin(0, 0, 6, 6).Pad(8, 2)));
                 }
-                col.Add(chips);
+                if (roomy) col.Add(chips);
                 var odds = V.Box(null);
                 for (int i = 0; i < p.odds.Count; i++)
                 {

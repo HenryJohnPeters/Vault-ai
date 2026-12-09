@@ -192,7 +192,7 @@ namespace Area69.UI
             var card = V.Box(null).St(new Style().Size(ShareCardW, ShareCardH).Clip());
             card.Add(V.Art((p, w, h, t) => GenDraw.CardFrame(p, w, h, st), "sharecard.frame:" + st, ShareCardW, ShareCardH).St(new Style().Abs(0, 0, null, null)));
             // folder tab
-            card.Add(CardText(a != null ? "FILE " + FileNumber(a) + "  ·  CLASSIFIED" : "FACILITY RETURN 69-B", FontId.Typewriter, 20, dim, false, true).St(new Style().Abs(54, 24, null, null).W(270)));
+            card.Add(CardText(a != null ? "FILE " + FileNumber(a) + "  ·  CLASSIFIED" : "FACILITY RETURN 69-B", FontId.Typewriter, 20, dim, false, true).St(GenDraw.CardFrameIsReal ? new Style().Abs(364, 17, null, null).W(420) : new Style().Abs(54, 24, null, null).W(270)));
             // footer
             card.Add(V.Row(null,
                 CardText("AREA 69", FontId.Display, 30, ink).St(new Style().Spacing(2)),

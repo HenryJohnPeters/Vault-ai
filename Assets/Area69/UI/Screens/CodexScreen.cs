@@ -197,7 +197,8 @@ namespace Area69.UI
                     V.Row(null,
                         Kit.StatBox("Health", sp.hp.ToString(CultureInfo.InvariantCulture)), Kit.StatBox("Attack", sp.atk.ToString(CultureInfo.InvariantCulture))),
                     V.Row(null,
-                        Kit.StatBox("Defence", sp.def.ToString(CultureInfo.InvariantCulture)), Kit.StatBox("Speed", sp.spd.ToString(CultureInfo.InvariantCulture)))).St(new Style().W(260));
+                        Kit.StatBox("Defence", sp.def.ToString(CultureInfo.InvariantCulture)), Kit.StatBox("Speed", sp.spd.ToString(CultureInfo.InvariantCulture))),
+                    V.Text("Met " + n + (n == 1 ? " time" : " times") + ". " + held + " on the premises now.", "t-sm c-dim t-wrap t-center").St(new Style().Margin(0, 2, 0, 0))).St(new Style().W(260));
                 var page = Kit.Paper("Species file",
                     V.Text(sp.name, "t-h2 c-ink t-wrap"),
                     string.IsNullOrEmpty(sp.tagline) ? null : V.Text(sp.tagline, "t-type c-inkdim t-wrap"),
@@ -209,8 +210,7 @@ namespace Area69.UI
                     Kit.PaperLine("In containment", string.IsNullOrEmpty(sp.quirk) ? "Unremarkable" : sp.quirk.Replace("{a}", "One of them")),
                     Kit.PaperLine("Natural role", role != null ? role.name : "None"),
                     ab != null ? Kit.PaperLine("Signature", ab.name + ": " + ab.desc) : null,
-                    ab2 != null ? Kit.PaperLine("Learns later", ab2.name) : null,
-                    Kit.PaperLine("Records", "Met " + n + (n == 1 ? " time" : " times") + ". " + held + " on the premises now."));
+                    ab2 != null ? Kit.PaperLine("Learns later", ab2.name) : null);
                 var body = V.Row(null, left, V.Scroll(null, page).Key("species.page").St(new Style().Grow(1).Shrink(1).Basis(0).Margin(14, 0, 0, 0).Max(null, 470))).St(new Style().Al(Align.Start));
                 var d = Kit.Dialog(null, body, Kit.Primary("btn.species.ok", "Filed", () => CloseModal("species")));
                 d.St(new Style().W(w));

@@ -87,9 +87,17 @@ namespace Area69.UI
 
             var builder = SquadBuilder(max, warn, "Squad");
 
-            var figures = V.Row(null,
-                Kit.ReadOut("Squad power", Fmt.Num(G.SquadPower(sqPick)), sqPick.Count == 0 ? Theme.Faint : Theme.Text, "people"),
-                opposition != null ? Kit.ReadOut("Opposition", opposition, Theme.Bad).St(new Style().Margin(0)) : null).St(new Style().Al(Align.Start));
+            // Large text on a small phone: the two figures stack as plain lines rather than fight the buttons for room.
+            bool stacked = Theme.TextScale > 1.05f && CanvasWidth < 1500;
+            VNode figures;
+            if (stacked)
+                figures = V.Box(null,
+                    V.Row("row", V.Text("SQUAD", "t-cap").St(new Style().Margin(0, 0, 8, 0)), V.Text(Fmt.Num(G.SquadPower(sqPick)), "t-bold t-cut").St(new Style().Color(sqPick.Count == 0 ? Theme.Faint : Theme.Text).Shrink(1))),
+                    opposition != null ? V.Row("row", V.Text("VS", "t-cap").St(new Style().Margin(0, 0, 8, 0)), V.Text(opposition, "t-bold t-cut").St(new Style().Color(Theme.Bad).Shrink(1))) : null);
+            else
+                figures = V.Row(null,
+                    Kit.ReadOut("Squad power", Fmt.Num(G.SquadPower(sqPick)), sqPick.Count == 0 ? Theme.Faint : Theme.Text, "people"),
+                    opposition != null ? Kit.ReadOut("Opposition", opposition, Theme.Bad).St(new Style().Margin(0)) : null).St(new Style().Al(Align.Start));
             var info = V.Box(null, figures).St(new Style().Grow(1).Shrink(1).Basis(0).Margin(0, 0, 12, 0).J(Justify.Center));
             if (blocker != null)
                 info.Add(V.Row("row", Kit.Icon("lock", 16, Theme.Hazard).St(new Style().Margin(0, 0, 6, 0)),

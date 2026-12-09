@@ -826,7 +826,7 @@ namespace Area69.UI
                 else if (o.needsTarget && b.Targets(cur, o.def).Count == 0) off = "Nothing is in reach of " + o.def.name + " right now.";
                 Col ink = on ? Theme.HazardInk : Theme.Text;
                 var btn = V.Button(null, null,
-                    V.Text(o.def.name, "t-cut t-center").St(new Style().Font(FontId.Bold, Theme.Fs(16.5f)).Color(ink)),
+                    V.Text(o.def.name, (o.def.name.IndexOf(' ') > 0 ? "t-wrap" : "t-cut") + " t-center").St(new Style().Font(FontId.Bold, Theme.Fs(16.5f)).Color(ink)),
                     V.Row(null,
                         Kit.Icon(Kit.AbilityTypeIcon(o.def), 15, on ? Theme.HazardInk : Theme.Dim).St(new Style().Margin(0, 0, 5, 0)),
                         V.Text(o.cooldown > 0 ? "Ready in " + o.cooldown : Kit.AbilityTargetWord(o.def), "t-cut").St(new Style().Font(FontId.Body, Theme.Fs(13)).Color(on ? Theme.HazardInk : Theme.Dim).Shrink(1)))

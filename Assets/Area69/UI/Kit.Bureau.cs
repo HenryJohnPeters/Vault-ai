@@ -65,7 +65,7 @@ namespace Area69.UI
                 bool on = v == current;
                 var b = V.Button("btn-row" + (on ? " btn-row-on" : ""), () => onPick(v),
                     Icon(icons[i], 28, on ? Theme.Hazard : Theme.Dim).St(S().Margin(4, 0, 12, 0)),
-                    Cut(labels[i], "t-bold").St(S().Color(on ? Theme.Hazard : Theme.Text))).Id(idPrefix + "." + v);
+                    V.Text(labels[i], "t-bold t-wrap").St(S().Grow(1).Shrink(1).Basis(0).Color(on ? Theme.Hazard : Theme.Text))).Id(idPrefix + "." + v);   // wraps (large text) rather than truncating
                 if (badges != null && i < badges.Length && badges[i] > 0) b.Add(Badge(badges[i].ToString()).St(S().Margin(6, 0, 0, 0)));
                 b.St(S().Margin(0, 3));
                 b.sfx = "ui_tab";

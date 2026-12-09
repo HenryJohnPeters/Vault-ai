@@ -243,7 +243,8 @@ namespace Area69.UI
             var val = V.Row("row", V.Text(value, "t-h3").St(colour.HasValue ? S().Color(colour.Value) : S()));
             if (!string.IsNullOrEmpty(delta)) val.Add(V.Text(delta, "t-sm").St(S().Color(deltaColour ?? Theme.Dim).Margin(6, 0, 0, 0)));
             val.St(S().J(Justify.Center));
-            return V.Box("panel-inset", V.Text(caption.ToUpperInvariant(), "t-cap t-center"), val).St(S().Pad(8, 6).Grow(1).Shrink(1).Basis(0).Margin(0, 0, 6, 6).Min(84, null));
+            // captions keep their size with large text on: three of these share a 380-wide column and the value is the point
+            return V.Box("panel-inset", V.Text(caption.ToUpperInvariant(), "t-cap t-center").St(S().Font(FontId.Bold, 14).Spacing(caption.Length > 9 ? 0.4f : 1.2f)), val).St(S().Pad(6, 6).Grow(1).Shrink(1).Basis(0).Margin(0, 0, 6, 6).Min(84, null));
         }
 
         /// <summary>One line of a forecast: what, where, how likely, and a bar the same length as the likelihood.</summary>

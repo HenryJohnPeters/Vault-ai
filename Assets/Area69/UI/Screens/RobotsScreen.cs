@@ -137,9 +137,14 @@ namespace Area69.UI
                 V.Box(null, RobotPic(d.id, 7u, 72, 72)).St(Ps().Size(72, 72).Bg(Theme.Bg0).Radius(8).Clip().Opacity(researched ? 1f : 0.55f)),
                 V.Box(null,
                     V.Text(d.name, "t-bold t-wrap"),
-                    V.Row("row",
-                        Kit.Tag(RoleName(d.role), Theme.Cyan).St(Ps().Self(Align.Center)),
-                        V.Text("  HP " + d.hp + "  ATK " + d.atk + "  DEF " + d.def + "  SPD " + d.spd, "t-cut c-dim").St(Ps().Font(FontId.Bold, Theme.Fs(14)).Shrink(1))).St(Ps().Margin(0, 3, 0, 3)),
+                    // at large text the four figures get a line of their own rather than losing the last one to an ellipsis
+                    Theme.TextScale > 1.05f
+                        ? V.Box(null,
+                            Kit.Tag(RoleName(d.role), Theme.Cyan).St(Ps().Self(Align.Start)),
+                            V.Text("HP " + d.hp + "  ATK " + d.atk + "  DEF " + d.def + "  SPD " + d.spd, "c-dim t-wrap").St(Ps().Font(FontId.Bold, Theme.Fs(14)).Margin(0, 3, 0, 0))).St(Ps().Margin(0, 3, 0, 3))
+                        : V.Row("row",
+                            Kit.Tag(RoleName(d.role), Theme.Cyan).St(Ps().Self(Align.Center)),
+                            V.Text("  HP " + d.hp + "  ATK " + d.atk + "  DEF " + d.def + "  SPD " + d.spd, "t-cut c-dim").St(Ps().Font(FontId.Bold, Theme.Fs(14)).Shrink(1))).St(Ps().Margin(0, 3, 0, 3)),
                     V.Text(d.desc, "t-type-sm c-dim t-wrap")).St(Ps().Grow(1).Shrink(1).Basis(0).Margin(12, 0, 0, 0)));
             var perks = Kit.ModList(d.mods);
             var card = V.Box("card",

@@ -128,7 +128,7 @@ namespace Area69.UI
         /// An elbowed route from one project's right edge to another's left edge that never crosses a card: out into
         /// the gutter beside the source, along the gap above or below the target's row, down the target's gutter, in.
         /// </summary>
-        static void TechRoute(VNode into, TechGrid g, ResearchDef from, ResearchDef to, Col col, float t)
+        static void TechRoute(VNode into, VNode ends, TechGrid g, ResearchDef from, ResearchDef to, Col col, float t)
         {
             int r1 = BranchIndex(from.branch), r2 = BranchIndex(to.branch), c1 = from.tier - 1, c2 = to.tier - 1;
             float y1 = g.Mid(r1), y2 = g.Mid(r2);
@@ -145,8 +145,8 @@ namespace Area69.UI
                 into.Add(TechBar(gx2 - h, Math.Min(y2, lane) - h, t, Math.Abs(y2 - lane) + t, col));
             }
             into.Add(TechBar(gx2 - h, y2 - h, g.X(c2) - gx2 + h, t, col));
-            into.Add(TechDot(g.X(c2), y2, t + 2, col));
-            into.Add(TechDot(g.X(c1) + g.nodeW, y1, t + 1, col));
+            ends.Add(TechDot(g.X(c2), y2, t + 2, col));
+            ends.Add(TechDot(g.X(c1) + g.nodeW, y1, t + 1, col));
         }
 
         VNode TechTree(bool sheetOpen)
@@ -218,20 +218,26 @@ namespace Area69.UI
             if (sel != null)
             {
                 var over = V.Box(null).Key("routes." + sel.id).St(Ps().Abs(0, 0, null, null).Size(g.w, 1).Move(-shift, 0));
+                var ends = V.Box(null).Key("routeends." + sel.id).St(Ps().Abs(0, 0, null, null).Size(g.w, 1).Move(-shift, 0));
                 for (int i = 0; i < ResearchData.All.Count; i++)
                 {
                     var d = ResearchData.All[i];
                     if (d.branch == sel.branch || Array.IndexOf(d.req, sel.id) < 0) continue;
-                    TechRoute(over, g, sel, d, Theme.Cyan.A(0.55f), 3);
+                    TechRoute(over, ends, g, sel, d, Theme.Cyan.A(0.55f), 3);
                 }
                 for (int k = 0; k < sel.req.Length; k++)
                 {
                     var q = ResearchData.Get(sel.req[k]);
                     if (q == null || q.branch == sel.branch) continue;
-                    TechRoute(over, g, q, sel, G.Researched(q.id) ? Theme.Good : Theme.Hazard, 4);
+                    TechRoute(over, ends, g, q, sel, G.Researched(q.id) ? Theme.Good : Theme.Hazard, 4);
                 }
-                // first in the pile, so headings and cards are drawn over the lines
-                if (over.kids != null) { if (!Theme.ReducedMotion) over.enter = "fade"; tree.kids.Insert(0, over); }
+                // lines first in the pile, so headings and cards are drawn over them; the plugs at each end go on top
+                if (over.kids != null)
+                {
+                    if (!Theme.ReducedMotion) { over.enter = "fade"; ends.enter = "fade"; }
+                    tree.kids.Insert(0, over);
+                    tree.Add(ends);
+                }
             }
 
             return V.Box(null, tree).St(Ps().Clip());

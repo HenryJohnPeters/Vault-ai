@@ -571,7 +571,24 @@ namespace Area69.UI
                     V.Text(value, "t-h3 t-cut").St(S().Color(colour ?? Theme.Text).Shrink(1)))).St(S().Margin(0, 0, 18, 0).Shrink(1));
         }
 
-        /// <summary>The paper label used on the map and the battlefield: small bold text on a dark plate.</summary>
+        /// <summary>
+        /// Kit.ListRow gives its title a fixed 22 px line, which large text overflows into the subtitle.
+        /// This lets the title line follow the text scale for the rows that need it.
+        /// </summary>
+        public static VNode RowTitleFit(VNode listRow)
+        {
+            if (Theme.TextScale <= 1.05f || listRow == null || listRow.kids == null) return listRow;
+            for (int i = 0; i < listRow.kids.Count; i++)
+            {
+                var k = listRow.kids[i];
+                if (k == null || k.kind != NodeKind.Box || k.kids == null || k.kids.Count < 2 || k.kids[0].kind != NodeKind.Text) continue;
+                k.kids[0].St(S().Basis(Theme.Fs(22) + 2));
+                break;
+            }
+            return listRow;
+        }
+
+
         public static VNode Plate(string text, Col? colour = null, float px = 13)
         {
             return V.Text(text, "t-center t-wrap").St(S().Font(FontId.Bold, Theme.Fs(px)).Color(colour ?? Theme.Text).Bg(Theme.Bg0.A(0.86f)).Radius(5).Pad(5, 1));

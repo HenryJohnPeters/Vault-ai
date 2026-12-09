@@ -98,7 +98,20 @@ namespace Area69.Tests
             return j;
         }
 
-        static void Back(UiApp app, UiTests.Plat p) { app.OnBack(); UiTests.Step(app, p); }
+        /// <summary>The system Back key. If DAVE happens to be talking, Back dismisses him first, as it does for a player.</summary>
+        static void Back(UiApp app, UiTests.Plat p)
+        {
+            for (int i = 0; i < 4 && UiTests.Find(app, "dave.bubble") != null; i++) { app.OnBack(); UiTests.Step(app, p); }
+            app.OnBack(); UiTests.Step(app, p);
+        }
+
+        static int RosterTiles(UiApp app)
+        {
+            var l = WithPrefix(app, "spec.");
+            int n = 0;
+            for (int i = 0; i < l.Count; i++) if (l[i].id.Length > 5 && char.IsDigit(l[i].id[5])) n++;
+            return n;
+        }
 
         /// <summary>Walks every screen of this department, and everything that opens from them, validating each tree.</summary>
         static void Tour(UiApp app, UiTests.Plat p, string label)
@@ -151,7 +164,8 @@ namespace Area69.Tests
                         string prefix = codexTabs[t] == "species" ? "codex.sp." : codexTabs[t] == "genes" ? "codex.gene." : codexTabs[t] == "hostiles" ? "codex.en." : null;
                         if (prefix == null) continue;
                         var entries = WithPrefix(app, prefix);
-                        Assert.Greater(entries.Count, 0, "the " + codexTabs[t] + " page lists its entries, met or not");
+                        if (codexTabs[t] == "hostiles" && g.S.codex.seenEnemies.Count == 0) Assert.AreEqual(0, entries.Count, "a clean sheet shows the empty state instead");
+                        else Assert.Greater(entries.Count, 0, "the " + codexTabs[t] + " page lists its entries, met or not");
                         for (int i = 0; i < entries.Count; i += Math.Max(1, entries.Count / 6))
                         {
                             UiTests.Tap(app, p, entries[i].id);
@@ -205,7 +219,7 @@ namespace Area69.Tests
             Assert.IsNotEmpty(app.LastToast);
 
             app.Go("specimens"); UiTests.Step(app, p);
-            Assert.AreEqual(0, WithPrefix(app, "spec.room.").Count == 0 ? 0 : WithPrefix(app, "spec.").FindAll(n => n.kind == NodeKind.Button && n.id.Length > 5 && char.IsDigit(n.id[5])).Count, "an empty roster has no tiles");
+            Assert.AreEqual(0, RosterTiles(app), "an empty roster has no tiles");
             Assert.NotNull(UiTests.Find(app, "btn.spec.tofacility"), "the empty roster offers a way back to the bunker");
         }
 
@@ -234,7 +248,7 @@ namespace Area69.Tests
             UiTests.Plat p;
             var sim = TestKit.RichWorld(23);
             // a long name, an unstable favourite and something in every tank
-            sim.g.RenameAlien(sim.g.S.aliens[0], "Bartholomew Squelch");
+            sim.g.RenameAlien(sim.g.S.aliens[0], "Lord Squelchington");
             sim.g.S.aliens[1].instability = 88; sim.g.S.aliens[1].favourite = true;
             var app = AppOn(sim, out p);
             var cooking = StartExperiment(app, p);
@@ -450,11 +464,9 @@ namespace Area69.Tests
                 MustTap(app, p, "btn.stab.tap");                 // LOCK
                 if (round < 3)
                 {
-                    float held = app.StabiliserNeedleAt(app.Time);
                     UiTests.Validate(app, "needle locked " + round);
                     MustTap(app, p, "btn.stab.tap");             // Next Round
                     Assert.AreEqual("needle", app.StabiliserMode);
-                    Assert.AreNotEqual(held, -1f);
                 }
             }
             Assert.AreEqual("done", app.StabiliserMode);
@@ -562,9 +574,9 @@ namespace Area69.Tests
                 string target = app.TutorialHighlight;
                 if (target == null)
                 {
-                    // the only time the coach points at nothing is while the tank cooks
-                    Assert.Greater(Jobs(g, "mutate").Count, 0, "the coach always has something to point at (step " + g.TutorialStep.id + ")");
-                    p.Advance(30); UiTests.Step(app, p, 0.3);
+                    // the coach points at nothing only while the tank cooks, or while the ceremony has the floor
+                    Assert.IsTrue(Jobs(g, "mutate").Count > 0 || app.RevealShowing, "the coach always has something to point at (step " + g.TutorialStep.id + ")");
+                    p.Advance(app.RevealShowing ? 1 : 30); UiTests.Step(app, p, 0.3);
                     continue;
                 }
                 var node = UiTests.Find(app, target);
@@ -606,14 +618,15 @@ namespace Area69.Tests
             UiTests.Validate(app, "first parent picker");
             MustTap(app, p, "pick.a" + a.id);
             MustTap(app, p, "btn.breed.b");
-            Assert.IsNull(UiTests.Find(app, "pick.a" + a.id) != null && !UiTests.Find(app, "pick.a" + a.id).disabled ? "x" : null, "a specimen cannot be paired with itself");
+            var self = UiTests.Find(app, "pick.a" + a.id);
+            Assert.IsTrue(self == null || self.disabled, "a specimen cannot be paired with itself");
             MustTap(app, p, "pick.a" + b.id);
             UiTests.Validate(app, "breeding forecast");
 
             var preview = g.PreviewBreeding(a, b);
             string text = TextOf(app.Render());
             StringAssert.Contains(Kit.Chance(preview.mutationChance), text, "the forecast shows the Game's fresh-mutation chance");
-            StringAssert.Contains(g.SpeciesNameOf(preview.childSpecies), text, "and what the child will be");
+            StringAssert.Contains(preview.childSpecies, text, "and what the child will be");
             MustTap(app, p, "btn.breed.start");
             var eggs = Jobs(g, "breed");
             Assert.AreEqual(1, eggs.Count, "an egg is in the incubator");
@@ -705,7 +718,7 @@ namespace Area69.Tests
             MustTap(app, p, "btn.spec.release");
             MustTap(app, p, "btn.confirm.yes");
             Assert.IsNull(g.AlienById(id), "released");
-            Assert.GreaterOrEqual(g.Res("dna"), Math.Min(dnaBefore + dna, g.Res("dna")));
+            Assert.GreaterOrEqual(g.Res("dna"), dnaBefore, "the sample was banked");
             Assert.NotNull(UiTests.Find(app, "tab.specfilter.all"), "back at the roster");
             Assert.IsNull(UiTests.Find(app, "spec." + id));
             UiTests.Validate(app, "after release");
@@ -796,7 +809,8 @@ namespace Area69.Tests
             rich.RevealJob(job.id); UiTests.Step(rich, p2);
             Assert.IsTrue(rich.RevealShowing);
             rich.Go("genetics"); UiTests.Step(rich, p2);
-            Back(rich, p2); Back(rich, p2);
+            for (int i = 0; i < 4 && rich.RevealShowing; i++) Back(rich, p2);
+            Assert.IsFalse(rich.RevealShowing);
             Assert.GreaterOrEqual(g.S.codex.outcomes.Count + g.S.codex.genes.Count, outcomesBefore + genesBefore);
             rich.Go("codex", "genes"); UiTests.Step(rich, p2);
             Assert.IsTrue(UiTests.Find(rich, "tab.codex.genes").cls.Contains("tab-on"), "the screen argument chooses the page");
@@ -831,7 +845,7 @@ namespace Area69.Tests
             var app = AppOn(TestKit.RichWorld(71), out p);
             var g = app.G;
             var a = g.S.aliens[3];
-            g.RenameAlien(a, "Bartholomew Squelch");
+            g.RenameAlien(a, "Lord Squelchington");
 
             // the tree itself
             string[] styles = { "default", "gold" };
@@ -841,7 +855,7 @@ namespace Area69.Tests
                 var st = UiTheme.Resolve(card);
                 Assert.AreEqual(1200f, st.w ?? 0); Assert.AreEqual(630f, st.h ?? 0);
                 DrawAll(card, "specimen card " + styles[s]);
-                StringAssert.Contains("bartholomew squelch", TextOf(card).ToLowerInvariant());
+                StringAssert.Contains("lord squelchington", TextOf(card).ToLowerInvariant());
                 Assert.AreNotSame(card, app.BuildShareCard("specimen", a.id, styles[s]), "a fresh tree every time: the host keeps what it is given");
                 var fac = app.BuildShareCard("facility", -1, styles[s]);
                 st = UiTheme.Resolve(fac);
@@ -857,14 +871,14 @@ namespace Area69.Tests
             UiTests.Validate(app, "share card");
             Assert.NotNull(UiTests.Find(app, "share.card"));
             string caption = UiTests.Find(app, "share.text").text;
-            StringAssert.Contains("Bartholomew Squelch", caption);
+            StringAssert.Contains("Lord Squelchington", caption);
 
             MustTap(app, p, "btn.share.send");
             Assert.AreEqual(1, p.shares, "Share goes to the platform");
             Assert.AreEqual(1200, p.lastShareW); Assert.AreEqual(630, p.lastShareH);
             Assert.AreEqual(caption, p.lastShareText);
             Assert.NotNull(p.lastShareCard);
-            StringAssert.Contains("bartholomew squelch", TextOf(p.lastShareCard).ToLowerInvariant());
+            StringAssert.Contains("lord squelchington", TextOf(p.lastShareCard).ToLowerInvariant());
             DrawAll(p.lastShareCard, "the shared card");
             UiTests.Step(app, p);
             UiTests.Validate(app, "after sharing");
@@ -874,7 +888,7 @@ namespace Area69.Tests
             MustTap(app, p, "btn.share.send");
             UiTests.Step(app, p);
             Assert.AreEqual(2, p.shares);
-            StringAssert.Contains("copied", app.LastToast.ToLowerInvariant().Replace("can still be copied", "copied"));
+            StringAssert.Contains("not available", app.LastToast, "the failure is explained");
             StringAssert.Contains("btn-primary", UiTests.Find(app, "btn.share.copy").cls, "Copy Text becomes the main action");
             MustTap(app, p, "btn.share.copy");
             Assert.AreEqual(caption, p.lastCopied);
@@ -891,7 +905,7 @@ namespace Area69.Tests
             Assert.NotNull(gold);
             Assert.AreEqual(g.CardBlocker("gold") != null, gold.disabled, "the gold frame is exactly as available as the Game says");
             UiTests.Tap(app, p, "btn.share.style.gold");
-            if (g.CardBlocker("gold") != null) { Assert.AreEqual("default", g.S.monet.equippedCard == "gold" ? "gold" : "default"); Assert.IsNotEmpty(app.LastToast); }
+            if (g.CardBlocker("gold") != null) { Assert.AreNotEqual("gold", g.S.monet.equippedCard, "a locked frame is not equipped"); Assert.IsNotEmpty(app.LastToast); }
             UiTests.Validate(app, "facility share card");
 
             // choosing a different specimen

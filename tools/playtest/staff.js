@@ -47,10 +47,11 @@ async function play(width, log) {
     if (id.indexOf('toast.') !== 0) for (let i = 0; i < 3; i++) {
       await t.settle();
       if ((await t.page.locator(t.sel('toast.0')).count()) === 0) break;
-      try { await rawClick('toast.0', { timeout: 1000 }); } catch (e) { break; }
+      try { await rawClick('toast.0', { timeout: 2500 }); } catch (e) { /* it expired by itself */ }
     }
     // DAVE's remarks are put away first too: while he is talking, Back answers him instead of leaving the page.
-    if (id === 'btn.back' && (await t.page.locator(t.sel('dave.bubble')).count()) > 0) { try { await rawClick('dave.bubble', { timeout: 1000 }); } catch (e) { /* he had finished */ } }
+    // (One tap finishes the sentence he is typing, the next puts it away, and he may have more than one remark.)
+    if (id === 'btn.back') for (let i = 0; i < 8 && (await t.state()).dave; i++) { try { await rawClick('dave.bubble', { timeout: 2500 }); } catch (e) { /* he had finished */ } }
     return rawClick(id, o);
   };
   const shot = (name, ms) => t.shot('g3/' + name, ms);

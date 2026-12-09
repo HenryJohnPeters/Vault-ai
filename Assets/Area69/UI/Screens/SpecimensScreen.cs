@@ -117,7 +117,7 @@ namespace Area69.UI
             else
             {
                 var grid = V.Row(null).St(new Style().Wrap());
-                float gridW = CanvasWidth - SafeLeft - SafeRight - Theme.Pad * 2 - 308 - 12;
+                float gridW = CanvasWidth - SafeLeft - SafeRight - Theme.Pad * 2 - RosterSideW - 12;
                 int cols = Math.Max(3, (int)Math.Floor(gridW / 176f));
                 float tileW = (float)Math.Floor((gridW - cols * 8) / cols);
                 for (int i = 0; i < list.Count; i++)
@@ -130,7 +130,7 @@ namespace Area69.UI
             }
 
             // ---- containment column
-            var side = V.Box("panel").St(new Style().W(308).Margin(12, 0, 0, 0).Pad(14));
+            var side = V.Box("panel").St(new Style().W(RosterSideW).Margin(12, 0, 0, 0).Pad(14));
             side.Add(Kit.Heading("Containment", have + " / " + cap, have > cap ? Theme.Bad : have == cap ? Theme.Hazard : Theme.Good));
             side.Add(Kit.Bar(cap <= 0 ? 0 : have / (float)cap, have > cap ? Theme.Bad : have == cap ? Theme.Hazard : Theme.Good, null, 12));
             if (have > cap)
@@ -161,6 +161,9 @@ namespace Area69.UI
                 Kit.IconBtn("btn.spec.codex", "codex", () => Go("codex"), 0, null, null, true).St(new Style().Margin(8, 0, 0, 0)));
         }
 
+        /// <summary>The containment column is wider with large text so room names and security figures stay whole.</summary>
+        float RosterSideW { get { return Theme.TextScale > 1f ? 356 : 308; } }
+
         VNode ContainmentCard(Room room, RoomDef def, int ordinal)
         {
             string status = room.state == "building" ? "Building" : G.ContainStatus(room);
@@ -169,13 +172,17 @@ namespace Area69.UI
             int n = G.ContainCountOf(room), cap = G.ContainCapOf(room);
             float sec = G.ContainSecurity(room), load = G.ContainLoad(room);
             int rid = room.id;
+            Col pc = room.breach >= 70 ? Theme.Bad : room.breach >= 35 ? Theme.Hazard : Theme.Teal;
             var card = V.Button("btn-row", () => { Home(); OpenRoom(rid); },
                 V.Box(null,
                     V.Row("row", Kit.Cut(def.name + " " + ordinal, "t-bold"), V.Text(n + " / " + cap, "t-bold").St(new Style().Color(n >= cap ? Theme.Hazard : Theme.Dim).Margin(8, 0, 0, 0))),
                     V.Row("row",
                         Kit.Tag(status, c, icon).St(new Style().Self(Align.Center)),
                         V.Text("security " + Math.Round(sec) + " vs " + Math.Round(load), "t-cut t-right").St(new Style().Grow(1).Shrink(1).Basis(0).Margin(6, 0, 0, 0).Font(FontId.Body, Theme.Fs(14)).Color(sec >= load ? Theme.Dim : Theme.Hazard))).St(new Style().Margin(0, 4, 0, 6)),
-                    Kit.Bar(room.breach / 100f, room.breach >= 70 ? Theme.Bad : room.breach >= 35 ? Theme.Hazard : Theme.Teal, room.breach >= 1 ? "PRESSURE " + Math.Round(room.breach) + "%" : "NO PRESSURE", 16))
+                    V.Row("row",
+                        V.Text("ESCAPE PRESSURE", null).St(new Style().Font(FontId.Bold, 12).Spacing(1f).Color(Theme.Faint).Margin(0, 0, 8, 0)),
+                        Kit.Bar(room.breach / 100f, pc, null, 10).St(new Style().Grow(1).Shrink(1).Basis(0)),
+                        V.Text(Math.Round(room.breach) + "%", null).St(new Style().Font(FontId.Bold, Theme.Fs(14)).Color(room.breach >= 1 ? pc : Theme.Faint).Margin(8, 0, 0, 0).Min(Theme.Fs(34), null))).St(new Style().Margin(0, 2, 0, 0)))
                     .St(new Style().Grow(1).Shrink(1).Basis(0)))
                 .Id("spec.room." + room.id);
             card.St(new Style().Margin(0, 3).Pad(10, 8));
@@ -267,7 +274,7 @@ namespace Area69.UI
             else
             {
                 nameRow = V.Row("row",
-                    V.Text(a.name, "t-cut c-ink").St(new Style().Font(FontId.Typewriter, Theme.Fs(26)).Grow(1).Shrink(1).Basis(0)),
+                    V.Text(a.name, "t-cut c-ink").St(new Style().Font(FontId.Typewriter, Theme.Fs(a.name.Length > 14 ? 18 : a.name.Length > 10 ? 22 : 26)).Grow(1).Shrink(1).Basis(0)),
                     Kit.IconBtn("btn.spec.rename", "edit", () => { specRenaming = true; specNameDraft = a.name; }, 0, null, null, true, Theme.Ink),
                     Kit.IconBtn("btn.spec.fav", "star", () => { G.SetFavourite(aref, !a.favourite); Toast(a.favourite ? a.name + " marked as a favourite. It cannot be released by accident." : a.name + " is no longer a favourite. It took it well.", "info"); },
                         0, null, null, true, a.favourite ? Theme.HazardDark : Theme.PaperLine));
@@ -465,9 +472,9 @@ namespace Area69.UI
                 var ca = GeneData.Get(Game.Carried(a.genome, slot));
                 bool same = ex != null && ca != null && ex.id == ca.id;
                 var text = V.Box(null,
-                    V.Row("row", V.Text(GeneData.SlotNames[slot].ToUpperInvariant(), "t-cap").St(new Style().W(Theme.Fs(104))), Kit.GeneChip(ex)),
+                    V.Row("row", V.Text(GeneData.SlotNames[slot].ToUpperInvariant(), "t-cap").St(new Style().W(Theme.Fs(118))), Kit.GeneChip(ex)),
                     V.Row("row",
-                        V.Text("CARRIES", "t-cap c-faint").St(new Style().W(Theme.Fs(104))),
+                        V.Text("CARRIES", "t-cap c-faint").St(new Style().W(Theme.Fs(118))),
                         same || ca == null ? V.Text(ca == null ? "nothing" : "the same again", "t-sm c-faint") : Kit.GeneChip(ca, false, true)).St(new Style().Margin(0, 4, 0, 0)))
                     .St(new Style().Grow(1).Shrink(1).Basis(0));
                 if (ex != null && ex.pro != "")
@@ -476,7 +483,7 @@ namespace Area69.UI
                     text.Add(V.Row(null, Kit.Icon("down", 14, Theme.Bad).St(new Style().Margin(0, 3, 6, 0)), Kit.Para(ex.con, "t-sm c-dim")));
                 string gid = ex != null ? ex.id : "";
                 var row = V.Button("btn-row", () => { if (gid != "") OpenGeneInfo(gid, id); }, text).Id("gene." + slot);
-                row.St(new Style().Basis(360).Grow(1).Shrink(1).Margin(0, 0, 8, 8).Pad(12, 10).Al(Align.Start));
+                row.St(new Style().Basis(Theme.TextScale > 1f ? 410 : 360).Grow(1).Shrink(1).Margin(0, 0, 8, 8).Pad(12, 10).Al(Align.Start));
                 grid.Add(row);
             }
             body.Add(grid);

@@ -77,6 +77,8 @@ namespace Area69.UI
         VNode SquadBuilder(int max, Func<string, string> warn, string title = "Squad")
         {
             var slots = V.Row(null).St(new Style().Margin(0, 6, 0, 8));
+            // Five across on a small phone leaves each chip about 150 wide: the picture shrinks and the cross goes so the name survives.
+            bool tight = (CanvasWidth * 0.64f - 48 - 6 * (max - 1)) / Math.Max(1, max) < 175 * Theme.TextScale;
             for (int i = 0; i < max; i++)
             {
                 int idx = i;
@@ -86,14 +88,14 @@ namespace Area69.UI
                 {
                     string r = sqPick[i];
                     slot = V.Button(null, () => { sqPick.Remove(r); },
-                        V.Box(null, V.Box(null, Kit.Portrait(G, r, 44, 44)).St(new Style().Fill().J(Justify.End).Al(Align.Center)))
-                            .St(new Style().Size(48, 48).Radius(8).Bg(Theme.Bg0).Clip().Margin(0, 0, 8, 0)),
+                        V.Box(null, V.Box(null, Kit.Portrait(G, r, tight ? 36 : 44, tight ? 36 : 44)).St(new Style().Fill().J(Justify.End).Al(Align.Center)))
+                            .St(new Style().Size(tight ? 40 : 48, tight ? 40 : 48).Radius(8).Bg(Theme.Bg0).Clip().Margin(0, 0, tight ? 6 : 8, 0)),
                         V.Box(null,
                             V.Text(Game.First(G.UnitName(r)), "t-bold t-cut"),
-                            V.Text("L" + G.UnitLevel(r) + " · " + Kit.RowName(G.StatsOf(r).row), "t-cut c-dim").St(new Style().Font(FontId.Body, Theme.Fs(13.5f))))
+                            V.Text("L" + G.UnitLevel(r) + " · " + (tight ? Kit.RowName(G.StatsOf(r).row).Replace(" row", "") : Kit.RowName(G.StatsOf(r).row)), "t-cut c-dim").St(new Style().Font(FontId.Body, Theme.Fs(13.5f))))
                             .St(new Style().Grow(1).Shrink(1).Basis(0)),
-                        Kit.Icon("close", 18, Theme.Dim)).Id("squad.slot." + idx);
-                    slot.St(new Style().Row().Al(Align.Center).Bg(Theme.Bg3).Border(2, Theme.Hazard).Radius(10).Pad(6, 4, 8, 4));
+                        tight ? null : Kit.Icon("close", 18, Theme.Dim)).Id("squad.slot." + idx);
+                    slot.St(new Style().Row().Al(Align.Center).Bg(Theme.Bg3).Border(2, Theme.Hazard).Radius(10).Pad(6, 4, tight ? 4 : 8, 4));
                     slot.sfx = "ui_tick";
                 }
                 else

@@ -448,19 +448,20 @@ namespace Area69.UI
             orders.Add(Kit.Heading("Time away"));
             string[] tierNames = { "Short", "Standard", "Major" };
             var tierLabels = new string[3];
-            for (int t = 0; t < 3; t++) tierLabels[t] = tierNames[t] + "  " + Fmt.Time(G.PlanExpedition(loc.id, sqPick, t, exObjective, exRisk).seconds);
+            bool roomy = Theme.TextScale <= 1.05f;      // large text: the tabs carry the name only and the time moves to the line beneath
+            for (int t = 0; t < 3; t++) tierLabels[t] = roomy ? tierNames[t] + "  " + Fmt.Time(G.PlanExpedition(loc.id, sqPick, t, exObjective, exRisk).seconds) : tierNames[t];
             var tierTabs = Kit.Tabs("tab.exp.tier", new[] { "0", "1", "2" }, tierLabels, exTier.ToString(), v => { exTier = int.Parse(v); });
             for (int i = 0; tierTabs.kids != null && i < tierTabs.kids.Count; i++) tierTabs.kids[i].St(new Style().Pad(6, 4).Font(FontId.Bold, Theme.Fs(15.5f)));
             orders.Add(tierTabs);
-            orders.Add(V.Text("Longer trips go deeper: more loot, more stories, worse company (threat level " + plan.level + ").", "t-sm c-dim t-wrap").St(new Style().Margin(0, 6, 0, 12)));
+            orders.Add(V.Text((roomy ? "" : "Away for " + Fmt.Time(plan.seconds) + ". ") + "Longer trips go deeper: more loot, more stories, worse company (threat level " + plan.level + ").", "t-sm c-dim t-wrap").St(new Style().Margin(0, 6, 0, 12)));
 
             orders.Add(Kit.Heading("Objective"));
             for (int i = 0; i < Game.ExpObjectives.Length; i++)
             {
                 string o = Game.ExpObjectives[i];
                 bool on = o == exObjective;
-                orders.Add(Kit.ListRow("obj." + o, Kit.Icon(o == "specimens" ? "aliens" : o == "intel" ? "data" : o == "hunt" ? "battle" : "materials", 28, on ? Theme.Hazard : Theme.Dim),
-                    Game.ObjectiveName(o), Game.ObjectiveDesc(o), on ? Kit.Icon("check", 22, Theme.Hazard) : null, () => { exObjective = o; }, on));
+                orders.Add(Kit.RowTitleFit(Kit.ListRow("obj." + o, Kit.Icon(o == "specimens" ? "aliens" : o == "intel" ? "data" : o == "hunt" ? "battle" : "materials", 28, on ? Theme.Hazard : Theme.Dim),
+                    Game.ObjectiveName(o), Game.ObjectiveDesc(o), on ? Kit.Icon("check", 22, Theme.Hazard) : null, () => { exObjective = o; }, on)));
             }
 
             orders.Add(Kit.Heading("Approach").St(new Style().Margin(0, 12, 0, 6)));
@@ -511,10 +512,16 @@ namespace Area69.UI
                 facts.Add(Kit.IconLine("people", "Nobody has volunteered. Tick some names above and DAVE will tell you how it is likely to go.", Theme.Dim, "t-sm"));
             else
             {
-                facts.Add(V.Row(null,
-                    Kit.ReadOut("DAVE's estimate", Fmt.Pct(plan.success), oddsCol, plan.success >= 0.7f ? "check" : plan.success >= 0.4f ? "warn" : "skull"),
-                    Kit.ReadOut("Outlook", oddsWord, oddsCol),
-                    Kit.ReadOut("Threat", "Level " + plan.level)).St(new Style().Al(Align.Start)));
+                string oddsIcon = plan.success >= 0.7f ? "check" : plan.success >= 0.4f ? "warn" : "skull";
+                if (roomy || CanvasWidth >= 1500)
+                    facts.Add(V.Row(null,
+                        Kit.ReadOut("DAVE's estimate", Fmt.Pct(plan.success), oddsCol, oddsIcon),
+                        Kit.ReadOut("Outlook", oddsWord, oddsCol),
+                        Kit.ReadOut("Threat", "Level " + plan.level)).St(new Style().Al(Align.Start)));
+                else
+                    facts.Add(V.Row(null,
+                        Kit.ReadOut("Estimate: " + oddsWord, Fmt.Pct(plan.success), oddsCol, oddsIcon),
+                        Kit.ReadOut("Threat", "Level " + plan.level).St(new Style().Margin(0).Shrink(0))).St(new Style().Al(Align.Start)));
                 facts.Add(Kit.PowerScale("Squad", plan.squadPower, "Opposition", plan.enemyPower).St(new Style().Margin(0, 6, 0, 0)));
             }
             for (int i = 0; i < plan.warnings.Count && i < 2; i++)
