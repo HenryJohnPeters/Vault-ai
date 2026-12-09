@@ -1,0 +1,227 @@
+using System;
+using System.Collections.Generic;
+using Area69.Art;
+
+namespace Area69.UI
+{
+    // =====================================================================================
+    //  The UI contract.
+    //
+    //  Screens are pure functions that build a tree of VNodes from the game state. A *host*
+    //  turns that tree into something visible:
+    //    * Area69.Unity  -> UI Toolkit VisualElements (keyed diff, inline styles, Painter2D art)
+    //    * Area69.Preview (dotnet, headless) -> HTML/SVG, driven by Playwright for play-tests
+    //  Because both hosts consume exactly the same tree and the same Style values, every
+    //  screen can be exercised without the Unity Editor.
+    //
+    //  Layout model = the flexbox subset UI Toolkit (Yoga) implements. Host defaults for
+    //  EVERY node (the HTML host must emulate these): display flex, flex-direction column,
+    //  position relative, align-items stretch, flex-shrink 0, min-size 0, box-sizing
+    //  border-box, overflow visible, text does not wrap unless Style.wrap is set.
+    //  All lengths are logical pixels on a canvas that is always 720 units tall; the width
+    //  follows the device aspect ratio (1280 at 16:9 up to about 1680 at 21:9).
+    //  There is no "gap" property (UI Toolkit 2022.3 lacks it): use margins.
+    // =====================================================================================
+
+    public enum NodeKind
+    {
+        Box,        // container
+        Text,       // label (node.text); supports <b>, <i>, <color=#rrggbb> rich text tags only
+        Button,     // container that is pressable: host gives press feedback and plays the click sound
+        Scroll,     // scrolling container (vertical unless style.dir == Row); remembers its offset by key
+        Art,        // vector drawing: node.draw(painter, width, height, timeSeconds)
+        Input       // single-line text field: node.text = current value, node.onChange(newValue)
+    }
+
+    public enum Dir { Column, Row }
+    public enum Justify { Start, Center, End, Between, Around }
+    public enum Align { Auto, Start, Center, End, Stretch }
+    public enum TextAlign { Left, Center, Right }
+    public enum FontId { Body, Bold, Display, Typewriter, Terminal }   // Chakra Petch, Chakra Petch Bold, Bangers, Special Elite, VT323
+
+    /// <summary>
+    /// Style values. null = not set (host default / inherited from an earlier class). Styles are
+    /// merged left to right: theme classes in order, then the node's inline style.
+    /// </summary>
+    public sealed class Style
+    {
+        // layout
+        public Dir? dir;
+        public bool? wrapItems;
+        public Justify? justify;
+        public Align? align, alignSelf;
+        public float? grow, shrink, basis;
+        public float? w, h, minW, minH, maxW, maxH;
+        public float? wPct, hPct;                 // percentages of the parent (0..100)
+        public float? ml, mt, mr, mb, pl, pt, pr, pb;
+        public bool? absolute;
+        public float? left, top, right, bottom;
+        public bool? clip;                        // overflow hidden
+        public bool? hidden;                      // display none
+        // box
+        public Col? bg, borderCol;
+        public float? border, radius;             // uniform border width / corner radius
+        public float? borderB, borderT, borderL, borderR;  // per-side widths override 'border'
+        public float? opacity;
+        // text (inherited by descendants in both hosts)
+        public Col? col;
+        public float? size;
+        public FontId? font;
+        public TextAlign? textAlign;
+        public bool? wrap;                        // allow text wrapping
+        public float? spacing;                    // letter spacing
+        // transform (about the centre)
+        public float? rotate, scale, tx, ty;
+
+        public Style Merge(Style o)
+        {
+            if (o == null) return this;
+            dir = o.dir ?? dir; wrapItems = o.wrapItems ?? wrapItems; justify = o.justify ?? justify; align = o.align ?? align; alignSelf = o.alignSelf ?? alignSelf;
+            grow = o.grow ?? grow; shrink = o.shrink ?? shrink; basis = o.basis ?? basis;
+            w = o.w ?? w; h = o.h ?? h; minW = o.minW ?? minW; minH = o.minH ?? minH; maxW = o.maxW ?? maxW; maxH = o.maxH ?? maxH; wPct = o.wPct ?? wPct; hPct = o.hPct ?? hPct;
+            ml = o.ml ?? ml; mt = o.mt ?? mt; mr = o.mr ?? mr; mb = o.mb ?? mb; pl = o.pl ?? pl; pt = o.pt ?? pt; pr = o.pr ?? pr; pb = o.pb ?? pb;
+            absolute = o.absolute ?? absolute; left = o.left ?? left; top = o.top ?? top; right = o.right ?? right; bottom = o.bottom ?? bottom;
+            clip = o.clip ?? clip; hidden = o.hidden ?? hidden;
+            bg = o.bg ?? bg; borderCol = o.borderCol ?? borderCol; border = o.border ?? border; radius = o.radius ?? radius;
+            borderB = o.borderB ?? borderB; borderT = o.borderT ?? borderT; borderL = o.borderL ?? borderL; borderR = o.borderR ?? borderR;
+            opacity = o.opacity ?? opacity;
+            col = o.col ?? col; size = o.size ?? size; font = o.font ?? font; textAlign = o.textAlign ?? textAlign; wrap = o.wrap ?? wrap; spacing = o.spacing ?? spacing;
+            rotate = o.rotate ?? rotate; scale = o.scale ?? scale; tx = o.tx ?? tx; ty = o.ty ?? ty;
+            return this;
+        }
+        public Style Clone() { return new Style().Merge(this); }
+
+        // ---- fluent helpers (each returns this) ----
+        public Style Row() { dir = Dir.Row; return this; }
+        public Style Column() { dir = Dir.Column; return this; }
+        public Style Wrap() { wrapItems = true; return this; }
+        public Style Center() { justify = Justify.Center; align = Align.Center; return this; }
+        public Style J(Justify j) { justify = j; return this; }
+        public Style Al(Align a) { align = a; return this; }
+        public Style Self(Align a) { alignSelf = a; return this; }
+        public Style Grow(float g = 1) { grow = g; return this; }
+        public Style Shrink(float s = 1) { shrink = s; return this; }
+        public Style Basis(float b) { basis = b; return this; }
+        public Style W(float v) { w = v; return this; }
+        public Style H(float v) { h = v; return this; }
+        public Style Size(float width, float height) { w = width; h = height; return this; }
+        public Style WPct(float v) { wPct = v; return this; }
+        public Style HPct(float v) { hPct = v; return this; }
+        public Style Min(float? width, float? height) { minW = width ?? minW; minH = height ?? minH; return this; }
+        public Style Max(float? width, float? height) { maxW = width ?? maxW; maxH = height ?? maxH; return this; }
+        public Style Pad(float all) { pl = pt = pr = pb = all; return this; }
+        public Style Pad(float x, float y) { pl = pr = x; pt = pb = y; return this; }
+        public Style Pad(float l, float t, float r, float b) { pl = l; pt = t; pr = r; pb = b; return this; }
+        public Style Margin(float all) { ml = mt = mr = mb = all; return this; }
+        public Style Margin(float x, float y) { ml = mr = x; mt = mb = y; return this; }
+        public Style Margin(float l, float t, float r, float b) { ml = l; mt = t; mr = r; mb = b; return this; }
+        public Style Abs(float? l = null, float? t = null, float? r = null, float? b = null) { absolute = true; left = l; top = t; right = r; bottom = b; return this; }
+        public Style Fill() { absolute = true; left = 0; top = 0; right = 0; bottom = 0; return this; }
+        public Style Clip() { clip = true; return this; }
+        public Style Hide(bool hide = true) { hidden = hide; return this; }
+        public Style Bg(Col c) { bg = c; return this; }
+        public Style Border(float width, Col c) { border = width; borderCol = c; return this; }
+        public Style Radius(float r) { radius = r; return this; }
+        public Style Opacity(float o) { opacity = o; return this; }
+        public Style Color(Col c) { col = c; return this; }
+        public Style Font(FontId f, float? px = null) { font = f; size = px ?? size; return this; }
+        public Style Px(float px) { size = px; return this; }
+        public Style Text(TextAlign a) { textAlign = a; return this; }
+        public Style WrapText() { wrap = true; return this; }
+        public Style Spacing(float s) { spacing = s; return this; }
+        public Style Rotate(float deg) { rotate = deg; return this; }
+        public Style Scale(float s) { scale = s; return this; }
+        public Style Move(float x, float y) { tx = x; ty = y; return this; }
+    }
+
+    public delegate void DrawFn(Painter p, float width, float height, float time);
+
+    public sealed class VNode
+    {
+        public NodeKind kind;
+        /// <summary>Stable identity among siblings (lists!). Also the scroll-position key for Scroll nodes.</summary>
+        public string key;
+        /// <summary>Stable test/tutorial id, unique on screen (e.g. "nav.lab", "room.12", "btn.build"). Hosts expose it
+        /// (HTML: data-id) and the tutorial uses it to point at things.</summary>
+        public string id;
+        /// <summary>Space separated theme class names, resolved through <see cref="UiTheme"/>.</summary>
+        public string cls;
+        public Style style;
+        public string text;
+        public List<VNode> kids;
+
+        public Action onClick;
+        /// <summary>When true the node is dimmed and does not play the click sound; onClick still fires so a
+        /// screen can explain *why* something is unavailable.</summary>
+        public bool disabled;
+        public Action<string> onChange;           // Input
+        public string placeholder;                // Input
+        public int maxLength = 24;                // Input
+
+        public DrawFn draw;                       // Art
+        /// <summary>Art is repainted only when this string changes (or every frame when animated).</summary>
+        public string drawKey;
+        /// <summary>Repaint every frame with the running clock (use sparingly: one or two small elements).</summary>
+        public bool animated;
+
+        /// <summary>Host-driven looping animation, cheap (transform/opacity only): "" | "bob" | "pulse" | "spin" |
+        /// "wobble" | "blink" | "shake" | "float". Ignored when reduced motion is on.</summary>
+        public string anim;
+        /// <summary>One-shot entrance animation when the node first appears: "" | "pop" | "fade" | "slideup" | "slidedown" | "slideleft" | "stamp".</summary>
+        public string enter;
+        /// <summary>Click sound override ("" = silent, null = default ui_tap).</summary>
+        public string sfx;
+
+        public VNode Add(VNode child) { if (child != null) { if (kids == null) kids = new List<VNode>(); kids.Add(child); } return this; }
+        public VNode Add(IEnumerable<VNode> children) { if (children != null) foreach (var c in children) Add(c); return this; }
+        public VNode Key(string k) { key = k; return this; }
+        public VNode Id(string i) { id = i; if (key == null) key = i; return this; }
+        public VNode Cls(string c) { cls = string.IsNullOrEmpty(cls) ? c : cls + " " + c; return this; }
+        public VNode St(Style s) { style = style == null ? s : style.Merge(s); return this; }
+        public VNode On(Action click) { onClick = click; return this; }
+        public VNode Off(bool isDisabled = true) { disabled = isDisabled; return this; }
+        public VNode Anim(string a) { anim = a; return this; }
+        public VNode Enter(string e) { enter = e; return this; }
+        public VNode Sound(string s) { sfx = s; return this; }
+    }
+
+    /// <summary>Node factory. Screens write <c>V.Row("panel", child, child)</c>.</summary>
+    public static class V
+    {
+        public static VNode Box(string cls = null, params VNode[] kids) { return new VNode { kind = NodeKind.Box, cls = cls }.Add(kids); }
+        public static VNode Row(string cls = null, params VNode[] kids) { return new VNode { kind = NodeKind.Box, cls = cls, style = new Style().Row() }.Add(kids); }
+        public static VNode Text(string text, string cls = null) { return new VNode { kind = NodeKind.Text, text = text ?? "", cls = cls }; }
+        public static VNode Button(string cls, Action onClick, params VNode[] kids) { return new VNode { kind = NodeKind.Button, cls = cls, onClick = onClick }.Add(kids); }
+        public static VNode Scroll(string cls = null, params VNode[] kids) { return new VNode { kind = NodeKind.Scroll, cls = cls }.Add(kids); }
+        public static VNode Art(DrawFn draw, string drawKey, float w, float h) { return new VNode { kind = NodeKind.Art, draw = draw, drawKey = drawKey, style = new Style().Size(w, h) }; }
+        public static VNode Input(string value, Action<string> onChange, string cls = null) { return new VNode { kind = NodeKind.Input, text = value ?? "", onChange = onChange, cls = cls }; }
+        public static VNode Spacer(float grow = 1) { return new VNode { kind = NodeKind.Box, style = new Style().Grow(grow) }; }
+        public static VNode Gap(float w, float h) { return new VNode { kind = NodeKind.Box, style = new Style().Size(w, h) }; }
+    }
+
+    /// <summary>The style sheet: class name -> Style. Filled by the UI layer (Theme.cs); read by hosts.</summary>
+    public static class UiTheme
+    {
+        public static readonly Dictionary<string, Style> Classes = new Dictionary<string, Style>();
+        /// <summary>Bumped whenever Classes changes (theme switch, large-text toggle) so hosts restyle everything.</summary>
+        public static int Version;
+
+        static readonly char[] space = { ' ' };
+
+        /// <summary>The final style of a node: its classes in order, then its inline style. Never returns null.</summary>
+        public static Style Resolve(VNode n)
+        {
+            var s = new Style();
+            if (!string.IsNullOrEmpty(n.cls))
+            {
+                foreach (var c in n.cls.Split(space, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    Style cs;
+                    if (Classes.TryGetValue(c, out cs)) s.Merge(cs);
+                }
+            }
+            if (n.style != null) s.Merge(n.style);
+            return s;
+        }
+    }
+}
