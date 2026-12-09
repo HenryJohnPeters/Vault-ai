@@ -225,7 +225,7 @@ namespace Area69
         {
             new ProductDef { id = "supporter", storeId = "area69_supporter", name = "AREA 69 Supporter Edition", priceHint = "£5.99", kind = "supporter",
                 desc = "Removes all interstitial adverts, forever. Unlocks the Luxury Executive Bunker theme, gold-foil share cards, the Supporter lanyard and two extra facility save slots. Funds more irresponsible science.",
-                grants = new[] { "noads", "theme:executive", "card:gold", "slots:2", "badge:supporter" } },
+                grants = new[] { "noads", "theme:executive", "card:gold", "badge:supporter" } },
             new ProductDef { id = "theme_retro", storeId = "area69_theme_retro", name = "Retro Government Laboratory", priceHint = "£1.99", kind = "theme", desc = "Avocado walls, teak trim, beige terminals. 1974 never ended down here.", grants = new[] { "theme:retro" } },
             new ProductDef { id = "theme_disco", storeId = "area69_theme_disco", name = "Alien Disco", priceHint = "£1.99", kind = "theme", desc = "Purple, pink and far too many lights.", grants = new[] { "theme:disco" } },
             new ProductDef { id = "theme_military", storeId = "area69_theme_military", name = "Military Installation", priceHint = "£1.99", kind = "theme", desc = "Olive drab, stencilled lettering, everything at right angles.", grants = new[] { "theme:military" } },
@@ -233,8 +233,6 @@ namespace Area69
             new ProductDef { id = "theme_corporate", storeId = "area69_theme_corporate", name = "Corporate Apocalypse", priceHint = "£1.99", kind = "theme", desc = "Grey carpet tiles, motivational posters, a ping-pong table nobody uses.", grants = new[] { "theme:corporate" } },
             new ProductDef { id = "theme_circus", storeId = "area69_theme_circus", name = "Mutant Circus", priceHint = "£1.99", kind = "theme", desc = "Red and yellow stripes. Step right up.", grants = new[] { "theme:circus" } },
             new ProductDef { id = "theme_cyber", storeId = "area69_theme_cyber", name = "Cybernetic Nightmare", priceHint = "£1.99", kind = "theme", desc = "Black chrome and neon. Everything hums.", grants = new[] { "theme:cyber" } },
-            new ProductDef { id = "cos_labcoats", storeId = "area69_cos_labcoats", name = "Lab Coat Collection", priceHint = "£0.99", kind = "cosmetic", desc = "Six extra staff outfits, including 'Tweed' and 'Suspiciously Clean'.", grants = new[] { "outfits:labcoats" } },
-            new ProductDef { id = "cos_specimen", storeId = "area69_cos_specimen", name = "Specimen Accessories", priceHint = "£0.99", kind = "cosmetic", desc = "Party hats, monocles and tiny scarves for your specimens. Purely cosmetic. Entirely necessary.", grants = new[] { "accessories:specimen" } },
         };
 
         public static readonly List<ThemeDef> Themes = new List<ThemeDef>

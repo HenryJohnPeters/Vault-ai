@@ -12,10 +12,8 @@ Ten definitions. `priceHint` is display text only; real prices come from the sto
 
 | id | Store id (placeholder) | Hint | Grants (entitlement ids) |
 |---|---|---|---|
-| `supporter` | `area69_supporter` | £5.99 | `noads`, `theme:executive`, `card:gold`, `slots:2`, `badge:supporter` |
+| `supporter` | `area69_supporter` | £5.99 | `noads`, `theme:executive`, `card:gold`, `badge:supporter` |
 | `theme_retro`, `theme_disco`, `theme_military`, `theme_nuclear`, `theme_corporate`, `theme_circus`, `theme_cyber` | `area69_theme_<name>` | £1.99 each | `theme:<name>` |
-| `cos_labcoats` | `area69_cos_labcoats` | £0.99 | `outfits:labcoats` |
-| `cos_specimen` | `area69_cos_specimen` | £0.99 | `accessories:specimen` |
 
 All are one-off, non-consumable purchases. There are no consumables, currencies, subscriptions or bundles of resources.
 
@@ -26,7 +24,7 @@ What each entitlement does in code today:
 | `noads` | `NoAds` is true; `CanShowInterstitial()` always returns false |
 | `theme:<id>` | `ThemeOwned` / `EquipTheme` allow the facility theme (nine themes; `default` is free) |
 | `card:gold` | Only checked on revocation. Drawing the gold share card is presentation work |
-| `slots:2`, `badge:supporter`, `outfits:labcoats`, `accessories:specimen` | Stored only. Nothing in `Core` reads them; the extra save slots, lanyard, outfits and accessories must be honoured by the UI |
+| `badge:supporter` | The Supporter lanyard shown next to the facility name. Cosmetic only |
 
 ### Purchase flow and idempotency
 

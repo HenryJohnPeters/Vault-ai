@@ -939,7 +939,9 @@ namespace Area69.UI
             }
             if (!anyone) right.Add(V.Text("Nobody on the payroll was involved. Convenient.", "t-type c-inkdim t-wrap"));
             if (kind == "extinction" && !btRunOver && !G.S.runOver)
-                right.Add(Kit.PaperFact("Next one", "Day " + G.NextExtinctionDay() + ", in " + Fmt.Plural(G.DaysToExtinction(), "day") + ". They are nothing if not punctual.").St(new Style().Margin(0, 8, 0, 0)));
+                right.Add(Kit.PaperFact("Next one", G.ExtinctionDue() || G.DaysToExtinction() <= 0
+                    ? "Day " + G.NextExtinctionDay() + ", which has already been. It is waiting outside and it has brought a book."
+                    : "Day " + G.NextExtinctionDay() + ", in " + Fmt.Plural(G.DaysToExtinction(), "day") + ". They are nothing if not punctual.").St(new Style().Margin(0, 8, 0, 0)));
             if (btRunOver)
                 right.Add(V.Box(null, V.Text("HARDCORE: this run ends here. The records office has been informed.", "t-type c-bad t-wrap")).St(new Style().Border(2, Theme.Bad).Radius(4).Pad(8).Margin(0, 8, 0, 0)));
 
