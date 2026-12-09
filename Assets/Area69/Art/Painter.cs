@@ -114,6 +114,15 @@ namespace Area69.Art
         /// <summary>Average scale of the current transform (used to scale stroke widths).</summary>
         public float ScaleFactor { get { return (float)Math.Sqrt(Math.Abs(a * d - bb * c)); } }
 
+        /// <summary>A new painter over another backend that starts with this painter's current transform and
+        /// alpha. Lets art wrap the backend (silhouettes, measuring) without losing the caller's transform.</summary>
+        public Painter Fork(IPainterBackend backend)
+        {
+            var q = new Painter(backend);
+            q.a = a; q.bb = bb; q.c = c; q.d = d; q.e = e; q.f = f; q.alpha = alpha;
+            return q;
+        }
+
         // ---------------------------------------------------------------- paths
 
         public void Begin() { b.BeginPath(); }

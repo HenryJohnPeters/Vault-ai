@@ -35,6 +35,10 @@ namespace Area69
         {
             S = state;
             R = Rng.FromState(S.rng);
+            // Keep the saved PRNG state current after every draw: player actions between two Ticks use the
+            // generator too, and a save written at that moment must not rewind it.
+            S.rng = R.State;
+            R.OnAdvance = st => S.rng = st;
             SaveSystem.Sanitise(S);
         }
 

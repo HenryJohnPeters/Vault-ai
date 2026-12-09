@@ -48,6 +48,19 @@ namespace Area69
             return Fmt.Fill(line, FillVars(vars));
         }
 
+        /// <summary>
+        /// Picks and fills a line WITHOUT touching saved state or any random stream: the choice depends only on
+        /// the save's seed, the context and the caller's salt, so asking twice gives the same answer. Used for
+        /// things that are planned rather than said (local notifications). Returns "" for unknown contexts.
+        /// </summary>
+        public string DaveLinePeek(string context, Dictionary<string, string> vars, uint salt = 0)
+        {
+            string[] lines;
+            if (context == null || !DaveLines.Lines.TryGetValue(context, out lines) || lines == null || lines.Length == 0) return "";
+            var rng = new Rng(Rng.Mix(Rng.Mix(S.seed ^ 0xDA7Eu, Rng.Hash(context)), salt));
+            return Fmt.Fill(lines[rng.Range(0, lines.Length)], FillVars(vars));
+        }
+
         Dictionary<string, string> FillVars(Dictionary<string, string> vars)
         {
             var v = vars != null ? new Dictionary<string, string>(vars) : new Dictionary<string, string>();

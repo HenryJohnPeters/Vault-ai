@@ -75,6 +75,9 @@ namespace Area69
         public MonetState monet = new MonetState();
         public int nextId = 1;
         public PendingBattle battle;        // an interactive battle that was started but not resolved
+
+        // ---- carry-over fractions (added after v1; absent in older saves, which simply start from zero)
+        public Dictionary<string, float> xpFrac = new Dictionary<string, float>(); // unit ref -> experience earned on the job but not yet a whole point
     }
 
     // ------------------------------------------------------------------------- facility

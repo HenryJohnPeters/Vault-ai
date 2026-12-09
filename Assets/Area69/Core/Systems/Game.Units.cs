@@ -49,7 +49,8 @@ namespace Area69
         int statVer;
         readonly Dictionary<string, UnitStats> statCache = new Dictionary<string, UnitStats>();
         readonly Dictionary<string, int> statCacheVer = new Dictionary<string, int>();
-        readonly Dictionary<string, float> xpFrac = new Dictionary<string, float>();
+        /// <summary>Part-points of on-the-job experience. Lives in the save so a reload never loses or repeats any.</summary>
+        Dictionary<string, float> xpFrac { get { return S.xpFrac; } }
 
         // ------------------------------------------------------------------ lookup
 

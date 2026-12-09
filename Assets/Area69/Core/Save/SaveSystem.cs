@@ -179,6 +179,7 @@ namespace Area69
             if (s.records.runs == null) s.records.runs = new List<RunRecord>();
             if (s.achievements == null) s.achievements = new List<string>();
             if (s.stats == null) s.stats = new Dictionary<string, double>();
+            if (s.xpFrac == null) s.xpFrac = new Dictionary<string, float>();
             if (s.dave == null) s.dave = new DaveState();
             if (s.dave.modules == null) s.dave.modules = new List<string>();
             if (s.dave.lastLine == null) s.dave.lastLine = "";
@@ -235,41 +236,59 @@ namespace Area69
             s.applicants.RemoveAll(h => h == null);
             s.items.RemoveAll(it => it == null || ItemData.Get(it.def) == null);
 
-            var humanIds = new HashSet<int>(); var alienIds = new HashSet<int>(); var robotIds = new HashSet<int>(); var itemIds = new HashSet<int>();
-            for (int i = 0; i < s.humans.Count; i++) { maxId = Math.Max(maxId, s.humans[i].id); humanIds.Add(s.humans[i].id); }
-            for (int i = 0; i < s.aliens.Count; i++) { maxId = Math.Max(maxId, s.aliens[i].id); alienIds.Add(s.aliens[i].id); }
-            for (int i = 0; i < s.robots.Count; i++) { maxId = Math.Max(maxId, s.robots[i].id); robotIds.Add(s.robots[i].id); }
-            for (int i = 0; i < s.items.Count; i++) { maxId = Math.Max(maxId, s.items[i].id); itemIds.Add(s.items[i].id); }
-            for (int i = 0; i < s.applicants.Count; i++) maxId = Math.Max(maxId, s.applicants[i].id);
-            for (int i = 0; i < s.jobs.Count; i++) if (s.jobs[i] != null) maxId = Math.Max(maxId, s.jobs[i].id);
-            for (int i = 0; i < s.expeditions.Count; i++) if (s.expeditions[i] != null) maxId = Math.Max(maxId, s.expeditions[i].id);
-            for (int i = 0; i < s.incidents.Count; i++) if (s.incidents[i] != null) maxId = Math.Max(maxId, s.incidents[i].id);
-            if (s.nextId <= maxId) s.nextId = maxId + 1;
-            for (int i = 0; i < s.facility.rooms.Count; i++) if (s.facility.rooms[i].id == 0) { s.facility.rooms[i].id = s.nextId++; roomIds.Add(s.facility.rooms[i].id); }
-
-            // ---- jobs and expeditions (needed to validate "busy" markers)
             s.jobs.RemoveAll(j => j == null || string.IsNullOrEmpty(j.kind));
             s.expeditions.RemoveAll(e => e == null || WorldData.Loc(e.loc) == null);
-            var jobIds = new HashSet<int>(); var expIds = new HashSet<int>();
+            s.incidents.RemoveAll(x => x == null || string.IsNullOrEmpty(x.ev));
+
+            // Ids must be unique within each kind. A clash (a damaged or hand-edited file) is settled in favour of
+            // the first holder; the other is issued a fresh id below. Nobody is deleted over paperwork.
+            var humanIds = new HashSet<int>(); var alienIds = new HashSet<int>(); var robotIds = new HashSet<int>(); var itemIds = new HashSet<int>();
+            var jobIds = new HashSet<int>(); var expIds = new HashSet<int>(); var incidentIds = new HashSet<int>();
+            for (int i = 0; i < s.humans.Count; i++) { var h = s.humans[i]; if (h.id <= 0 || !humanIds.Add(h.id)) h.id = 0; maxId = Math.Max(maxId, h.id); }
+            for (int i = 0; i < s.applicants.Count; i++) { var h = s.applicants[i]; if (h.id <= 0 || !humanIds.Add(h.id)) h.id = 0; maxId = Math.Max(maxId, h.id); }
+            for (int i = 0; i < s.aliens.Count; i++) { var a = s.aliens[i]; if (a.id <= 0 || !alienIds.Add(a.id)) a.id = 0; maxId = Math.Max(maxId, a.id); }
+            for (int i = 0; i < s.robots.Count; i++) { var r = s.robots[i]; if (r.id <= 0 || !robotIds.Add(r.id)) r.id = 0; maxId = Math.Max(maxId, r.id); }
+            for (int i = 0; i < s.items.Count; i++) { var it = s.items[i]; if (it.id <= 0 || !itemIds.Add(it.id)) it.id = 0; maxId = Math.Max(maxId, it.id); }
+            for (int i = 0; i < s.jobs.Count; i++) { var j = s.jobs[i]; if (j.id <= 0 || !jobIds.Add(j.id)) j.id = 0; maxId = Math.Max(maxId, j.id); }
+            for (int i = 0; i < s.expeditions.Count; i++) { var e = s.expeditions[i]; if (e.id <= 0 || !expIds.Add(e.id)) e.id = 0; maxId = Math.Max(maxId, e.id); }
+            for (int i = 0; i < s.incidents.Count; i++) { var x = s.incidents[i]; if (x.id <= 0 || !incidentIds.Add(x.id)) x.id = 0; maxId = Math.Max(maxId, x.id); }
+            if (s.nextId <= maxId) s.nextId = maxId + 1;
+            for (int i = 0; i < s.facility.rooms.Count; i++) if (s.facility.rooms[i].id == 0) { s.facility.rooms[i].id = s.nextId++; roomIds.Add(s.facility.rooms[i].id); }
+            for (int i = 0; i < s.humans.Count; i++) if (s.humans[i].id == 0) { s.humans[i].id = s.nextId++; humanIds.Add(s.humans[i].id); }
+            for (int i = 0; i < s.applicants.Count; i++) if (s.applicants[i].id == 0) s.applicants[i].id = s.nextId++;
+            for (int i = 0; i < s.aliens.Count; i++) if (s.aliens[i].id == 0) { s.aliens[i].id = s.nextId++; alienIds.Add(s.aliens[i].id); }
+            for (int i = 0; i < s.robots.Count; i++) if (s.robots[i].id == 0) { s.robots[i].id = s.nextId++; robotIds.Add(s.robots[i].id); }
+            for (int i = 0; i < s.items.Count; i++) if (s.items[i].id == 0) { s.items[i].id = s.nextId++; itemIds.Add(s.items[i].id); }
+            for (int i = 0; i < s.jobs.Count; i++) if (s.jobs[i].id == 0) s.jobs[i].id = s.nextId++;
+            for (int i = 0; i < s.expeditions.Count; i++) if (s.expeditions[i].id == 0) s.expeditions[i].id = s.nextId++;
+            for (int i = 0; i < s.incidents.Count; i++) if (s.incidents[i].id == 0) s.incidents[i].id = s.nextId++;
+            // Applicants are not staff yet: nothing may refer to them.
+            for (int i = 0; i < s.applicants.Count; i++) humanIds.Remove(s.applicants[i].id);
+
+            // ---- jobs and expeditions (needed to validate "busy" markers)
+            var jobsById = new Dictionary<int, Job>(); var expsById = new Dictionary<int, Expedition>();
             for (int i = s.jobs.Count - 1; i >= 0; i--)
             {
                 var j = s.jobs[i];
                 if (j.def == null) j.def = ""; if (j.unit == null) j.unit = ""; if (j.unit2 == null) j.unit2 = ""; if (j.arg == null) j.arg = "";
-                bool needsRoom = j.kind != "dig";
+                // Excavation happens in the rock, and a robot may be assembled on any bench: every other job needs its room.
+                bool needsRoom = j.kind != "dig" && j.kind != "robot";
                 if (needsRoom && !roomIds.Contains(j.room)) { s.jobs.RemoveAt(i); continue; }
                 if (j.unit != "" && !RefExists(j.unit, humanIds, alienIds, robotIds)) { s.jobs.RemoveAt(i); continue; }
                 if (j.unit2 != "" && !RefExists(j.unit2, humanIds, alienIds, robotIds)) { s.jobs.RemoveAt(i); continue; }
                 if (j.end < j.start) j.end = j.start;
-                jobIds.Add(j.id);
+                jobsById[j.id] = j;
             }
+            // A report-less expedition that claims to be home has nothing to show and nobody to free: drop it.
+            for (int i = 0; i < s.expeditions.Count; i++) { var e = s.expeditions[i]; if (e.state != "out" && e.state != "back" && e.state != "done") e.state = "out"; }
+            s.expeditions.RemoveAll(e => e.state != "out" && e.report == null);
             for (int i = 0; i < s.expeditions.Count; i++)
             {
                 var e = s.expeditions[i];
                 if (e.squad == null) e.squad = new List<string>();
                 if (e.gear == null) e.gear = new List<int>();
                 e.squad.RemoveAll(r => !RefExists(r, humanIds, alienIds, robotIds));
-                if (e.state != "out" && e.state != "back" && e.state != "done") e.state = "out";
-                if (e.state != "out" && e.report == null) e.state = "done";
+                for (int k = e.squad.Count - 1; k >= 0; k--) if (e.squad.IndexOf(e.squad[k]) != k) e.squad.RemoveAt(k);
                 if (e.report != null)
                 {
                     var rep = e.report;
@@ -284,14 +303,17 @@ namespace Area69
                     rep.decisions.RemoveAll(d => d == null);
                     for (int k = 0; k < rep.decisions.Count; k++) if (rep.decisions[k].options == null) rep.decisions[k].options = new List<string>();
                 }
-                expIds.Add(e.id);
+                if (e.state == "out") expsById[e.id] = e;
             }
-            // An expedition that lost its whole squad to data damage simply comes home empty-handed.
-            s.expeditions.RemoveAll(e => e.state == "out" && e.squad.Count == 0);
 
             // ---- humans
-            for (int i = 0; i < s.humans.Count; i++) FixHuman(s.humans[i], s, roomIds, humanIds, itemIds, jobIds, expIds);
-            for (int i = 0; i < s.applicants.Count; i++) FixHuman(s.applicants[i], s, roomIds, humanIds, itemIds, jobIds, expIds);
+            for (int i = 0; i < s.humans.Count; i++) FixHuman(s.humans[i], s, roomIds, humanIds, itemIds, jobsById, expsById);
+            for (int i = 0; i < s.applicants.Count; i++)
+            {
+                var ap = s.applicants[i];
+                FixHuman(ap, s, roomIds, humanIds, itemIds, jobsById, expsById);
+                ap.room = -1; ap.busy = ""; ap.weapon = -1; ap.armour = -1; ap.gadget = -1; ap.cyber = -1;
+            }
 
             // ---- aliens
             for (int i = 0; i < s.aliens.Count; i++)
@@ -323,7 +345,7 @@ namespace Area69
                 if (!roomIds.Contains(a.room)) a.room = -1;
                 if (!roomIds.Contains(a.work)) a.work = -1;
                 if (!itemIds.Contains(a.gear)) a.gear = -1;
-                a.busy = FixBusy(a.busy, jobIds, expIds, true);
+                a.busy = FixBusy(a.busy, "a" + a.id, jobsById, expsById, true);
             }
 
             // ---- robots
@@ -337,7 +359,41 @@ namespace Area69
                 r.level = Math.Max(1, Math.Min(Balance.Cur.robotMaxLevel, r.level));
                 r.hp = Clean(r.hp, 1, 100, 100); r.glitch = Clean(r.glitch, 0, 100, 0);
                 if (!roomIds.Contains(r.room)) r.room = -1;
-                r.busy = FixBusy(r.busy, jobIds, expIds, false);
+                r.busy = FixBusy(r.busy, "r" + r.id, jobsById, expsById, false);
+            }
+
+            // ---- whoever a job or an expedition holds must know about it (and be held only once)
+            for (int i = s.jobs.Count - 1; i >= 0; i--)
+            {
+                var j = s.jobs[i];
+                if (j.kind == "clone") continue;            // cloning copies its subject without occupying them
+                string marker = "job:" + j.id;
+                bool ok = true;
+                if (j.unit != "" && !Hold(s, j.unit, marker)) ok = false;
+                if (ok && j.unit2 != "" && (j.unit2 == j.unit || !Hold(s, j.unit2, marker))) ok = false;
+                if (ok) continue;
+                Release(s, j.unit, marker); Release(s, j.unit2, marker);
+                jobsById.Remove(j.id);
+                s.jobs.RemoveAt(i);
+            }
+            for (int i = 0; i < s.expeditions.Count; i++)
+            {
+                var e = s.expeditions[i];
+                if (e.state != "out") continue;
+                for (int k = e.squad.Count - 1; k >= 0; k--) if (!Hold(s, e.squad[k], "exp:" + e.id)) e.squad.RemoveAt(k);
+            }
+            // An expedition that lost its whole squad to data damage simply comes home empty-handed.
+            s.expeditions.RemoveAll(e => e.state == "out" && e.squad.Count == 0);
+
+            // ---- a room cannot be "under construction" with no crew working on it
+            for (int i = 0; i < s.facility.rooms.Count; i++)
+            {
+                var room = s.facility.rooms[i];
+                if (room.state != "building" && room.state != "upgrading") continue;
+                string kind = room.state == "building" ? "build" : "upgrade";
+                bool crew = false;
+                for (int k = 0; k < s.jobs.Count; k++) if (s.jobs[k].kind == kind && s.jobs[k].room == room.id) crew = true;
+                if (!crew) room.state = "active";
             }
 
             // ---- room occupancy lists must agree with the units
@@ -355,7 +411,45 @@ namespace Area69
                 Room room = null;
                 for (int k = 0; k < s.facility.rooms.Count; k++) if (s.facility.rooms[k].id == h.room) room = s.facility.rooms[k];
                 if (room == null) h.room = -1;
-                else if (!room.staff.Contains(h.id)) room.staff.Add(h.id);
+                else if (!room.staff.Contains(h.id))
+                {
+                    var rd = RoomData.Get(room.def);
+                    int posts = rd == null || rd.slots <= 0 ? 0 : rd.slots + (room.level >= 3 ? 1 : 0) + (room.level >= 5 ? 1 : 0);
+                    if (room.staff.Count < posts) room.staff.Add(h.id); else h.room = -1;
+                }
+            }
+            for (int i = 0; i < s.facility.rooms.Count; i++)
+            {
+                var room = s.facility.rooms[i];
+                for (int k = room.staff.Count - 1; k >= 0; k--) if (room.staff.IndexOf(room.staff[k]) != k) room.staff.RemoveAt(k);
+                for (int k = room.guests.Count - 1; k >= 0; k--)
+                {
+                    Alien a = null;
+                    for (int m = 0; m < s.aliens.Count; m++) if (s.aliens[m].id == room.guests[k]) a = s.aliens[m];
+                    if (a == null || a.work != room.id || room.guests.IndexOf(room.guests[k]) != k) room.guests.RemoveAt(k);
+                }
+                for (int k = room.bots.Count - 1; k >= 0; k--)
+                {
+                    Robot b = null;
+                    for (int m = 0; m < s.robots.Count; m++) if (s.robots[m].id == room.bots[k]) b = s.robots[m];
+                    if (b == null || b.room != room.id || room.bots.IndexOf(room.bots[k]) != k) room.bots.RemoveAt(k);
+                }
+            }
+            for (int i = 0; i < s.aliens.Count; i++)
+            {
+                var a = s.aliens[i];
+                if (a.work < 0) continue;
+                Room room = null;
+                for (int k = 0; k < s.facility.rooms.Count; k++) if (s.facility.rooms[k].id == a.work) room = s.facility.rooms[k];
+                if (room == null || !room.guests.Contains(a.id)) a.work = -1;
+            }
+            for (int i = 0; i < s.robots.Count; i++)
+            {
+                var b = s.robots[i];
+                if (b.room < 0) continue;
+                Room room = null;
+                for (int k = 0; k < s.facility.rooms.Count; k++) if (s.facility.rooms[k].id == b.room) room = s.facility.rooms[k];
+                if (room == null || !room.bots.Contains(b.id)) b.room = -1;
             }
             for (int i = 0; i < s.facility.rooms.Count; i++)
             {
@@ -392,9 +486,18 @@ namespace Area69
                 }
                 if (!held) it.owner = "";
             }
+            for (int i = 0; i < s.humans.Count; i++)
+            {
+                var h = s.humans[i];
+                string r = "h" + h.id;
+                if (!Owns(s, h.weapon, r)) h.weapon = -1;
+                if (!Owns(s, h.armour, r)) h.armour = -1;
+                if (!Owns(s, h.gadget, r)) h.gadget = -1;
+                if (!Owns(s, h.cyber, r)) h.cyber = -1;
+            }
+            for (int i = 0; i < s.aliens.Count; i++) if (!Owns(s, s.aliens[i].gear, "a" + s.aliens[i].id)) s.aliens[i].gear = -1;
 
             // ---- the rest
-            s.incidents.RemoveAll(x => x == null || string.IsNullOrEmpty(x.ev));
             for (int i = 0; i < s.incidents.Count; i++)
             {
                 var inc = s.incidents[i];
@@ -425,6 +528,55 @@ namespace Area69
                 if (s.away.daveLine == null) s.away.daveLine = "";
             }
             if (s.tutorial > Tutorial.Steps.Count) s.tutorial = Tutorial.Steps.Count;
+
+            // Part-points of experience: finite, below one, and only for units that exist.
+            var fracKeys = new List<string>(s.xpFrac.Keys);
+            for (int i = 0; i < fracKeys.Count; i++)
+            {
+                float f = s.xpFrac[fracKeys[i]];
+                if (!RefExists(fracKeys[i], humanIds, alienIds, robotIds) || float.IsNaN(f) || f < 0 || f >= 1) s.xpFrac.Remove(fracKeys[i]);
+            }
+        }
+
+        /// <summary>True when the slot is empty or points at an item that names this unit as its owner.</summary>
+        static bool Owns(GameState s, int itemId, string unitRef)
+        {
+            if (itemId < 0) return true;
+            for (int i = 0; i < s.items.Count; i++) if (s.items[i].id == itemId) return s.items[i].owner == unitRef;
+            return false;
+        }
+
+        static string BusyOf(GameState s, string unitRef, out Human h, out Alien a, out Robot r)
+        {
+            h = null; a = null; r = null;
+            int id;
+            if (string.IsNullOrEmpty(unitRef) || unitRef.Length < 2 || !int.TryParse(unitRef.Substring(1), NumberStyles.Integer, CultureInfo.InvariantCulture, out id)) return null;
+            switch (unitRef[0])
+            {
+                case 'h': for (int i = 0; i < s.humans.Count; i++) if (s.humans[i].id == id) { h = s.humans[i]; return h.busy; } break;
+                case 'a': for (int i = 0; i < s.aliens.Count; i++) if (s.aliens[i].id == id) { a = s.aliens[i]; return a.busy; } break;
+                case 'r': for (int i = 0; i < s.robots.Count; i++) if (s.robots[i].id == id) { r = s.robots[i]; return r.busy; } break;
+            }
+            return null;
+        }
+
+        /// <summary>Makes a unit's busy marker match the job/expedition that names it. False if it is committed elsewhere.</summary>
+        static bool Hold(GameState s, string unitRef, string marker)
+        {
+            Human h; Alien a; Robot r;
+            string busy = BusyOf(s, unitRef, out h, out a, out r);
+            if (busy == null) return false;
+            if (busy == marker) return true;
+            if (busy != "") return false;
+            if (h != null) h.busy = marker; else if (a != null) a.busy = marker; else if (r != null) r.busy = marker;
+            return true;
+        }
+
+        static void Release(GameState s, string unitRef, string marker)
+        {
+            Human h; Alien a; Robot r;
+            if (BusyOf(s, unitRef, out h, out a, out r) != marker) return;
+            if (h != null) h.busy = ""; else if (a != null) a.busy = ""; else if (r != null) r.busy = "";
         }
 
         static bool RefExists(string r, HashSet<int> humans, HashSet<int> aliens, HashSet<int> robots)
@@ -441,17 +593,18 @@ namespace Area69
             }
         }
 
-        static string FixBusy(string busy, HashSet<int> jobIds, HashSet<int> expIds, bool alien)
+        /// <summary>A busy marker is only valid while the job or outbound expedition it names really includes the unit.</summary>
+        static string FixBusy(string busy, string unitRef, Dictionary<int, Job> jobs, Dictionary<int, Expedition> exps, bool alien)
         {
             if (string.IsNullOrEmpty(busy)) return "";
             if (alien && busy == "loose") return busy;
-            int id;
-            if (busy.StartsWith("job:") && int.TryParse(busy.Substring(4), out id) && jobIds.Contains(id)) return busy;
-            if (busy.StartsWith("exp:") && int.TryParse(busy.Substring(4), out id) && expIds.Contains(id)) return busy;
+            int id; Job j; Expedition e;
+            if (busy.StartsWith("job:") && int.TryParse(busy.Substring(4), out id) && jobs.TryGetValue(id, out j) && j.kind != "clone" && (j.unit == unitRef || j.unit2 == unitRef)) return busy;
+            if (busy.StartsWith("exp:") && int.TryParse(busy.Substring(4), out id) && exps.TryGetValue(id, out e) && e.squad.Contains(unitRef)) return busy;
             return "";
         }
 
-        static void FixHuman(Human h, GameState s, HashSet<int> roomIds, HashSet<int> humanIds, HashSet<int> itemIds, HashSet<int> jobIds, HashSet<int> expIds)
+        static void FixHuman(Human h, GameState s, HashSet<int> roomIds, HashSet<int> humanIds, HashSet<int> itemIds, Dictionary<int, Job> jobIds, Dictionary<int, Expedition> expIds)
         {
             if (string.IsNullOrEmpty(h.name)) h.name = "Somebody";
             if (h.sex != "m" && h.sex != "f") h.sex = "x";
@@ -482,7 +635,7 @@ namespace Area69
             if (!itemIds.Contains(h.armour)) h.armour = -1;
             if (!itemIds.Contains(h.gadget)) h.gadget = -1;
             if (!itemIds.Contains(h.cyber)) h.cyber = -1;
-            h.busy = FixBusy(h.busy, jobIds, expIds, false);
+            h.busy = FixBusy(h.busy, "h" + h.id, jobIds, expIds, false);
         }
 
         // ------------------------------------------------------------------ slots

@@ -69,6 +69,7 @@ namespace Area69.UI
         public FontId? font;
         public TextAlign? textAlign;
         public bool? wrap;                        // allow text wrapping
+        public bool? ellipsis;                    // single line, clipped with an ellipsis (needs a bounded width: grow/shrink or w/maxW)
         public float? spacing;                    // letter spacing
         // transform (about the centre)
         public float? rotate, scale, tx, ty;
@@ -85,7 +86,7 @@ namespace Area69.UI
             bg = o.bg ?? bg; borderCol = o.borderCol ?? borderCol; border = o.border ?? border; radius = o.radius ?? radius;
             borderB = o.borderB ?? borderB; borderT = o.borderT ?? borderT; borderL = o.borderL ?? borderL; borderR = o.borderR ?? borderR;
             opacity = o.opacity ?? opacity;
-            col = o.col ?? col; size = o.size ?? size; font = o.font ?? font; textAlign = o.textAlign ?? textAlign; wrap = o.wrap ?? wrap; spacing = o.spacing ?? spacing;
+            col = o.col ?? col; size = o.size ?? size; font = o.font ?? font; textAlign = o.textAlign ?? textAlign; wrap = o.wrap ?? wrap; ellipsis = o.ellipsis ?? ellipsis; spacing = o.spacing ?? spacing;
             rotate = o.rotate ?? rotate; scale = o.scale ?? scale; tx = o.tx ?? tx; ty = o.ty ?? ty;
             return this;
         }
@@ -128,6 +129,8 @@ namespace Area69.UI
         public Style Px(float px) { size = px; return this; }
         public Style Text(TextAlign a) { textAlign = a; return this; }
         public Style WrapText() { wrap = true; return this; }
+        /// <summary>One line, cut off with "…" when it does not fit. Makes the node shrinkable.</summary>
+        public Style Ellipsis() { ellipsis = true; wrap = false; shrink = shrink ?? 1; return this; }
         public Style Spacing(float s) { spacing = s; return this; }
         public Style Rotate(float deg) { rotate = deg; return this; }
         public Style Scale(float s) { scale = s; return this; }

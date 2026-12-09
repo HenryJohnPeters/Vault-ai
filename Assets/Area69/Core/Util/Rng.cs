@@ -11,6 +11,13 @@ namespace Area69
     {
         public uint State;
 
+        /// <summary>
+        /// Optional mirror, told the new state after every draw. The game hooks its "live" generator to the
+        /// saved state with this, so a save taken at any moment (not only straight after a Tick) resumes the
+        /// same random sequence instead of replaying numbers that were already used.
+        /// </summary>
+        public Action<uint> OnAdvance;
+
         public Rng(uint seed) { State = Scramble(seed); if (State == 0) State = 0x9E3779B9u; }
 
         /// <summary>Restores a generator from a raw saved state (no scrambling).</summary>
@@ -48,6 +55,7 @@ namespace Area69
                 uint x = State;
                 x ^= x << 13; x ^= x >> 17; x ^= x << 5;
                 State = x;
+                if (OnAdvance != null) OnAdvance(x);
                 return x;
             }
         }
