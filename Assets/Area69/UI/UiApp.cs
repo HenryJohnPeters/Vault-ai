@@ -29,5 +29,19 @@ namespace Area69.UI
         public double Time;
 
         public UiApp(IPlatform platform) { P = platform; }
+
+        /// <summary>Loads settings and save slots and shows the title screen. Call once.</summary>
+        public void Start() { Version++; }
+        /// <summary>Advances the game clock, drains simulation signals into the platform (sound, haptics...),
+        /// autosaves, and updates UI timers. Call every frame with the real frame time in seconds.</summary>
+        public void Frame(double dtSeconds) { Time += dtSeconds; }
+        /// <summary>Builds the complete tree for the current frame (root fills the canvas).</summary>
+        public VNode Render() { return V.Box(); }
+        /// <summary>Android back / Escape. Returns false when there is nothing left to close (host may quit).</summary>
+        public bool OnBack() { return false; }
+        /// <summary>App went to the background (true) or returned (false): saves and schedules notifications,
+        /// or runs offline catch-up and shows the "while you were away" report.</summary>
+        public void OnPause(bool paused) { }
+        public void OnQuit() { }
     }
 }

@@ -38,9 +38,10 @@ namespace Area69.UI
         void ApplySettings(Settings settings);
 
         // --- sharing
-        /// <summary>Renders the drawing to a PNG of the given size and opens the system share sheet with the text.
+        /// <summary>Renders the card (an ordinary VNode tree laid out at width x height logical pixels, art and
+        /// text included) to a PNG and opens the system share sheet with it and the text.
         /// done(false) when sharing is unavailable; the UI then offers "copy text" instead.</summary>
-        void Share(string title, string text, DrawFn card, int width, int height, Action<bool> done);
+        void Share(string title, string text, VNode card, int width, int height, Action<bool> done);
         void CopyText(string text);
 
         // --- store (sandbox until real products are configured; never charges on its own)
