@@ -104,7 +104,7 @@ namespace Area69.UI
             {
                 var look = hu.look; string cls = hu.cls;
                 string mood = hu.injuredUntil > g.Now ? "hurt" : hu.morale < 30 ? "angry" : hu.morale > 80 ? "happy" : "idle";
-                art = V.Art((p, ww, hh, t) => HumanArt.Draw(p, ww, hh, look, cls, t, bust, mood),
+                art = V.Art((p, ww, hh, t) => UiArt.Human(p, ww, hh, look, cls, t, bust, mood),
                     "hu:" + hu.id + ":" + cls + ":" + mood + ":" + (bust ? "b" : "f") + ":" + look.skin + "." + look.hair + "." + look.hairCol + "." + look.face + "." + look.eyes + "." + look.mouth + "." + look.extra + "." + look.outfit + "." + look.body, w, h);
             }
             else if (al != null)

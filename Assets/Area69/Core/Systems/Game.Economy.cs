@@ -60,7 +60,7 @@ namespace Area69
         /// <summary>Adds a resource, clamped to storage. Returns the amount actually stored.</summary>
         public double Gain(string id, double amount, bool ignoreCap = false)
         {
-            if (amount <= 0) return 0;
+            if (!(amount > 0)) return 0;            // also rejects NaN, which would otherwise poison the store
             double cur = Res(id);
             // "ignoreCap" rewards (loot, objectives) may overfill storage, but only so far.
             double cap = Math.Max(ignoreCap ? Cap(id) * B.overflowCap : Cap(id), cur);
@@ -71,7 +71,7 @@ namespace Area69
 
         public void Lose(string id, double amount)
         {
-            if (amount <= 0) return;
+            if (!(amount > 0)) return;              // also rejects NaN
             S.res[id] = Math.Max(0, Res(id) - amount);
         }
 

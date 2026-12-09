@@ -184,7 +184,9 @@ namespace Area69
         public bool ScrapRobot(Robot r)
         {
             if (r == null || r.busy != "" || r.favourite) return false;
+            if (!S.robots.Contains(r)) return false;      // already scrapped (stale reference): no second refund
             if (r.room >= 0) PostRobot(r.id, -1);
+            S.xpFrac.Remove(Ref(r));
             var def = ItemData.Robot(r.model);
             S.robots.Remove(r);
             if (def != null) Grant(Scale(def.cost, 0.4), true);

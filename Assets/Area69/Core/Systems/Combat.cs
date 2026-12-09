@@ -84,8 +84,12 @@ namespace Area69
         public readonly ModBag[] sideMods = { new ModBag(), new ModBag() };
         public Rng rng;
         public string kind = "patrol", modifier = "", doctrine = "balanced", title = "";
+        /// <summary>Environmental hazard of the place being fought in (LocDef.hazard: rad | tox | dark | ai | open | void), "" at home.</summary>
+        public string hazard = "";
         public int round, wave = 1, totalWaves = 1, maxRounds;
         public bool over, timedOut;
+        /// <summary>The squad chose to withdraw (as opposed to the fight running out of rounds). timedOut is set in both cases.</summary>
+        public bool withdrew;
         public int winner = -1;         // 0 = player, 1 = enemy
         public Fighter Current;
         public int captureBonus, lootBonus;
@@ -133,6 +137,8 @@ namespace Area69
             // Phobias: a human who meets their fear starts the fight rattled.
             if (f.fear != "" && f.mods.Get("fearless") <= 0)
             {
+                // Fears of a place rather than of an opponent: the dark, the open sky.
+                if (HazardFearTriggered(f.fear)) { AddStatus(null, f, "fear", 3, 0.2f, true); Ev("text", f, null, 0, "", "", f.name + " is afraid of " + FearName(f.fear).ToLowerInvariant() + "."); return; }
                 for (int i = 0; i < units.Count; i++)
                 {
                     var o = units[i];
@@ -143,6 +149,19 @@ namespace Area69
         }
 
         static string FearName(string fearId) { var d = HumanData.Fear(fearId); return d != null ? d.name : "that"; }
+
+        /// <summary>
+        /// "haz:" fears fire where the battlefield itself has that hazard. A blackout siege counts as the dark
+        /// and an air raid as the open sky, so both phobias can also matter at home.
+        /// </summary>
+        bool HazardFearTriggered(string fearId)
+        {
+            var d = HumanData.Fear(fearId);
+            if (d == null || string.IsNullOrEmpty(d.trigger) || !d.trigger.StartsWith("haz:")) return false;
+            string h = d.trigger.Substring(4);
+            if (hazard != "" && hazard == h) return true;
+            return (h == "dark" && modifier == "blackout") || (h == "open" && modifier == "airraid");
+        }
 
         static bool FearTriggered(string fearId, Fighter enemy)
         {
@@ -273,7 +292,15 @@ namespace Area69
         void NewRound()
         {
             round++;
-            if (round > maxRounds) { timedOut = true; Finish(1); return; }
+            if (round > maxRounds)
+            {
+                // Out of rounds: nobody won. Recorded as "not a victory" (winner 1) so callers that only ask
+                // "did we win?" keep working; timedOut without withdrew tells a stalemate from a retreat.
+                timedOut = true;
+                Ev("text", null, null, 0, "", "", "Neither side can finish it. The fighting peters out.");
+                Finish(1);
+                return;
+            }
             Ev("round", null, null, round);
             order.Clear();
             var alive = new List<Fighter>();
@@ -432,7 +459,7 @@ namespace Area69
         {
             if (over) return;
             for (int i = 0; i < units.Count; i++) if (units[i].side == 0 && units[i].Alive && !units[i].structure) units[i].fled = true;
-            timedOut = true;
+            timedOut = true; withdrew = true;
             Ev("text", null, null, 0, "", "", "The squad makes a tactical withdrawal.");
             Finish(1);
         }

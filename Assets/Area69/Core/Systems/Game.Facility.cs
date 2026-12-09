@@ -394,6 +394,8 @@ namespace Area69
 
         public string DemolishBlocker(Room room)
         {
+            // A stale reference (double tap, a menu left open): the room has already gone, and must not be refunded again.
+            if (room == null || !S.facility.rooms.Contains(room)) return "That room is no longer there.";
             if (room.def == "command") return "You can't demolish the Command Centre. DAVE lives there.";
             if (room.state == "building" || room.state == "upgrading") return "Wait for the crew to finish.";
             for (int i = 0; i < S.jobs.Count; i++) if (S.jobs[i].room == room.id) return "There's work in progress here.";

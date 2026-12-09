@@ -69,6 +69,7 @@ namespace Area69.Unity
             { "back", "ui_back" }, { "ui_cancel", "ui_back" },
             { "ui_popup", "ui_open" }, { "ui_modal", "ui_open" }, { "ui_show", "ui_open" },
             { "ui_dismiss", "ui_close" }, { "ui_hide", "ui_close" },
+            { "ui_tick", "turn" }, { "tick", "turn" }, { "ui_step", "turn" }, { "ui_slider", "turn" },     // slider segments: a soft wooden tick
             { "ui_select", "ui_tab" }, { "ui_nav", "ui_tab" }, { "ui_switch", "ui_toggle" }, { "ui_check", "ui_toggle" },
             { "error", "ui_error" }, { "ui_deny", "ui_error" }, { "ui_denied", "ui_error" }, { "ui_locked", "ui_error" }, { "ui_fail", "ui_error" },
             { "confirm", "ui_confirm" }, { "ui_ok", "ui_confirm" }, { "ui_success", "ui_confirm" },

@@ -67,7 +67,10 @@ namespace Area69.Unity
             if (all || s.top != p.top) st.top = Inset(s.top);
             if (all || s.right != p.right) st.right = Inset(s.right);
             if (all || s.bottom != p.bottom) st.bottom = Inset(s.bottom);
-            if (all || s.clip != p.clip) st.overflow = s.clip == true ? Overflow.Hidden : Overflow.Visible;
+            // an ellipsis needs overflow hidden + nowrap in UI Toolkit (as in CSS), so Style.ellipsis implies both
+            bool ellipsis = s.ellipsis == true;
+            if (all || s.clip != p.clip || s.ellipsis != p.ellipsis) st.overflow = s.clip == true || ellipsis ? Overflow.Hidden : Overflow.Visible;
+            if (all || s.ellipsis != p.ellipsis) st.textOverflow = ellipsis ? TextOverflow.Ellipsis : TextOverflow.Clip;
             if (all || s.hidden != p.hidden) st.display = s.hidden == true ? DisplayStyle.None : DisplayStyle.Flex;
 
             // ---- box
@@ -95,7 +98,11 @@ namespace Area69.Unity
             if (all || s.size != p.size) st.fontSize = s.size.HasValue ? new StyleLength(s.size.Value) : new StyleLength(StyleKeyword.Null);
             if (all || s.font != p.font) st.unityFontDefinition = s.font.HasValue ? HostFonts.Definition(s.font.Value) : new StyleFontDefinition(StyleKeyword.Null);
             if (all || s.textAlign != p.textAlign) st.unityTextAlign = s.textAlign.HasValue ? new StyleEnum<TextAnchor>(MapTextAlign(s.textAlign.Value)) : new StyleEnum<TextAnchor>(StyleKeyword.Null);
-            if (all || s.wrap != p.wrap) st.whiteSpace = s.wrap.HasValue ? new StyleEnum<WhiteSpace>(s.wrap.Value ? WhiteSpace.Normal : WhiteSpace.NoWrap) : new StyleEnum<WhiteSpace>(StyleKeyword.Null);
+            if (all || s.wrap != p.wrap || s.ellipsis != p.ellipsis)
+            {
+                if (ellipsis) st.whiteSpace = WhiteSpace.NoWrap;
+                else st.whiteSpace = s.wrap.HasValue ? new StyleEnum<WhiteSpace>(s.wrap.Value ? WhiteSpace.Normal : WhiteSpace.NoWrap) : new StyleEnum<WhiteSpace>(StyleKeyword.Null);
+            }
             if (all || s.spacing != p.spacing) st.letterSpacing = s.spacing.HasValue ? new StyleLength(s.spacing.Value) : new StyleLength(StyleKeyword.Null);
         }
 

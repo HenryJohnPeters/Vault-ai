@@ -246,7 +246,9 @@ namespace Area69
                 if (!EventEligible(e, offline)) continue;
                 int seen; S.eventSeen.TryGetValue(e.id, out seen);
                 pool.Add(e);
-                weights.Add(Math.Max(0.1f, e.weight) / (1f + seen));     // fresh stories first
+                float w = Math.Max(0.1f, e.weight) / (1f + seen);        // fresh stories first
+                if (IsReactorEvent(e)) w *= Math.Max(0.1f, 1f + Mod("reactor.fault"));   // Safe-ish Mode / Overclocked
+                weights.Add(w);
             }
             for (int attempt = 0; attempt < 8 && pool.Count > 0; attempt++)
             {
@@ -257,6 +259,26 @@ namespace Area69
                 pool.RemoveAt(idx); weights.RemoveAt(idx);
             }
             return null;
+        }
+
+        /// <summary>An incident that happens in a reactor: its odds follow the "reactor.fault" modifier.</summary>
+        public static bool IsReactorEvent(EventDef e)
+        {
+            if (e == null) return false;
+            for (int i = 0; i < e.cast.Count; i++) if (e.cast[i].kind == "room" && e.cast[i].room == "reactor") return true;
+            return false;
+        }
+
+        /// <summary>
+        /// How much more (or less) often incidents turn up during play because of who is on the staff: the sum
+        /// of every survivor's "incident" trait modifier (Dangerously Curious, Compulsive Button Presser…),
+        /// kept between half and double the normal rate.
+        /// </summary>
+        public float IncidentRateMult()
+        {
+            float sum = 0;
+            for (int i = 0; i < S.humans.Count; i++) sum += HumanMods(S.humans[i]).Get("incident");
+            return Math.Max(0.5f, Math.Min(2f, 1f + sum));
         }
 
         /// <summary>Fires a specific event (debug menu, tests, scripted moments). Ignores cooldowns but still needs a valid cast.</summary>
@@ -277,7 +299,7 @@ namespace Area69
             if (!TutorialDone || S.battle != null || S.runOver) return;
             if (PendingIncidentCount() >= B.maxPendingIncidents) return;
             if (OnCooldown("incident")) return;
-            incidentAccum += dtMs / 60000.0 / Math.Max(1f, B.onlineIncidentEveryMin);
+            incidentAccum += dtMs / 60000.0 / Math.Max(1f, B.onlineIncidentEveryMin) * IncidentRateMult();
             // Evaluate about once a second of play so the roll does not depend on frame rate.
             if (incidentAccum < 1.0 / (B.onlineIncidentEveryMin * 60.0)) return;
             double p = incidentAccum;

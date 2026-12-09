@@ -31,14 +31,15 @@ namespace Area69.UI
             // ---- backdrop: the wasteland above, the bunker below
             float surfaceH = 250;
             var backdrop = V.Box("fill",
-                V.Art((p, ww, hh, t) => RoomArt.DrawSurface(p, ww, hh, 0.80f, t, false), "title.surface", w, surfaceH),
+                V.Art((p, ww, hh, t) => UiArt.Surface(p, ww, hh, 0.80f, t, false), "title.surface", w, surfaceH),
                 V.Box(null).St(new Style().H(10).Bg(Theme.Hazard)),
                 V.Box(null).St(new Style().Grow(1).Bg(Theme.Bg1)));
 
             // ---- left: logo, tagline, DAVE
-            float logoW = Math.Min(artW, 640), logoH = logoW * 0.42f;
+            float logoW = Math.Min(artW, 620), logoH = 214;
             string quip = titleQuips[(int)((P.WallUtcMs() / 86400000L) % titleQuips.Length)];
             var left = V.Box(null,
+                V.Box(null).St(new Style().H(surfaceH + 10 - 24 - SafeTop)),      // the wasteland stays in view; the name goes on the bunker wall
                 V.Spacer(1),
                 Kit.Logo(logoW, logoH, true).St(new Style().Self(Align.Center)),
                 V.Text("HUMANITY'S LAST LINE OF INCOMPETENCE", "t-type t-center t-wrap").St(new Style().Color(Theme.Hazard).Spacing(3).Margin(0, 14, 0, 0).Font(FontId.Typewriter, Theme.Fs(22))),
@@ -70,6 +71,11 @@ namespace Area69.UI
             menu.Add(Kit.Btn("btn.newgame", "New Facility", () => BeginNewGame(), lastInfo != null ? "paper" : "primary", "plus").Cls("btn-wide").St(new Style().Margin(0, 0, 0, 8)));
             menu.Add(Kit.Btn("btn.files", "Save Files", OpenFiles, "paper", "save", any ? null : "No save files yet. Start a facility first.").Cls("btn-wide").St(new Style().Margin(0, 0, 0, 8)));
             menu.Add(Kit.Btn("btn.settings", "Settings", () => Go("settings"), "paper", "settings").Cls("btn-wide"));
+            menu.Add(V.Spacer());
+            menu.Add(V.Box(null,
+                V.Text("STANDING ORDERS", "t-type-sm c-ink").St(new Style().Spacing(2)),
+                V.Text("1. Do not feed the specimens.\n2. Do not let the specimens feed.\n3. Keith is not to be left alone with anything labelled BUTTON.", "t-type-sm c-inkdim t-wrap").St(new Style().Margin(0, 4, 0, 0)))
+                .St(new Style().Border(2, Theme.PaperLine).Radius(4).Pad(12, 10).Rotate(-1.2f)));
             menu.Add(V.Spacer());
             menu.Add(V.Text("Version " + P.AppVersion + "  ·  No aliens were harmed. Several were improved.", "t-type-sm c-inkdim t-center t-wrap").St(new Style().Margin(0, 12, 0, 0)));
 

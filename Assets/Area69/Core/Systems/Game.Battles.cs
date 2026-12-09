@@ -8,6 +8,8 @@ namespace Area69
     {
         public string kind = "", title = "", headline = "";
         public bool won, retreated;
+        /// <summary>The fight ran out of rounds with both sides still standing: a stalemate, neither a win nor a retreat.</summary>
+        public bool timedOut;
         public List<string> lines = new List<string>();
         public Dictionary<string, double> loot = new Dictionary<string, double>();
         public Dictionary<string, int> stock = new Dictionary<string, int>();
@@ -262,7 +264,9 @@ namespace Area69
         /// <summary>Starts a battle. kinds: patrol | extinction | capture (arg "expId:decisionIdx") | breach (arg alien id) | tutorial.</summary>
         public Battle StartBattle(string kind, string arg, List<string> squad)
         {
-            string why = SquadBlocker(squad, kind);
+            // One battle at a time: starting another must never quietly discard one that is still pending
+            // (an Extinction Event in particular cannot be dodged by starting a patrol instead).
+            string why = S.battle != null ? "Finish the current battle first." : SquadBlocker(squad, kind);
             if (why == null && kind == "patrol") why = PatrolBlocker();
             if (why == null && kind == "extinction" && !ExtinctionDue()) why = "There's nothing to defend against. Yet.";
             if (why != null) { Toast(why, "bad"); return null; }
@@ -333,6 +337,13 @@ namespace Area69
                     if (sp == null) return null;
                     int lvl = DecisionLevel(pb.arg);
                     b.title = "Capture: " + sp.name;
+                    {
+                        // The fight happens where the squad found it, hazards and all.
+                        var parts = (pb.arg ?? "").Split(':');
+                        var ex = parts.Length > 0 ? ExpeditionById(ParseInt(parts[0])) : null;
+                        var where = ex != null ? WorldData.Loc(ex.loc) : null;
+                        if (where != null) b.hazard = where.hazard;
+                    }
                     var e = SpeciesFighter(sp.id, lvl, 1f + sp.rarity * 0.12f);
                     first.Add(e);
                     break;
@@ -396,11 +407,14 @@ namespace Area69
         /// <summary>Applies the result of the active battle to the game. Call once it is over.</summary>
         public BattleOutcome FinishBattle()
         {
-            var b = ActiveBattle;
             var pb = S.battle;
+            // After a restart the pending battle has no live Battle object. It is rebuilt (and, being unfinished,
+            // counts as a withdrawal below) rather than silently forgotten: quitting the app is not a way out.
+            var b = ActiveBattle ?? (pb != null ? ResumeBattle() : null);
+            pb = S.battle;
             if (b == null || pb == null) { ActiveBattle = null; S.battle = null; return null; }
             if (!b.over) b.Retreat();
-            var o = new BattleOutcome { kind = pb.kind, title = b.title, won = b.winner == 0, retreated = b.timedOut, rounds = b.round };
+            var o = new BattleOutcome { kind = pb.kind, title = b.title, won = b.winner == 0, retreated = b.withdrew, timedOut = b.timedOut && !b.withdrew && b.winner != 0, rounds = b.round };
             int enemyLevel = 1; int enemyCount = 0;
             for (int i = 0; i < b.units.Count; i++) if (b.units[i].side == 1 && !b.units[i].summoned) { enemyLevel = Math.Max(enemyLevel, b.units[i].level); enemyCount++; }
 
@@ -441,7 +455,7 @@ namespace Area69
                 case "capture": FinishCaptureBattle(pb, b, o); break;
                 case "extinction": FinishExtinction(b, o); break;
             }
-            if (o.headline == "") o.headline = o.won ? "Victory" : (o.retreated ? "Tactical Withdrawal" : "Defeat");
+            if (o.headline == "") o.headline = o.won ? "Victory" : (o.retreated ? "Tactical Withdrawal" : (o.timedOut ? "Stalemate" : "Defeat"));
             if (pb.kind != "extinction" && pb.kind != "tutorial") Dave(o.won ? "battle_win" : "battle_lose");
             S.battle = null;
             ActiveBattle = null;
@@ -475,6 +489,13 @@ namespace Area69
                 o.lines.Add(p.title + " has been seen off. " + (o.mvp != "" ? o.mvp + " did most of the seeing." : ""));
                 AddLog("good", "Security saw off a hostile patrol (" + p.title + ").");
                 GrantOutcome(o);
+            }
+            else if (o.timedOut)
+            {
+                // Nobody won: the patrol loses interest and takes nothing.
+                o.headline = "Stand-Off";
+                o.lines.Add("Neither side could finish it. After " + o.rounds + " rounds the patrol got bored and wandered off empty-handed.");
+                AddLog("info", "Security fought a hostile patrol (" + p.title + ") to a standstill.");
             }
             else
             {

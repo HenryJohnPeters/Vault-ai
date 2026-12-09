@@ -1,0 +1,23 @@
+<!--
+  Managed code stripping rules for IL2CPP builds.
+
+  Area69.Core is preserved completely: the save system (Core/Util/Json.cs) reads and writes the
+  public FIELDS of the state and data classes by reflection, and the linker cannot see that. If a
+  field or a parameterless constructor were stripped, saves would silently lose data.
+
+  Area69.UI is preserved as a precaution: it feeds its own objects (preferences today) through
+  the same serializer. The host layer (Area69.Unity) uses no reflection: its config is read with
+  the tree parser, and MonoBehaviours / RuntimeInitializeOnLoad methods are kept by Unity itself;
+  the two entries for it below are belt and braces.
+
+  ProjectSetup also sets Managed Stripping Level to Minimal, which only strips unused code from
+  the .NET class libraries and Unity engine assemblies; this file still matters if the level is raised.
+-->
+<linker>
+  <assembly fullname="Area69.Core" preserve="all" />
+  <assembly fullname="Area69.UI" preserve="all" />
+  <assembly fullname="Area69.Unity">
+    <type fullname="Area69.Unity.Area69Boot" preserve="all" />
+    <type fullname="Area69.Unity.AppDriver" preserve="all" />
+  </assembly>
+</linker>

@@ -67,8 +67,9 @@ namespace Area69.UI
             var ring = V.Box("tut-ring").Key("tut.ring");
             if (!Theme.ReducedMotion) ring.anim = "pulse";
             n.Add(ring);
-            bool below = n.id.StartsWith("hud.") || n.id.StartsWith("res.") || n.id == "btn.back" || n.id == "nav.facility" || n.id.StartsWith("tab.");
+            bool below = n.id.StartsWith("hud.") || n.id.StartsWith("res.") || n.id == "btn.back" || n.id == "btn.close" || n.id == "nav.facility" || n.id.StartsWith("alert.");
             bool inside = n.id.StartsWith("card.") || n.id.StartsWith("cell.") || n.id.StartsWith("room.");
+            if (inside) ring.St(new Style().Fill());     // scrolled content clips: keep the ring within the node
             Col fill = Theme.Hazard, line = Theme.HazardInk;
             bool down = !below;
             var arrow = V.Art((p, w, h, t) => UiDraw.Arrow(p, w, h, down, fill, line), "tut.arrow:" + down, 44, 48);
@@ -76,7 +77,7 @@ namespace Area69.UI
             var holder = V.Box(null, arrow).Key("tut.arrow");
             if (inside) holder.St(new Style().Abs(0, 6, 0, null).Al(Align.Center));
             else if (below) holder.St(new Style().Abs(0, null, 0, -52).Al(Align.Center));
-            else holder.St(new Style().Abs(0, -52, 0, null).Al(Align.Center));
+            else holder.St(new Style().Abs(0, -52, 14, null).Al(Align.End));   // above the right-hand end, clear of whatever is centred above the button
             n.Add(holder);
         }
 
@@ -95,21 +96,22 @@ namespace Area69.UI
         {
             var def = ScreenDefOf(CurrentScreen);
             bool inGame = G != null && def != null && def.inGame;
-            VNode coach = inGame && !G.TutorialDone && !G.S.runOver ? TutorialCoach() : null;
             VNode bubble = DaveBubble();
+            // one DAVE at a time: while he is talking, the coach waits as its one-line strip
+            VNode coach = inGame && !G.TutorialDone && !G.S.runOver ? TutorialCoach(bubble != null) : null;
             if (coach == null && bubble == null) return null;
             float left = SafeLeft + (inGame && CurrentScreen == "facility" ? Theme.RailW + 12 : 12);
             float width = Math.Min(540, CanvasWidth - left - 24);
-            return V.Box(null, bubble, coach).Key("dock").St(new Style().Abs(left, null, null, SafeBottom + 12).W(width));
+            return V.Box(null, bubble, coach).Key("dock").St(new Style().Abs(left, null, null, SafeBottom + 12 + DockLift()).W(width));
         }
 
-        VNode TutorialCoach()
+        VNode TutorialCoach(bool daveTalking)
         {
             var step = G.TutorialStep;
             if (step == null) return null;
             int idx = G.S.tutorial + 1, total = Tutorial.Steps.Count;
             bool ack = step.target == "ack";
-            if (tutCollapsed && !ack)
+            if ((tutCollapsed || daveTalking) && !ack)
             {
                 var strip = V.Button("coach", () => { tutCollapsed = false; },
                     Kit.Dave(40, "smug").St(new Style().Margin(0, 0, 10, 0)),

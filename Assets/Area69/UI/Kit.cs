@@ -53,7 +53,7 @@ namespace Area69.UI
         {
             Col c = colour ?? Theme.Text;
             string id = iconId ?? "info";
-            return V.Art((p, w, h, t) => IconArt.Draw(p, w, h, id, c), "ic:" + id + ":" + c.Css(), size, size);
+            return V.Art((p, w, h, t) => UiArt.Icon(p, w, h, id, c), "ic:" + id + ":" + c.Css(), size, size);
         }
 
         public static VNode ResIcon(string resId, float size)
@@ -65,16 +65,31 @@ namespace Area69.UI
         public static VNode Dave(float size, string mood = "calm", bool animated = false)
         {
             string m = mood ?? "calm";
-            var n = V.Art((p, w, h, t) => RobotArt.DrawDave(p, w, h, m, t), "dave:" + m, size, size);
+            var n = V.Art((p, w, h, t) => UiArt.Dave(p, w, h, m, t), "dave:" + m, size, size);
             n.animated = animated && !Theme.ReducedMotion;
             return n;
         }
 
         public static VNode Logo(float w, float h, bool animated = false)
         {
+            if (!UiArt.LogoIsReal) return LogoLockup(w, h);
             var n = V.Art((p, ww, hh, t) => BrandArt.DrawLogo(p, ww, hh, t), "logo", w, h);
             n.animated = animated && !Theme.ReducedMotion;
             return n;
+        }
+
+        /// <summary>Typographic stand-in for the logo until BrandArt.DrawLogo is painted: stencilled name on a hazard plate.</summary>
+        static VNode LogoLockup(float w, float h)
+        {
+            float stripe = Math.Max(10, h * 0.07f), fs = (h - stripe) * 0.80f;
+            Func<Col, float, float, VNode> word = (c, dx, dy) => V.Text("AREA 69", null).St(S().Font(FontId.Display, fs).Color(c).Spacing(fs * 0.04f).Abs(dx, dy, null, null).W(w).Text(TextAlign.Center));
+            return V.Box(null,
+                V.Box(null,
+                    word(Col.Black.A(0.55f), 7, 7),
+                    word(Theme.HazardDark, 4, 4),
+                    word(Theme.Hazard, 0, 0)).St(S().Grow(1)),
+                V.Art((p, ww, hh, t) => UiDraw.Stripes(p, ww, hh, Theme.Hazard, Theme.HazardInk), "stripes:" + Theme.Hazard.Css(), w, stripe))
+                .St(S().Size(w, h));
         }
 
         // ------------------------------------------------------------------ surfaces
@@ -186,7 +201,7 @@ namespace Area69.UI
             float f = float.IsNaN(frac) ? 0 : Math.Max(0f, Math.Min(1f, frac));
             var bar = V.Box("bar").St(S().H(height).Radius(height / 2));
             bar.Add(V.Box("bar-fill").St(S().WPct(f * 100f).Bg(colour ?? Theme.Good)));
-            if (!string.IsNullOrEmpty(label)) bar.Add(V.Text(label, "bar-label"));
+            if (!string.IsNullOrEmpty(label)) bar.Add(V.Box(null, V.Text(label, "bar-label")).St(S().Fill().Center()));
             return bar;
         }
 

@@ -16,17 +16,17 @@ namespace Area69.Art
     {
         /// <summary>An alien, fully driven by its genome (expressed gene per slot, hues, size, pattern, lookSeed)
         /// and species silhouette. mood: idle | happy | angry | sleepy | hurt | loose.</summary>
-        public static void Draw(Painter p, float w, float h, Genome genome, string speciesId, float t, string mood = "idle") { ArtFallback.Blob(p, w, h, genome != null ? genome.hue : 120); }
+        public static void Draw(Painter p, float w, float h, Genome genome, string speciesId, float t, string mood = "idle") { DrawImpl(p, w, h, genome, speciesId, t, mood); }
         /// <summary>Unknown-specimen silhouette (codex entries not yet discovered, mutation reveal build-up).</summary>
-        public static void DrawSilhouette(Painter p, float w, float h, string speciesId) { ArtFallback.Blob(p, w, h, 260); }
+        public static void DrawSilhouette(Painter p, float w, float h, string speciesId) { SilhouetteImpl(p, w, h, speciesId); }
         /// <summary>An egg / incubation pod tinted for the genome it will hatch.</summary>
-        public static void DrawEgg(Painter p, float w, float h, int hue, int hue2, float t) { ArtFallback.Blob(p, w, h, hue); }
+        public static void DrawEgg(Painter p, float w, float h, int hue, int hue2, float t) { EggImpl(p, w, h, hue, hue2, t); }
     }
 
     public static partial class EnemyArt
     {
         /// <summary>A hostile from WorldData (EnemyDef.sig / kind / hue / size / boss / flying decide the look).</summary>
-        public static void Draw(Painter p, float w, float h, EnemyDef def, float t) { ArtFallback.Blob(p, w, h, def != null ? def.hue : 0); }
+        public static void Draw(Painter p, float w, float h, EnemyDef def, float t) { DrawImpl(p, w, h, def, t); }
     }
 
     public static partial class HumanArt

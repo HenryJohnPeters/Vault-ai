@@ -257,6 +257,32 @@ namespace Area69
             return 0;
         }
 
+        // ------------------------------------------------------------------ training manuals
+
+        /// <summary>Experience one Training Manual is worth to a unit of the given level: 40% of its next level, at least 40.</summary>
+        public int ManualXp(int level) { return Math.Max(40, (int)Math.Round(XpToNext(level) * 0.4)); }
+
+        /// <summary>Why a Training Manual cannot be given to this unit right now (null = fine).</summary>
+        public string ManualBlocker(string unitRef)
+        {
+            if (!UnitExists(unitRef)) return "Unknown unit.";
+            if (Stock("manual") <= 0) return "No Training Manuals in stock.";
+            if (UnitLevel(unitRef) >= MaxLevelOf(unitRef)) return UnitName(unitRef) + " has nothing left to learn from a book.";
+            return null;
+        }
+
+        /// <summary>Spends one Training Manual ("manual" supply) on a unit for a chunk of experience. Returns false if blocked.</summary>
+        public bool UseManual(string unitRef)
+        {
+            string why = ManualBlocker(unitRef);
+            if (why != null) { Toast(why, "bad"); return false; }
+            AddStock("manual", -1);
+            GiveXp(unitRef, ManualXp(UnitLevel(unitRef)));
+            AddStat("manuals.used");
+            Sfx("ui_stamp");
+            return true;
+        }
+
         // ------------------------------------------------------------------ items
 
         float ItemScale(Item it) { return 1f + 0.15f * it.rarity + 0.10f * it.level; }
@@ -318,6 +344,7 @@ namespace Area69
         {
             var def = ItemData.Get(it.def);
             if (def == null) return "Unknown item.";
+            if (!UnitExists(unitRef)) return "Unknown unit.";     // never hand kit to somebody who is not there
             if (UnitBusy(unitRef).StartsWith("exp")) return "They're out in the wasteland.";
             if (unitRef.StartsWith("h"))
             {

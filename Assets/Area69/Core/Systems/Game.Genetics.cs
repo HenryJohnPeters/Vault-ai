@@ -77,6 +77,13 @@ namespace Area69
 
         // ------------------------------------------------------------------ mutation: odds
 
+        /// <summary>
+        /// How many mutations can run at once. Every running laboratory or mutation chamber is a tank, and each
+        /// also adds its "slots.mutate" modifier (+1 per room level, halved while unstaffed, rounded down across
+        /// the facility). So one staffed level-1 Genetics Laboratory runs two experiments and an unstaffed one
+        /// runs one. No player-facing text states a slot count, so there is nothing to contradict; the UI should
+        /// show this number rather than the number of rooms.
+        /// </summary>
         public int MutationSlots()
         {
             int n = 0;
@@ -232,6 +239,7 @@ namespace Area69
         public MutationResult RevealMutation(Job j)
         {
             if (j == null || j.kind != "mutate" || !j.done) return null;
+            if (!S.jobs.Contains(j)) return null;         // already revealed: the same job must not mutate the specimen twice
             var a = AlienRef(j.unit);
             var c = GeneData.Catalyst(j.def);
             S.jobs.Remove(j);
@@ -549,7 +557,7 @@ namespace Area69
 
         public string HatchBlocker(Job j)
         {
-            if (j == null || j.kind != "breed" || !j.done) return "Not ready.";
+            if (j == null || j.kind != "breed" || !j.done || !S.jobs.Contains(j)) return "Not ready.";   // one egg, one hatchling
             if (!HasAlienSpace()) return "No space in containment. The egg will wait.";
             return null;
         }

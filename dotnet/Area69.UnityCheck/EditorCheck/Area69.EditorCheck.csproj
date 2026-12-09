@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- PARTIAL compile check of Assets/Area69/Editor.
+       No Unity 2022.3 UnityEditor reference assembly is available here, so this compiles the editor
+       scripts against the UnityEditor.dll / UnityEngine.dll of Unity 2021.1 from the public NuGet package
+       Unity3D.SDK (restored from nuget.org; nothing is committed). It catches syntax errors and wrong
+       member names for the long-stable editor APIs the scripts use; it does NOT prove 2022.3 behaviour.
+       Run:  dotnet build Area69.UnityCheck/EditorCheck -nologo -v q   (from the dotnet folder) -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <DefineConstants>$(DefineConstants);UNITY_EDITOR;UNITY_ANDROID</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup><Compile Include="$(A69)/Editor/**/*.cs" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Area69.Core/Area69.Core.csproj" />
+    <PackageReference Include="Unity3D.SDK" Version="2021.1.14.1" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

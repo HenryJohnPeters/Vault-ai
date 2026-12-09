@@ -345,6 +345,7 @@ namespace Area69.Unity
             int oc = olds == null ? 0 : olds.Count;
             int nc = news == null ? 0 : news.Count;
             if (oc == 0 && nc == 0) return;
+            if (nc > 0 && news.Contains(null)) { news = news.FindAll(n => n != null); nc = news.Count; }     // V.Add never stores null, but be safe
 
             VisualElement host = r.host;
             List<Rec> list = r.spare ?? new List<Rec>(nc);

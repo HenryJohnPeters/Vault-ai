@@ -104,6 +104,7 @@ namespace Area69
         {
             var def = MetaData.Objective(o.def);
             if (def == null || !ObjectiveReady(o)) return false;
+            if (!S.daily.objectives.Contains(o)) return false;   // yesterday's list (stale reference) has expired
             o.claimed = true;
             Grant(def.reward, true);
             if (def.stock != "") AddStock(def.stock, 1);
@@ -335,7 +336,10 @@ namespace Area69
         public int TradePrice(TradeOffer t)
         {
             double f = 1.25 - Rep(t.faction) / 200.0;           // −100 → ×1.75, +100 → ×0.75
-            f *= Math.Max(0.5, 1.0 - Mod("trade.rate"));
+            // The best haggler on the staff ("trade" trait modifier) improves every price a little.
+            float haggle = 0;
+            for (int i = 0; i < S.humans.Count; i++) if (IsHumanAvailable(S.humans[i])) haggle = Math.Max(haggle, HumanMods(S.humans[i]).Get("trade"));
+            f *= Math.Max(0.5, 1.0 - Mod("trade.rate") - haggle);
             return (int)Math.Max(1, Math.Ceiling(t.giveAmt * f));
         }
 

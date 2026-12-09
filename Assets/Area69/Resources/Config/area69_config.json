@@ -1,0 +1,33 @@
+{
+  "_readme": "Host configuration for AREA 69 (read by Area69.Unity.HostConfig). Plain JSON: no comments, no trailing commas. Anything containing PLACEHOLDER is ignored and the built-in default is used instead.",
+
+  "musicDiskCache": true,
+
+  "development": {
+    "_readme": "Editor and Development Builds only. Release builds never simulate anything: the store is simply unavailable and no advert is ever ready.",
+    "simulateStore": true,
+    "simulateAds": true
+  },
+
+  "iap": {
+    "_readme": "Only used when com.unity.purchasing 4.x is installed. Maps game product id -> Google Play product id. Leave as PLACEHOLDER to use the catalogue default (ProductDef.storeId in Core/Data/Meta.cs). OWNER: create these products in the Play Console first.",
+    "storeIds": {
+      "supporter": "PLACEHOLDER_area69_supporter",
+      "theme_retro": "PLACEHOLDER_area69_theme_retro",
+      "theme_disco": "PLACEHOLDER_area69_theme_disco",
+      "theme_military": "PLACEHOLDER_area69_theme_military",
+      "theme_nuclear": "PLACEHOLDER_area69_theme_nuclear",
+      "theme_corporate": "PLACEHOLDER_area69_theme_corporate",
+      "theme_circus": "PLACEHOLDER_area69_theme_circus",
+      "theme_cyber": "PLACEHOLDER_area69_theme_cyber",
+      "cos_labcoats": "PLACEHOLDER_area69_cos_labcoats",
+      "cos_specimen": "PLACEHOLDER_area69_cos_specimen"
+    }
+  },
+
+  "ads": {
+    "_readme": "Only used when the Google Mobile Ads plugin is installed. The two ids below are Google's PUBLIC TEST ad units (they never serve real adverts). OWNER: replace with your own AdMob unit ids before release, and set your AdMob app id in the plugin's settings.",
+    "androidRewardedUnitId": "ca-app-pub-3940256099942544/5224354917",
+    "androidInterstitialUnitId": "ca-app-pub-3940256099942544/1033173712"
+  }
+}

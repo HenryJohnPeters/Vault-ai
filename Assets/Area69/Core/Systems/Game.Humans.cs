@@ -591,6 +591,13 @@ namespace Area69
             return true;
         }
 
+        void RepeatTraining(string unitRef, string courseId)
+        {
+            var all = Courses(unitRef);
+            for (int i = 0; i < all.Count; i++)
+                if (all[i].id == courseId && all[i].blocker == null) { StartTraining(unitRef, courseId); return; }
+        }
+
         void FinishTraining(Job j)
         {
             SetBusy(j.unit, "");
@@ -614,6 +621,9 @@ namespace Area69
             AddLog("good", name + " has completed training.");
             if (!quiet) { Toast(First(name) + " has completed training.", "good"); Sfx("levelup"); }
             Emit("notifydone", "training", j.unit);
+            // Standing Orders: the same course starts again while it can be paid for. Never during offline
+            // catch-up, so a long absence cannot quietly spend the stores.
+            if (Mod("auto.repeat") > 0 && !quiet && UnitExists(j.unit)) RepeatTraining(j.unit, j.def);
             if (Mod("auto.assign") > 0) AutoAssign();
         }
 
@@ -648,7 +658,7 @@ namespace Area69
 
         public string RevealCloneBlocker(Job j)
         {
-            if (j == null || j.kind != "clone" || !j.done) return "Not ready.";
+            if (j == null || j.kind != "clone" || !j.done || !S.jobs.Contains(j)) return "Not ready.";   // one vat, one clone
             if (S.humans.Count >= PopCap()) return "No free bed for the clone. It is waiting in the vat, tapping on the glass.";
             return null;
         }

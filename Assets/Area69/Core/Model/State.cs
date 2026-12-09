@@ -273,6 +273,7 @@ namespace Area69
         public ExpReport report;
         public bool doubled;                // rewarded-ad doubling already applied
         public bool hot;                    // launched during a dynamic opportunity
+        public bool delayed;                // the report is written but the squad is still on its way home (a "time+" story beat)
     }
 
     public sealed class ExpReport

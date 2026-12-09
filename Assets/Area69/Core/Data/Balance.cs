@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Area69
@@ -10,6 +11,29 @@ namespace Area69
     public sealed class Balance
     {
         public static Balance Cur = new Balance();
+
+        /// <summary>
+        /// Overlays tuning values from JSON (same member names as this class) onto the current balance. The host
+        /// calls this once at boot with the text of Resources/Config/balance.json, if that file exists. Unknown
+        /// members are ignored and members that are absent keep their defaults. Returns false, changing nothing,
+        /// when the text is empty or is not a JSON object.
+        /// </summary>
+        public static bool LoadOverlay(string json)
+        {
+            if (string.IsNullOrEmpty(json) || json.Trim().Length == 0 || json.TrimStart()[0] != '{') return false;
+            var next = new Balance();
+            try
+            {
+                // Start from the live values so that two overlays can be layered, and apply to a copy so a
+                // malformed file cannot leave the balance half-changed.
+                Json.Overlay(Json.Write(Cur), next);
+                Json.Overlay(json, next);
+            }
+            catch (Exception) { return false; }
+            if (next.researchTierTime == null || next.researchTierTime.Length == 0) next.researchTierTime = Cur.researchTierTime;
+            Cur = next;
+            return true;
+        }
 
         // ---- time & offline
         public float offlineCapHours = 10f;          // production catch-up cap (extended by DAVE modules / research)
@@ -30,7 +54,6 @@ namespace Area69
         public float humanFood = 0.30f;
         public float humanWater = 0.30f;
         public float alienBiomass = 0.25f;
-        public float robotPower = 2f;
 
         // ---- base storage
         public float baseCapBasic = 400f;            // food, water
@@ -70,7 +93,6 @@ namespace Area69
 
         // ---- genetics
         public float mutateBaseSec = 900f;
-        public float mutateInstabilityGain = 9f;
         public float sideEffectBase = 0.10f;         // + instability/200
         public float rareGeneBase = 0.07f;
         public float breedBaseSec = 900f;
@@ -96,7 +118,6 @@ namespace Area69
 
         // ---- extinction events
         public int extinctionEvery = 7;
-        public float extinctionScalePerEvent = 0.34f;
         public float extinctionLossPct = 0.25f;      // share of basic resources lost on defeat
         public int defenceSquadMax = 5;
 

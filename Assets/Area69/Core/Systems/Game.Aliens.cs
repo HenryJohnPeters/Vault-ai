@@ -588,7 +588,9 @@ namespace Area69
         public bool ReleaseAlien(Alien a)
         {
             if (a == null || a.busy != "" || a.favourite) return false;
+            if (!S.aliens.Contains(a)) return false;      // already released (stale reference): no second DNA sample
             if (a.work >= 0) PostAlien(a.id, -1);
+            S.xpFrac.Remove(Ref(a));
             ReleaseItemsOf(Ref(a));
             S.aliens.Remove(a);
             Gain("dna", 10 + a.level * 4 + AlienRarity(a) * 15, true);

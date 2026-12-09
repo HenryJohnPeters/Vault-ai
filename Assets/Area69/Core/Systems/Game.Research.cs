@@ -238,7 +238,7 @@ namespace Area69
         {
             if (it == null || it.owner != "") return false;
             var def = ItemData.Get(it.def);
-            S.items.Remove(it);
+            if (!S.items.Remove(it)) return false;        // already salvaged (stale reference): no second pay-out
             double scrap = 15 * (def != null ? def.tier : 1) * (1 + it.rarity);
             Gain("scrap", scrap, true);
             if (it.rarity >= 2) Gain("circuits", it.rarity, true);

@@ -32,7 +32,7 @@ namespace Area69.Unity
         /// <summary>Keys become file names: anything outside [A-Za-z0-9._-] is replaced, so a key can never escape the folder.</summary>
         public static string FileNameFor(string key)
         {
-            if (string.IsNullOrEmpty(key)) return "_";
+            if (string.IsNullOrEmpty(key)) return "_.sav";
             var sb = new StringBuilder(key.Length + 4);
             for (int i = 0; i < key.Length && sb.Length < 96; i++)
             {

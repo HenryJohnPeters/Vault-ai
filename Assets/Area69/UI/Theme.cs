@@ -224,7 +224,7 @@ namespace Area69.UI
             // ---- bars
             C("bar", S().H(18).Radius(9).Bg(Bg0).Border(2, LineSoft).Clip());
             C("bar-fill", S().Abs(0, 0, null, 0).Bg(Good).Radius(7));
-            C("bar-label", S().Fill().Center().Font(FontId.Bold, Fs(13)).Color(Text));
+            C("bar-label", S().Font(FontId.Bold, Fs(13)).Color(Text));
 
             // ---- chrome
             C("hud", S().Row().Al(Align.Center).H(HudH).Bg(Bg0).Pad(8, 4));
@@ -247,7 +247,7 @@ namespace Area69.UI
             C("toast-warn", S().Border(2, Hazard));
             C("dave-bubble", S().Row().Bg(Col.Hex(0x061c20)).Border(3, Cyan).Radius(14).Pad(12));
             C("coach", S().Bg(Col.Hex(0x061c20)).Border(3, Cyan).Radius(14));
-            C("tut-ring", S().Fill().Border(4, Hazard).Radius(12));
+            C("tut-ring", S().Abs(-5, -5, -5, -5).Border(4, Text).Radius(14));
             C("tut-arrow", S().Abs(null, -44, null, null).Self(Align.Center));
 
             // ---- inputs

@@ -1,7 +1,18 @@
 {
   "name": "Area69.Unity",
   "rootNamespace": "",
-  "references": ["Area69.Core","Area69.Art","Area69.Synth","Area69.UI"],
+  "references": [
+    "Area69.Core",
+    "Area69.Art",
+    "Area69.Synth",
+    "Area69.UI",
+    "Unity.Notifications.Android",
+    "UnityEngine.Purchasing",
+    "UnityEngine.Purchasing.Stores",
+    "Unity.Services.Core",
+    "GoogleMobileAds",
+    "GoogleMobileAds.Ump"
+  ],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,
@@ -9,6 +20,10 @@
   "precompiledReferences": [],
   "autoReferenced": true,
   "defineConstraints": [],
-  "versionDefines": [],
+  "versionDefines": [
+    { "name": "com.unity.mobile.notifications", "expression": "2.0.0", "define": "A69_NOTIFICATIONS" },
+    { "name": "com.unity.purchasing", "expression": "[4.8.0,5.0.0)", "define": "A69_UNITY_IAP" },
+    { "name": "com.google.ads.mobile", "expression": "8.5.0", "define": "A69_ADMOB" }
+  ],
   "noEngineReferences": false
 }

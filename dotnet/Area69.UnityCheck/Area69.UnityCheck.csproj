@@ -1,8 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Compiles the engine-facing layer against Unity 2022.3 reference assemblies placed in dotnet/refs
-       (not committed). This only proves the code compiles against the real API surface. -->
+       (not committed). This only proves the code compiles against the real API surface.
+       NOT covered: anything behind A69_NOTIFICATIONS / A69_UNITY_IAP / A69_ADMOB (those SDK packages are
+       not available here), and Assets/Area69/Editor (see EditorCheck/ for a partial check). -->
   <PropertyGroup><TargetFramework>netstandard2.1</TargetFramework><DefineConstants>$(DefineConstants);UNITY_2022_3_OR_NEWER;UNITY_ANDROID</DefineConstants></PropertyGroup>
-  <ItemGroup><Compile Include="$(A69)/Unity/**/*.cs" /></ItemGroup>
+  <ItemGroup>
+    <Compile Include="$(A69)/Unity/**/*.cs" />
+    <!-- Stand-ins for types the desktop reference assemblies lack (UnityEngine.Handheld). Not part of the game. -->
+    <Compile Include="CheckShims.cs" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Area69.Core/Area69.Core.csproj" />
     <ProjectReference Include="../Area69.Art/Area69.Art.csproj" />

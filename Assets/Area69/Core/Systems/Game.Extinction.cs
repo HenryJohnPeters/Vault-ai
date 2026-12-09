@@ -125,9 +125,9 @@ namespace Area69
             {
                 case "sabotage": return "Defence structures start the battle at reduced strength. A Hacking Department limits the damage.";
                 case "tunnels": return "They come up through the floor: your back row is exposed from the first round.";
-                case "airraid": return "Flying attackers ignore the front line. Bring units that can hit the back row.";
+                case "airraid": return "Every third round the defenders' back row is bombed for 6% of its health. Keep the healers busy, or fight from the front.";
                 case "regenerate": return "The attackers heal a little every round. Burn, poison and focused fire are your friends.";
-                case "blackout": return "The lights are out: accuracy suffers for anyone without night vision.";
+                case "blackout": return "The lights are out: your squad starts the battle slowed while everyone finds a torch. Defence structures are unaffected.";
                 case "swarm": return "Every wave arrives with an extra body.";
                 default: return "";
             }
@@ -181,6 +181,17 @@ namespace Area69
             S.day.extinctionWon = o.won;
             cachedExt = null;
             AddStat("extinctions.fought");
+            if (!o.won && o.timedOut)
+            {
+                // The attackers ran out of time before they ran out of defenders: the line held. No spoils, no
+                // looting, and (in Hardcore) no end of the run. It is not counted as a victory for the score.
+                AddStat("extinctions.held");
+                o.headline = "THE LINE HELD";
+                o.lines.Add(ext.name + " could not break through. After " + o.rounds + " rounds the attackers gave up and went home. Nothing was won, and nothing was taken.");
+                o.lines.Add("The next Extinction Event is in " + Fmt.Plural(Math.Max(0, DaysToExtinction()), "day") + ".");
+                AddLog("info", "EXTINCTION EVENT HELD OFF: " + ext.name + " (day " + day + "). A draw, but everyone is still here.");
+                return;
+            }
             if (o.won)
             {
                 S.day.extinctionsSurvived++;

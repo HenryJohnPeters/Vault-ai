@@ -214,7 +214,7 @@ namespace Area69
             Ac("pop_30", "A Small Town", "population", 30, 4000, "House 30 survivors."),
             Ac("robots_5", "Second-Hand Army", "robots", 5, 1500, "Own 5 robots."),
             Ac("research_20", "Well Read", "research.done", 20, 1500, "Complete 20 research projects."),
-            Ac("research_all", "Know-It-All", "research.done", 58, 10000, "Complete every research project."),
+            Ac("research_all", "Know-It-All", "research.done", ResearchData.All.Count, 10000, "Complete every research project."),   // target follows the tree
             Ac("kills_200", "Pest Control", "kills", 200, 2000, "Defeat 200 enemies."),
             Ac("incidents_25", "Incident Prone", "incidents.resolved", 25, 800, "Resolve 25 incidents."),
             Ac("love", "Office Romance", "romances", 1, 300, "Two members of staff fall in love. HR has been informed."),

@@ -59,7 +59,7 @@ namespace Area69.Art
         {
             if (p == null) return;
             var rig = new Rig(null, speciesId);
-            var ink = Col.Hex(0x1b2430);
+            var ink = Col.Hex(0x3a4856);
             Ak.FitDraw(p, w, h, q => rig.Paint(q, 0f, Idle),
                 q => rig.Paint(q.Fork(new MonoBackend(q.Backend, ink)), 0f, Idle), 0.92f, 0.06f, 0.6f);
             // The question mark of an unfiled dossier.
@@ -67,11 +67,11 @@ namespace Area69.Art
             p.Save();
             p.Translate(w * 0.5f, h * 0.5f);
             p.Scale(s / 100f);
-            var qc = Col.Hex(0x8fa3b5);
+            var qc = Col.Hex(0xb9c7d4);
             p.D("M-9 -12 C-9 -24 9 -24 9 -12 C9 -4 0 -4 0 4");
-            p.Stroke(ink, 10f);
+            p.Stroke(Col.Hex(0x1b2430), 10f);
             p.Stroke(qc, 5f);
-            p.Circle(0, 14, 5.4f, ink);
+            p.Circle(0, 14, 5.4f, Col.Hex(0x1b2430));
             p.Circle(0, 14, 3f, qc);
             p.Restore();
         }
@@ -321,12 +321,12 @@ namespace Area69.Art
                         shV = 0.38f; chestV = 0.2f;
                         break;
                     case "slug":
-                        slug = true; W = 38; H = 41;
-                        pts = new[] { -22f, -41, -12, -37, -6, -27, 6, -23, 22, -18, 35, -9, 43, -2.5f, 30, 0, 0, 0, -22, 0, -33, -6, -34.5f, -20, -32, -34 };
+                        slug = true; W = 32; H = 47;
+                        pts = new[] { -14f, -47, -3.5f, -42, 1, -30, 9, -23, 22, -18, 31, -10, 37, -3f, 27, 0, 0, 0, -18, 0, -27.5f, -5, -28.5f, -21, -26.5f, -37 };
                         for (int i = 0; i < pts.Length; i++) pts[i] += r.Range(-0.7f, 0.7f) * (pts[i | 1] > -1.5f ? 0f : 1f);
                         break;
                     default: // blob
-                        Profile(25.5f, 47, r, 0.5f, 0.02f, 0.86f, 0.22f, 1.0f, 0.58f, 0.95f, 0.88f, 0.56f, 1.0f);
+                        Profile(25.5f, 47, r, 0.44f, 0.02f, 0.8f, 0.2f, 1.0f, 0.6f, 0.96f, 0.88f, 0.6f, 1.0f);
                         faceV = 0.63f; faceS = 1f; shV = 0.42f; chestV = 0.22f;
                         break;
                 }
@@ -336,11 +336,11 @@ namespace Area69.Art
                 float topY = -lift - H;
                 if (slug)
                 {
-                    faces.Add(new[] { -21.5f, -lift - 27.5f, 0.74f });
-                    tops.Add(new[] { -22f, -lift - 41f });
-                    shY = -lift - 13; shLx = -33.5f; shRx = -10;
-                    hipX = 22; chestX = 9; chestY = -lift - 11; chestS = 0.8f;
-                    backX = 13; backY = -lift - 21; cx = 3; cy = -lift - 14;
+                    faces.Add(new[] { -13.5f, -lift - 31.5f, 0.84f });
+                    tops.Add(new[] { -13.5f, -lift - 47f });
+                    shY = -lift - 11; shLx = -27.5f; shRx = -1;
+                    hipX = 18; chestX = 12; chestY = -lift - 10; chestS = 0.78f;
+                    backX = 13; backY = -lift - 19; cx = 3; cy = -lift - 15;
                 }
                 else if (twin)
                 {
@@ -381,7 +381,7 @@ namespace Area69.Art
             /// <summary>A random point at least m inside the body outline (falls back to the centre).</summary>
             void RandIn(Rng r, float m, out float x, out float y)
             {
-                float x0 = slug ? -34 : -W, x1 = slug ? 42 : W, y1 = -lift, y0 = -lift - H;
+                float x0 = slug ? -29 : -W, x1 = slug ? 37 : W, y1 = -lift, y0 = -lift - H;
                 for (int i = 0; i < 24; i++)
                 {
                     x = r.Range(x0, x1); y = r.Range(y0, y1);
@@ -456,7 +456,7 @@ namespace Area69.Art
 
                 bool hover = legs == "hover";
                 float shadowK = hover ? 0.72f : 1f;
-                float sw = (slug ? 36f : Math.Max(15f, HalfAt(-lift - 4) + 7f)) * shadowK;
+                float sw = (slug ? 33f : Math.Max(15f, HalfAt(-lift - 4) + 7f)) * shadowK;
                 p.Ellipse(slug ? 3 : 0, 0, sw, 3.2f, Col.Black.A(hover ? 0.12f : 0.2f));
 
                 p.Save();
@@ -487,6 +487,7 @@ namespace Area69.Art
                 if (legs == "wheels") Legs();
                 if (slug) Arms();
                 brainLift = Brain();
+                SigPreFace();
                 for (int i = 0; i < faces.Count; i++) Mouth(i);
                 for (int i = 0; i < faces.Count; i++) Eyes(i);
                 SigFace();
@@ -792,7 +793,7 @@ namespace Area69.Art
             void Highlight(float alpha)
             {
                 p.Begin();
-                if (slug) p.AddEllipseRot(-27, -lift - 33, 1.8f, 4.2f, 25);
+                if (slug) p.AddEllipseRot(-21, -lift - 40, 1.8f, 4.2f, 25);
                 else if (twin) { p.AddEllipseRot(-19, -lift - 47, 1.6f, 3.8f, 30); p.AddEllipseRot(6, -lift - 47, 1.6f, 3.8f, 30); }
                 else
                 {
@@ -854,7 +855,7 @@ namespace Area69.Art
                     case Loose:
                         // speed lines: it has somewhere to be
                         p.Begin();
-                        float sx0 = (slug ? 44 : W + 8);
+                        float sx0 = (slug ? 40 : W + 8);
                         for (int i = 0; i < 3; i++) { float yy = cy - 12 + i * 11; p.MoveTo(sx0 + i * 2, yy); p.LineTo(sx0 + 10 - i * 2, yy + 1.5f); }
                         p.Stroke(Col.White.A(0.75f), 1.6f);
                         break;

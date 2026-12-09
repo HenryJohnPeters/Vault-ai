@@ -57,7 +57,7 @@ namespace Area69
 
         // Mod keys understood by AlienSystem: hp atk def spd int (percent, 0.10 = +10%) · gather research detect stealth dig heal
         // (flat skill points) · food (upkeep multiplier add) · contain (difficulty add) · power (flat supply) · instab (passive gain/min)
-        // · fly (flag) · radres toxres coldres aires darkres (0..1 hazard resistance) · cute (morale) · evade crit (flat chance)
+        // · fly (flag) · radres toxres aires darkres (0..1 hazard resistance) · cute (morale) · evade crit (flat chance)
         public static readonly List<GeneDef> Genes = new List<GeneDef>
         {
             // ---------------------------------------------------------------- body
@@ -72,8 +72,8 @@ namespace Area69
 
             // ---------------------------------------------------------------- skin
             G("skin", "smooth", "Smooth", 3, 0, "", "Wipe-clean.", ""),
-            G("skin", "scaly", "Scaly", 3, 0, "", "Natural armour.", "Sheds. Everywhere.", "def", 0.12f, "coldres", -0.1f),
-            G("skin", "furry", "Furry", 2, 0, "", "Warm, strokeable, good for morale.", "Blocks every drain in the facility.", "coldres", 0.6f, "cute", 2f, "hp", 0.05f),
+            G("skin", "scaly", "Scaly", 3, 0, "", "Natural armour.", "Sheds. Everywhere.", "def", 0.12f),
+            G("skin", "furry", "Furry", 2, 0, "", "Warm, strokeable, good for morale.", "Blocks every drain in the facility.", "cute", 2f, "hp", 0.05f),
             G("skin", "slimy", "Slimy", 2, 1, "", "Enemies struggle to get a grip.", "So do the handlers.", "evade", 0.10f, "toxres", 0.3f, "contain", 7f),
             G("skin", "armoured", "Armour Plated", 2, 1, "", "Shrugs off small-arms fire and most criticism.", "Slow, loud, itchy underneath.", "def", 0.32f, "spd", -0.14f, "stealth", -3f),
             G("skin", "radioactive", "Radioactive", 2, 2, "radaura", "Generates electricity and irradiates attackers.", "Staff nearby require lead underpants.", "power", 5f, "radres", 1f, "contain", 10f, "cute", -2f, "atk", 0.06f),

@@ -93,6 +93,7 @@ namespace Area69
             p.seconds = Duration(baseSec / (1.0 + Mod("exp.speed") + SquadSum(squad, "exp.speed")), null) / 1000.0;
             int eaters = 0;
             for (int i = 0; i < squad.Count; i++) if (!squad[i].StartsWith("r")) eaters++;
+            // "supplies" is a reduction (e.g. −0.25 for a quartermaster): the best one in the squad sets the ration, hence Min.
             float sup = 0; for (int i = 0; i < squad.Count; i++) sup = Math.Min(sup, StatsOf(squad[i]).Get("supplies"));
             double supplyMult = Math.Max(0.4, 1.0 + sup);
             p.food = (int)Math.Ceiling(eaters * loc.secs[tier] / 60.0 * 0.12 * supplyMult);
@@ -209,6 +210,8 @@ namespace Area69
         void ResolveExpedition(Expedition e)
         {
             var loc = WorldData.Loc(e.loc);
+            // Second leg of a delayed return: everything was decided the first time round.
+            if (e.delayed && e.report != null) { CompleteReturn(e, loc); return; }
             var rep = new ExpReport();
             e.report = rep;
             e.state = "back";
@@ -221,7 +224,7 @@ namespace Area69
             int level = LocLevel(loc, e.tier, e.risk);
             var hp = new Dictionary<string, float>();
             for (int i = 0; i < squad.Count; i++) hp[squad[i]] = 1f;
-            float detect = SquadSum(squad, "detect");
+            float detect = SquadSum(squad, "detect") * (1f + Mod("exp.scout"));     // drone hangars and scout drones sharpen everyone's eyes
             float lootMult = 1f, xpMult = 1f;
 
             // --- environmental hazard
@@ -250,13 +253,17 @@ namespace Area69
             // --- encounters, fought with the real battle engine
             int encounters = 1 + e.tier + (e.objective == "hunt" ? 1 : 0) + (loc.hazard == "open" && detect < 6 ? 1 : 0);
             if (e.risk == "cautious" && encounters > 1 && rng.Chance(0.5f)) encounters--;
+            // Stealth: a quiet squad can slip past one encounter; a loud one attracts an extra.
+            float stealth = SquadSum(squad, "stealth") / Math.Max(1, squad.Count);
+            if (stealth > 0 && encounters > 1) { if (rng.Chance(Math.Min(0.5f, stealth * 0.05f))) { encounters--; rep.lines.Add("The squad slipped past something large without being noticed."); } }
+            else if (stealth < 0) { if (rng.Chance(Math.Min(0.5f, -stealth * 0.05f))) { encounters++; rep.lines.Add("The squad was not quiet. Something came to see what the noise was."); } }
             bool ambushProof = SquadMaxOf(squad, "ambushproof") > 0;
             bool routed = false;
             int totalKills = 0;
             for (int n = 0; n < encounters && !routed; n++)
             {
                 if (n == 0 && ambushProof && rng.Chance(0.6f)) { rep.lines.Add("The scouts spotted an ambush early and the squad walked round it."); continue; }
-                var b = new Battle(rng.NextU()) { kind = "expedition", doctrine = e.strategy };
+                var b = new Battle(rng.NextU()) { kind = "expedition", doctrine = e.strategy, hazard = loc.hazard };
                 int alive = 0;
                 for (int i = 0; i < squad.Count; i++)
                 {
@@ -304,7 +311,9 @@ namespace Area69
                 {
                     routed = true;
                     rep.retreated = true;
-                    rep.lines.Add("Ran into " + who + " and came off worse. The squad grabbed what it could and legged it.");
+                    // Out of rounds is still an early trip home, but nobody "came off worse".
+                    if (b.timedOut && !b.withdrew) rep.lines.Add("Ran into " + who + ". Neither side could finish it, so the squad broke off and headed home early.");
+                    else rep.lines.Add("Ran into " + who + " and came off worse. The squad grabbed what it could and legged it.");
                 }
             }
             AddStat("kills", totalKills);
@@ -326,6 +335,8 @@ namespace Area69
             }
             int beats = Math.Min(pool.Count, 1 + e.tier);
             double bonusData = 0, bonusDna = 0;
+            long lateMs = 0;
+            long tripMs = Math.Max(0, e.end - e.start);
             for (int n = 0; n < beats; n++)
             {
                 int k = rng.Range(0, pool.Count);
@@ -341,6 +352,8 @@ namespace Area69
                     case "loot-": lootMult -= 0.10f; break;
                     case "xp": xpMult += 0.2f; break;
                     case "hurt": { string u = squad[rng.Range(0, squad.Count)]; hp[u] = Math.Max(0.1f, hp[u] - 0.15f); break; }
+                    // A detour: the squad gets home late (15% of the trip per mishap, between half a minute and half an hour).
+                    case "time+": lateMs += Math.Max(30000L, Math.Min(30 * 60000L, (long)(tripMs * 0.15))); break;
                     case "data": bonusData += 10 + level * 2; break;
                     case "dna": bonusDna += 8 + level * 2; break;
                     case "morale": for (int i = 0; i < human.Count; i++) { var hh = HumanRef(human[i]); if (hh != null) hh.morale = Math.Min(100, hh.morale + 4); } break;
@@ -423,14 +436,32 @@ namespace Area69
                     rep.hurt[u] = (int)Math.Round(mins);
                 }
             }
+            Gain("medicine", medsLeft, true);        // unused medkits come home
+            rep.headline = rep.retreated ? "They came back. Most of them. Quickly." : (rep.score >= 85 ? "A triumph, by local standards." : (rep.score >= 60 ? "Mission accomplished." : "Could have gone worse."));
+            if (lateMs > 0)
+            {
+                // Held up on the way back. The outcome is settled, but nobody is home (or free) until the new time.
+                e.state = "out";
+                e.delayed = true;
+                e.end = S.clock + Math.Min(lateMs, 60 * 60000L);
+                return;
+            }
+            CompleteReturn(e, loc);
+        }
+
+        /// <summary>The squad walks back through the blast door: frees everyone, applies injuries, files the report.</summary>
+        void CompleteReturn(Expedition e, LocDef loc)
+        {
+            var rep = e.report;
+            e.state = "back";
+            e.delayed = false;
             FreeSquad(e);
             foreach (var kv in rep.hurt) Injure(kv.Key, kv.Value);
-            Gain("medicine", medsLeft, true);        // unused medkits come home
+            if (loc == null) return;
 
             int visits; S.locVisits.TryGetValue(e.loc, out visits);
             S.locVisits[e.loc] = visits + 1;
             AddStat("exp.done");
-            rep.headline = rep.retreated ? "They came back. Most of them. Quickly." : (rep.score >= 85 ? "A triumph, by local standards." : (rep.score >= 60 ? "Mission accomplished." : "Could have gone worse."));
             AddLog(rep.retreated ? "bad" : "good", "The expedition to " + loc.name + " has returned. " + rep.headline);
             if (!quiet)
             {
@@ -551,6 +582,15 @@ namespace Area69
             return loc == null ? 1 : Math.Max(1, (int)Math.Round(loc.danger * 0.6f));
         }
 
+        /// <summary>
+        /// Chance that a capture fight which was not won still brings the specimen home, from the number of
+        /// times it was netted during the battle (Battle.captureBonus). Nothing without a net.
+        /// </summary>
+        public static float CaptureAfterLossChance(int netsLanded)
+        {
+            return netsLanded <= 0 ? 0f : Math.Min(0.75f, 0.30f * netsLanded);
+        }
+
         public float NetChance(string speciesId, List<string> squad)
         {
             var sp = SpeciesData.Get(speciesId);
@@ -563,6 +603,7 @@ namespace Area69
         public string DecisionBlocker(Expedition e, int idx, int option)
         {
             if (e == null || e.report == null || idx < 0 || idx >= e.report.decisions.Count) return "Unknown decision.";
+            if (e.state == "out") return "The squad isn't back yet.";     // a delayed return already has its report
             var d = e.report.decisions[idx];
             if (d.resolved) return "Already decided.";
             if (d.kind == "capture" && option < 2)
@@ -692,11 +733,16 @@ namespace Area69
             var e = ExpeditionById(ParseInt(parts[0]));
             var loc = e != null ? WorldData.Loc(e.loc) : null;
             var sp = SpeciesData.Get(d.arg);
-            if (o.won && HasAlienSpace())
+            // A specimen that was netted during the fight can still be dragged home when the fight itself is
+            // not won: each Containment Net that was thrown adds to the chance (see CaptureAfterLossChance).
+            bool netted = !o.won && HasAlienSpace() && new Rng(d.seed ^ 0xC0FFEEu).Chance(CaptureAfterLossChance(b.captureBonus));
+            if ((o.won || netted) && HasAlienSpace())
             {
+                int before = S.aliens.Count;
                 d.outcome = CaptureSpecimen(d.arg, DecisionLevel(pb.arg), loc != null ? loc.name : "the wasteland", new Rng(d.seed ^ 0x5bd1e995u));
-                o.capturedAlienId = S.aliens.Count > 0 ? S.aliens[S.aliens.Count - 1].id : -1;
+                o.capturedAlienId = S.aliens.Count > before ? S.aliens[S.aliens.Count - 1].id : -1;
                 o.headline = "Specimen Captured";
+                if (netted) o.lines.Add("The fight went badly, but the net held. The squad dragged it home anyway.");
             }
             else
             {
@@ -710,10 +756,19 @@ namespace Area69
             if (e != null) CloseIfDone(e);
         }
 
+        /// <summary>Why "Send Again" is unavailable for a returned expedition (null = fine). Needs DAVE's Standing Orders module.</summary>
+        public string ResendBlocker(Expedition e)
+        {
+            if (e == null || e.state == "out") return "That expedition isn't back yet.";
+            if (Mod("auto.repeat") <= 0) return "Install DAVE's Standing Orders module.";
+            return null;
+        }
+
         /// <summary>Sends the same squad to the same place again (Standing Orders module).</summary>
         public Expedition Resend(Expedition e)
         {
-            if (e == null || e.state == "out") return null;
+            string why = ResendBlocker(e);
+            if (why != null) { Toast(why, "bad"); return null; }
             var squad = new List<string>();
             for (int i = 0; i < e.squad.Count; i++) if (UnitReady(e.squad[i])) squad.Add(e.squad[i]);
             return SendExpedition(e.loc, squad, e.tier, e.objective, e.risk, 0, e.strategy);
