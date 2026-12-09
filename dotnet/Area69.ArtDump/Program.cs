@@ -277,7 +277,7 @@ namespace Area69.ArtDump
             }
             EndRow();
             Row();
-            for (int i = 0; i < 12; i++) { var look = Look(r); string c = classes[(i * 5) % classes.Count]; Fig("human", "bust " + c, 96, 96, p => HumanArt.Draw(p, 96, 96, look, c, 0f, true)); }
+            for (int i = 0; i < 12; i++) { var look = Look(r); string c = classes[(i * 4 + 1) % classes.Count]; Fig("human", "bust " + c, 96, 96, p => HumanArt.Draw(p, 96, 96, look, c, 0f, true)); }
             EndRow();
             Row();
             var one = Look(r);

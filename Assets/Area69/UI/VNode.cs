@@ -153,6 +153,9 @@ namespace Area69.UI
         public string text;
         public List<VNode> kids;
 
+        /// <summary>Hosts deliver taps only to nodes that have an onClick (plus Scroll and Input): every other node is
+        /// transparent to touch, so a tap on a plain panel reaches whatever is beneath it. Overlay bodies therefore
+        /// carry a do-nothing handler (Kit.Swallow). Only NodeKind.Button gets press feedback and the default click sound.</summary>
         public Action onClick;
         /// <summary>When true the node is dimmed and does not play the click sound; onClick still fires so a
         /// screen can explain *why* something is unavailable.</summary>

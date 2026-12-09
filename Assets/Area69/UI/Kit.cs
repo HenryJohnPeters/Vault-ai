@@ -160,6 +160,20 @@ namespace Area69.UI
             return b;
         }
 
+        /// <summary>The shared do-nothing handler that Swallow installs (recognised by the app so it costs no re-render).</summary>
+        public static readonly Action NoOp = () => { };
+
+        /// <summary>
+        /// Makes a panel solid to touch. Hosts treat any node without onClick as tap-transparent, so a tap on the plain
+        /// body of a dialog, sheet, popover or tray would otherwise land on whatever lies beneath (a scrim that closes
+        /// it, a room behind it). Every overlay body goes through here; modal bodies get it automatically.
+        /// </summary>
+        public static VNode Swallow(VNode n)
+        {
+            if (n != null && n.onClick == null && n.kind != NodeKind.Button) { n.onClick = NoOp; n.sfx = ""; }
+            return n;
+        }
+
         /// <summary>Attaches the click handler; with a reason the node is dimmed and a tap explains instead of acting.</summary>
         public static VNode Wire(VNode b, Action onClick, string off)
         {

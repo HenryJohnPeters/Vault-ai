@@ -242,7 +242,9 @@ namespace Area69.Preview
                     if (q["id"] != null && n == null) { Send(ctx, 404, "text/plain", "no clickable node with id " + q["id"]); return; }
                     if (n != null && n.onClick != null)
                     {
-                        if (!n.disabled && n.sfx != "") plat.Sfx(n.sfx ?? "ui_tap");
+                        // as on device: only Buttons make the default click sound; a Box with onClick is silent
+                        if (!n.disabled && n.kind == NodeKind.Button && n.sfx != "") plat.Sfx(n.sfx ?? "ui_tap");
+                        else if (!n.disabled && !string.IsNullOrEmpty(n.sfx)) plat.Sfx(n.sfx);
                         n.onClick();
                     }
                     RealFrame(); Reply(ctx, cv); return;

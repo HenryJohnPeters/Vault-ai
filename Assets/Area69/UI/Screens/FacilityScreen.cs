@@ -232,7 +232,7 @@ namespace Area69.UI
             var theme = Theme.Facility;
             string artState = RoomArtState(room);
             string defId = room.def; int level = room.level;
-            var box = V.Box(null).Key("room." + room.id).St(new Style().Abs(room.x * cw, room.y * CellH, null, null).Size(w, CellH));
+            var box = V.Box(null).Key("room." + room.id).St(new Style().Abs(room.x * cw, room.y * CellH, null, null).Size(w, CellH).Clip());
             box.Add(V.Art((p, ww, hh, t) => UiArt.Room(p, ww, hh, defId, level, theme, t, artState), "room:" + defId + ":" + level + ":" + theme.id + ":" + artState, w, CellH));
 
             // staff standing in the room
@@ -307,9 +307,9 @@ namespace Area69.UI
             if (crates > 0 && facMode == "" && def != null)
             {
                 var bubble = V.Button(null, () => { double got = G.Collect(room); if (got > 0) Toast("+" + Fmt.Num(got) + " " + RoomData.ResName(def.prod), "good"); },
-                    Kit.ResIcon(def.prod, 24),
-                    V.Text("x" + crates, "t-bold").St(new Style().Margin(4, 0, 0, 0).Color(Theme.HazardInk))).Id("collect." + room.id);
-                bubble.St(new Style().Row().Center().Abs(null, 4, 4, null).Size(Theme.Touch + 6, 46).Radius(23).Bg(Theme.Hazard).Border(3, Theme.HazardInk));
+                    Kit.ResIcon(def.prod, 26),
+                    V.Text("x" + crates, "t-bold").St(new Style().Margin(5, 0, 0, 0).Color(Theme.Text))).Id("collect." + room.id);
+                bubble.St(new Style().Row().Center().Abs(null, 4, 4, null).Size(Theme.Touch + 14, Theme.Touch).Radius(Theme.Touch / 2).Bg(Theme.Bg0.A(0.94f)).Border(3, Theme.Hazard));
                 bubble.sfx = "";
                 if (!Theme.ReducedMotion) bubble.anim = "bob";
                 box.Add(bubble);
@@ -460,7 +460,7 @@ namespace Area69.UI
                     Kit.CostRow(G, G.MoveCost(moving), moving.state != "active" ? G.MoveBlocker(moving, moving.x, moving.y) : null)).St(new Style().Shrink(1).Margin(0, 0, 14, 0).Max(430, null)));
                 banner.Add(Kit.Ghost("btn.mode.done", "Cancel", () => SetMode(""), "close"));
             }
-            return banner;
+            return Kit.Swallow(banner);
         }
 
         VNode FacilityAlerts()
@@ -524,6 +524,7 @@ namespace Area69.UI
                 cards).Key("tray").Id("tray.build");
             tray.St(new Style().Abs(0, null, 0, 0).H(TrayH + SafeBottom).Bg(Theme.Bg1).Border(0, Theme.Hazard).Pad(12, 10, 12 + SafeRight, 10 + SafeBottom));
             tray.style.borderT = 4;
+            Kit.Swallow(tray);
             if (!Theme.ReducedMotion) tray.enter = "slideup";
             return tray;
         }

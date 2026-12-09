@@ -481,6 +481,9 @@ namespace Area69
                 g.S.monet = os.monet;
                 g.S.records = os.records;
                 g.S.records.assisted = false;
+                // The advert cooldown is measured on the game clock, which starts again from zero: carrying the old
+                // run's timestamp over would silence interstitials for as long as that run had lasted.
+                g.S.monet.lastInterstitialAt = 0;
                 g.S.facility.theme = os.monet.equippedTheme;
             }
             if (g.Hardcore) g.Dave("hardcore_start");

@@ -282,7 +282,7 @@ namespace Area69.UI
                     case "music": musicOverride = s.text == "base" || s.text == "" ? null : s.text; ApplyMusic(); break;
                     case "save": saveRequested = true; break;
                     case "dave": Say(s.text, s.arg); break;
-                    case "tutorial": tutCollapsed = false; break;
+                    case "tutorial": tutCollapsed = false; if (s.text == "done") P.Sfx("victory_big"); break;   // stingers are plain Sfx ids on the host
                     case "incident": if (s.arg == "bad" && Prefs.haptics) P.Haptic("medium"); break;
                     case "runover": ShowRunOver(s.text); break;
                     case "theme": Theme.Apply(Prefs, G.S.monet.equippedTheme); break;
@@ -371,6 +371,7 @@ namespace Area69.UI
         void ShowRunOver(string reason)
         {
             if (ModalOpen("runover")) return;
+            P.Sfx("defeat");
             OpenDialog("runover", () =>
             {
                 if (G == null) return null;

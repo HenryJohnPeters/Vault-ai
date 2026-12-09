@@ -168,7 +168,8 @@ namespace Area69.Preview
             sb.Append(input ? "<input" : "<div").Append(" class=\"n");
             if (n.kind == NodeKind.Text) sb.Append(" t");
             if (n.kind == NodeKind.Scroll) sb.Append(s.dir == Dir.Row ? " sc h" : " sc");
-            if (n.kind == NodeKind.Button || (n.onClick != null && !input)) sb.Append(" b");
+            // as on device: only nodes with a handler take the pointer, and only Buttons show press feedback
+            if (n.kind == NodeKind.Button) sb.Append(" b bt"); else if (n.onClick != null && !input) sb.Append(" b");
             if (n.disabled) sb.Append(" off");
             if (!string.IsNullOrEmpty(n.anim)) sb.Append(" a-").Append(Esc(n.anim));
             sb.Append('"');
@@ -216,7 +217,7 @@ namespace Area69.Preview
             {
                 var backend = new SvgBackend();   // the artist's own SVG emitter, so the preview shows exactly what share cards and art dumps show
                 n.draw(new Painter(backend), w, h, n.animated ? (float)time : 0f);
-                svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + Num(w) + "\" height=\"" + Num(h) + "\" viewBox=\"0 0 " + Num(w) + " " + Num(h) + "\" style=\"display:block;overflow:hidden\">" + backend.Inner() + "</svg>";
+                svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + Num(w) + "\" height=\"" + Num(h) + "\" viewBox=\"0 0 " + Num(w) + " " + Num(h) + "\" style=\"display:block;overflow:visible\">" + backend.Inner() + "</svg>";
             }
             catch (Exception e)
             {
@@ -238,8 +239,9 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
 .sc{overflow:hidden auto;scrollbar-width:none;pointer-events:auto}
 .sc.h{overflow:auto hidden}
 .sc::-webkit-scrollbar{display:none}
-.b{cursor:pointer;pointer-events:auto;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-.b:active{filter:brightness(1.25)}
+.b{pointer-events:auto;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.bt{cursor:pointer}
+.bt:active{filter:brightness(1.25)}
 .off{opacity:.45}
 input.n{display:block;font:inherit;outline:none;pointer-events:auto;white-space:pre}
 input.n::placeholder{color:inherit;opacity:.4}

@@ -143,6 +143,7 @@ namespace Area69.UI
                 goal,
                 buttons).Key("tut.panel").Id("tut.panel");
             panel.St(new Style().Pad(14));
+            Kit.Swallow(panel);
             if (!Theme.ReducedMotion) panel.enter = "slideup";
             return panel;
         }

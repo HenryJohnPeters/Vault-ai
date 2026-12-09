@@ -33,14 +33,14 @@ namespace Area69.Art
     {
         /// <summary>A staff member. classId "" = unassigned recruit in a boiler suit. bust = head and shoulders only
         /// (portraits, dialogue). mood: idle | happy | angry | scared | hurt | sleepy.</summary>
-        public static void Draw(Painter p, float w, float h, HumanLook look, string classId, float t, bool bust = false, string mood = "idle") { ArtFallback.Blob(p, w, h, 30); }
+        public static void Draw(Painter p, float w, float h, HumanLook look, string classId, float t, bool bust = false, string mood = "idle") { DrawImpl(p, w, h, look, classId, t, bust, mood); }
     }
 
     public static partial class RobotArt
     {
-        public static void Draw(Painter p, float w, float h, string modelId, uint seed, float t, bool glitching = false) { ArtFallback.Blob(p, w, h, 200); }
+        public static void Draw(Painter p, float w, float h, string modelId, uint seed, float t, bool glitching = false) { DrawImpl(p, w, h, modelId, seed, t, glitching); }
         /// <summary>DAVE's face: a monitor with an expressive eye. mood: calm | smug | alarm | sad | glitch | proud.</summary>
-        public static void DrawDave(Painter p, float w, float h, string mood, float t) { ArtFallback.Blob(p, w, h, 180); }
+        public static void DrawDave(Painter p, float w, float h, string mood, float t) { DaveImpl(p, w, h, mood, t); }
     }
 
     public static partial class RoomArt

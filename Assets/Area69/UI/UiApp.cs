@@ -166,7 +166,7 @@ namespace Area69.UI
 
         void Walk(VNode n, string target, ref bool found)
         {
-            if (n.onClick != null)
+            if (n.onClick != null && n.onClick != Kit.NoOp)
             {
                 var inner = n.onClick;
                 string id = n.id;

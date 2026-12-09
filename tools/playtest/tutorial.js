@@ -92,6 +92,11 @@ async function play(width, log) {
       await t.calm();
       await t.clickIf('tut.show');
       await t.click('tut.skip'); await t.shot('06-skip-confirm');
+      // Host rule: only nodes with a handler take taps. A tap on the dialog's own body must not fall through to the scrim.
+      const box = await t.page.locator(t.sel('btn.confirm.yes')).boundingBox();
+      await t.page.mouse.click(box.x + box.width / 2, box.y - 40);
+      await t.settle();
+      check(t, (await t.state()).modals === 1, 'a tap on a dialog body leaves the dialog open');
       await t.click('btn.confirm.yes');
       check(t, (await t.state()).tutorial === 'done', 'Skip Orientation ends the tutorial');
     }

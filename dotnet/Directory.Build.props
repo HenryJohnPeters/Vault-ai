@@ -11,4 +11,10 @@
     <A69>$(MSBuildThisFileDirectory)../Assets/Area69</A69>
     <UnityRefs>$(MSBuildThisFileDirectory)refs</UnityRefs>
   </PropertyGroup>
+  <!-- Isolated build output (set the A69Sandbox environment variable to a private directory) so several
+       builds can run side by side without overwriting each other's binaries. -->
+  <PropertyGroup Condition="'$(A69Sandbox)' != ''">
+    <BaseIntermediateOutputPath>$(A69Sandbox)/obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(A69Sandbox)/bin/$(MSBuildProjectName)/</BaseOutputPath>
+  </PropertyGroup>
 </Project>

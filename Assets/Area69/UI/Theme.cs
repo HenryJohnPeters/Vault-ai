@@ -163,8 +163,8 @@ namespace Area69.UI
             C("stamp", S().Border(4, Bad).Radius(6).Pad(12, 2).Color(Bad).Font(FontId.Display, Fs(26)).Rotate(-7).Self(Align.Start).Spacing(2));
 
             // ---- type
-            C("t-cap", T(FontId.Bold, 14, Dim).Spacing(1.2f));
-            C("t-sm", T(FontId.Body, 16));
+            C("t-cap", T(FontId.Bold, 15, Dim).Spacing(1.2f));
+            C("t-sm", T(FontId.Body, 17));
             C("t-body", T(FontId.Body, 19));
             C("t-bold", T(FontId.Bold, 19));
             C("t-num", T(FontId.Bold, 20));
@@ -173,7 +173,7 @@ namespace Area69.UI
             C("t-h1", T(FontId.Display, 48).Spacing(2f));
             C("t-display", T(FontId.Display, 84).Spacing(3f));
             C("t-type", T(FontId.Typewriter, 18));
-            C("t-type-sm", T(FontId.Typewriter, 15));
+            C("t-type-sm", T(FontId.Typewriter, 16.5f));
             C("t-term", T(FontId.Terminal, 26, Cyan));
             C("t-term-sm", T(FontId.Terminal, 21, Cyan));
             C("t-wrap", S().WrapText());

@@ -246,7 +246,7 @@ namespace Area69.UI
             var pop = V.Box("popover",
                 V.Row("row", Kit.Cut("Stores & Supplies", "t-h3"), V.Text("per minute", "t-cap")),
                 Kit.Gap(6),
-                V.Scroll(null, rows, power).Key("stores.scroll").St(new Style().Max(null, 470)),
+                (storesFocus == "power" ? V.Scroll(null, power, rows) : V.Scroll(null, rows, power)).Key("stores.scroll").St(new Style().Max(null, 470)),
                 people).Id("pop.stores");
             pop.St(new Style().W(Math.Min(620, CanvasWidth - 40)));
             return pop;
@@ -278,7 +278,7 @@ namespace Area69.UI
                     Kit.Gap(10),
                     due ? Kit.Danger("btn.ext.defend", "Man The Defences", () => { CloseModal("extinction"); Go("battle", "extinction"); }, "shield")
                         : Kit.Secondary("btn.ext.prepare", "Review Squad", () => { CloseModal("extinction"); Go("people"); }, "people")).St(new Style().J(Justify.End).Margin(0, 10, 0, 0))).Id("pop.extinction");
-            pop.St(new Style().W(Math.Min(560, CanvasWidth - 40)));
+            pop.St(new Style().W(Math.Min(580, CanvasWidth - 40)).Bg(Theme.Bg1.A(0.97f)).Border(2, Theme.Line).Radius(14).Pad(12, 4, 12, 12));
             return pop;
         }
     }

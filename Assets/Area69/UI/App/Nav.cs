@@ -180,7 +180,7 @@ namespace Area69.UI
             for (int i = 0; i < modals.Count; i++)
             {
                 var m = modals[i];
-                var body = m.render();
+                var body = Kit.Swallow(m.render());      // a tap on the panel itself must not fall through to the scrim
                 if (body == null) continue;
                 var layer = V.Box("fill").Key("modal." + m.id);
                 if (m.kind == "sheet")
@@ -229,7 +229,7 @@ namespace Area69.UI
             if (string.IsNullOrEmpty(text)) return;
             for (int i = 0; i < toasts.Count; i++) if (toasts[i].text == text) { toasts[i].until = Time + 3.2; Version++; return; }
             toasts.Add(new ToastItem { text = text, tone = string.IsNullOrEmpty(tone) ? "info" : tone, until = Time + 3.6 + Math.Min(3.0, text.Length * 0.03), n = toastSerial++ });
-            while (toasts.Count > 3) toasts.RemoveAt(0);
+            while (toasts.Count > 2) toasts.RemoveAt(0);     // two at most: a third would bury the surface strip
             Version++;
         }
 
