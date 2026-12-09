@@ -39,6 +39,7 @@ namespace Area69.Art
             for (int i = 0; i < bands; i++)
             {
                 float y = 16 + i * (80f / bands) + r.Range(-6f, 6f), x = r.Range(20f, 90f), rx = r.Range(26f, 46f), ry = r.Range(4f, 7.5f);
+                rx = Math.Min(rx, Math.Min(x - 4, 106 - x));      // lenses stop at the cell wall
                 p.AddBlob(0.5f, x - rx, y, x - rx * 0.4f, y - ry, x + rx * 0.5f, y - ry * 0.7f, x + rx, y + 1, x + rx * 0.3f, y + ry, x - rx * 0.5f, y + ry * 0.8f);
             }
             p.Fill(dk.A(0.55f));

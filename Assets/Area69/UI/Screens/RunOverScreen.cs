@@ -83,7 +83,9 @@ namespace Area69.UI
                 var d = Kit.Dialog(retiring ? "Retire And Start Again" : "A New Run",
                     V.Box(null,
                         Kit.Para(retiring
-                            ? "This facility will be closed and filed in the hall of records exactly as it stands. That cannot be undone."
+                            ? (G.RetirementIsRecorded()
+                                ? "This facility will be closed and filed in the hall of records exactly as it stands. That cannot be undone."
+                                : "This facility will be closed. It has not finished its first day, so it is too young for the hall of records and will simply be shredded. That cannot be undone.")
                             : "A new facility in the same file. The fallen one stays in the hall of records.", "t-body"),
                         Kit.Gap(10),
                         Kit.IconLine("check", "Carried over: settings, everything bought in the shop, the hall of records.", Theme.Good, "t-sm"),
@@ -105,13 +107,16 @@ namespace Area69.UI
         {
             return "AREA 69 — " + rec.facility + " (" + ModeName(rec.mode) + ")\n"
                 + (over ? "Fell on survival day " : "Retired on survival day ") + rec.day + " after surviving " + Fmt.Plural(rec.extinctions, "Extinction Event") + ".\n"
-                + "Final score: " + Fmt.Num(rec.score) + (rec.assisted ? " (assisted)" : "") + ".\n"
+                + "Final score: " + Points(rec.score) + (rec.assisted ? " (assisted)" : "") + ".\n"
                 + "DAVE has filed the paperwork and blamed me in triplicate.";
         }
 
         void ShareRun()
         {
             if (G == null) return;
+            // the share card (Screens/ShareCardScreen.cs) draws the facility's file; Back from it returns to this report
+            OpenShareCard("facility", -1);
+            if (CurrentScreen == "sharecard") return;
             P.CopyText(RunShareText(G.RunSummary(), G.S.runOver));
             Toast("Final report copied. Paste it wherever the survivors gather.", "good");
         }
@@ -165,17 +170,17 @@ namespace Area69.UI
                     Kit.BigStamp(over ? "Closed" : "Draft", over ? "bad" : "ink", -8, 40)).St(new Style().Al(Align.Start)),
                 Kit.PaperRule(),
                 Kit.ScrollY("runover.sheet", sheet),
-                Kit.PaperSignature(over ? "D.A.V.E., sole remaining signatory" : "", over ? "Filed in the hall of records. This form cannot be amended, appealed or used to light the boiler." : "Unsigned. Nothing happens until you press Retire and confirm.", over)).St(new Style().Grow(1.35f).Shrink(1).Basis(0).Margin(0, 0, 16, 0));
+                Kit.PaperSignature(over ? "D.A.V.E." : "", over ? "Signed by the sole remaining signatory and filed in the hall of records. This form cannot be amended, appealed or used to light the boiler." : "Unsigned. Nothing happens until you press Retire and confirm.", over)).St(new Style().Grow(1.35f).Shrink(1).Basis(0).Margin(0, 0, 16, 0));
 
             // ---- the score and the ways out
             var scoreBlock = V.Box("panel-inset",
                 V.Text(over ? "FINAL SCORE" : "SCORE IF CLOSED NOW", "t-cap c-hazard"),
-                V.Text(Fmt.Num(rec.score), "t-h1 c-hazard").St(new Style().Font(FontId.Display, Theme.Fs(56))),
+                V.Text(Points(rec.score), "t-h1 c-hazard").St(new Style().Font(FontId.Display, Theme.Fs(56))),
                 V.Row("row",
                     Kit.Tag(ModeName(rec.mode), hard ? Theme.Bad : Theme.Dim, hard ? "skull" : null).St(new Style().Self(Align.Center).Margin(0, 0, 8, 0)),
                     isBest ? Kit.Tag("Personal best", Theme.Good, "trophy").St(new Style().Self(Align.Center).Margin(0, 0, 8, 0)) : null,
                     rec.assisted ? Kit.Tag("Assisted", Theme.Cyan, "ad").St(new Style().Self(Align.Center)) : null).St(new Style().Wrap()),
-                V.Text((isBest ? "The best " + ModeName(rec.mode) + " score in this file." : "Best " + ModeName(rec.mode) + " score in this file: " + Fmt.Num(best) + ".")
+                V.Text((isBest ? "The best " + ModeName(rec.mode) + " score in this file." : "Best " + ModeName(rec.mode) + " score in this file: " + Points(best) + ".")
                     + " Scores are worked out and kept on this device only: nothing is uploaded, and there is no online leaderboard.", "t-sm c-dim t-wrap t-center").St(new Style().Margin(0, 6, 0, 0))).St(new Style().Al(Align.Center).Pad(14, 8));
 
             var buttons = V.Box(null);
@@ -183,14 +188,14 @@ namespace Area69.UI
             {
                 buttons.Add(Kit.Primary("btn.runover.new", "Start A New Run", AskNextRun, "play").Cls("btn-wide"));
                 buttons.Add(V.Row(null,
-                    Kit.Secondary("btn.runover.share", "Copy Report", ShareRun, "share").St(new Style().Grow(1).Shrink(1).Basis(0).Margin(0, 0, 8, 0)),
+                    Kit.Secondary("btn.runover.share", "Share Card", ShareRun, "share").St(new Style().Grow(1).Shrink(1).Basis(0).Margin(0, 0, 8, 0)),
                     Kit.Secondary("btn.runover.title", "Back To Title", () => { CloseAllModals(); LeaveGame(); }, "home").St(new Style().Grow(1).Shrink(1).Basis(0))).St(new Style().Margin(0, 8, 0, 0)));
             }
             else
             {
-                buttons.Add(Kit.Primary("btn.runover.keep", "Keep Working", () => { if (stack.Count > 1) OnBack(); else Reset("facility"); }, "back").Cls("btn-wide"));
+                buttons.Add(Kit.Primary("btn.runover.keep", "Keep Working", () => { if (stack.Count > 1) { stack.RemoveAt(stack.Count - 1); OnNavigated(); } else Reset("facility"); }, "back").Cls("btn-wide"));
                 buttons.Add(V.Row(null,
-                    Kit.Secondary("btn.runover.share", "Copy Report", ShareRun, "share").St(new Style().Grow(1).Shrink(1).Basis(0).Margin(0, 0, 8, 0)),
+                    Kit.Secondary("btn.runover.share", "Share Card", ShareRun, "share").St(new Style().Grow(1).Shrink(1).Basis(0).Margin(0, 0, 8, 0)),
                     Kit.Danger("btn.runover.retire", "Retire…", AskNextRun, "skull", S.battle != null ? "Finish the battle first." : null).St(new Style().Grow(1).Shrink(1).Basis(0))).St(new Style().Margin(0, 8, 0, 0)));
             }
 

@@ -75,46 +75,30 @@ namespace Area69.Art
     public static partial class ItemArt
     {
         /// <summary>Equipment / supply / catalyst picture by definition id (falls back on slot or kind).</summary>
-        public static void Draw(Painter p, float w, float h, string defId, int rarity) { ArtFallback.Box(p, w, h, 40 + rarity * 50); }
+        public static void Draw(Painter p, float w, float h, string defId, int rarity) { DrawImpl(p, w, h, defId, rarity); }
     }
 
     public static partial class MapArt
     {
         /// <summary>The wasteland map backdrop for the expedition screen (stylised, parchment-on-CRT).</summary>
-        public static void DrawMap(Painter p, float w, float h, float t) { ArtFallback.Box(p, w, h, 35); }
+        public static void DrawMap(Painter p, float w, float h, float t) { MapImpl(p, w, h, t); }
         /// <summary>Map marker / vignette for a location (LocDef id).</summary>
-        public static void DrawLocation(Painter p, float w, float h, string locId, bool unlocked) { ArtFallback.Blob(p, w, h, 35); }
+        public static void DrawLocation(Painter p, float w, float h, string locId, bool unlocked) { LocationImpl(p, w, h, locId, unlocked); }
         /// <summary>Battle backdrop. kind: facility | wasteland | lab | boss.</summary>
-        public static void DrawBattleBackdrop(Painter p, float w, float h, string kind, float t) { ArtFallback.Box(p, w, h, 260); }
+        public static void DrawBattleBackdrop(Painter p, float w, float h, string kind, float t) { BackdropImpl(p, w, h, kind, t); }
     }
 
     public static partial class BrandArt
     {
         /// <summary>The AREA 69 logo lock-up (drawn letterforms, no font needed) with the hazard stripe.</summary>
-        public static void DrawLogo(Painter p, float w, float h, float t) { ArtFallback.Box(p, w, h, 50); }
+        public static void DrawLogo(Painter p, float w, float h, float t) { LogoImpl(p, w, h, t); }
         /// <summary>Square app icon (also exported to PNG for the Android launcher icon).</summary>
-        public static void DrawAppIcon(Painter p, float w, float h) { ArtFallback.Box(p, w, h, 50); }
+        public static void DrawAppIcon(Painter p, float w, float h) { AppIconImpl(p, w, h); }
         /// <summary>Faction emblem by FactionDef id.</summary>
-        public static void DrawFaction(Painter p, float w, float h, string factionId) { ArtFallback.Blob(p, w, h, 0); }
+        public static void DrawFaction(Painter p, float w, float h, string factionId) { FactionImpl(p, w, h, factionId); }
         /// <summary>"CLASSIFIED" / "APPROVED" / "DENIED" / custom rubber stamp frame (the word itself is a UI label).</summary>
-        public static void DrawStamp(Painter p, float w, float h, Col ink) { ArtFallback.Box(p, w, h, 0); }
+        public static void DrawStamp(Painter p, float w, float h, Col ink) { StampImpl(p, w, h, ink); }
         /// <summary>Decorative frame + backdrop for share cards. style: MonetState.equippedCard id ("default" ...).</summary>
-        public static void DrawCardFrame(Painter p, float w, float h, string style) { ArtFallback.Box(p, w, h, 220); }
-    }
-
-    static class ArtFallback
-    {
-        public static void Blob(Painter p, float w, float h, int hue)
-        {
-            p.Ellipse(w / 2, h * 0.55f, w * 0.36f, h * 0.4f, Col.Hsl(hue, 0.5f, 0.5f), Col.Hsl(hue, 0.5f, 0.2f), Math.Max(1.5f, w * 0.03f));
-        }
-        public static void Box(Painter p, float w, float h, int hue)
-        {
-            p.Rect(0, 0, w, h, Col.Hsl(hue, 0.25f, 0.3f));
-        }
-        public static void Dot(Painter p, float w, float h, Col c)
-        {
-            p.Circle(w / 2, h / 2, Math.Min(w, h) * 0.32f, c);
-        }
+        public static void DrawCardFrame(Painter p, float w, float h, string style) { CardFrameImpl(p, w, h, style); }
     }
 }

@@ -100,9 +100,11 @@ namespace Area69.UI
             bool wide = CanvasWidth >= 1480;
             float leftW = wide ? 360 : 330, rightW = wide ? 470 : 410;
 
+            // During orientation the coach lives in the bottom-left corner: keep that corner clear of anything to press.
+            float dock = G.TutorialDone ? 0 : Theme.Touch + 12;
             var body = V.Row(null,
-                GeneticsLeft(subject, jobs, slots).St(new Style().W(leftW)),
-                GeneticsShelf(cat).St(new Style().Grow(1).Shrink(1).Basis(0).Margin(12, 0, 12, 0)),
+                GeneticsLeft(subject, jobs, slots).St(new Style().W(leftW).Margin(0, 0, 0, dock)),
+                GeneticsShelf(cat).St(new Style().Grow(1).Shrink(1).Basis(0).Margin(12, 0, 12, dock)),
                 GeneticsForecast(subject, cat).St(new Style().W(rightW))).St(new Style().Grow(1).Shrink(1).Basis(0));
 
             return Kit.Screen("Genetics Laboratory", sub, body,
@@ -129,7 +131,7 @@ namespace Area69.UI
                 panel.Add(V.Row(null,
                     Kit.Photo(Kit.AlienArt(G, subject, 104, 100, true), 116, 116, Kit.ElementColour(st.element)),
                     V.Box(null,
-                        V.Text(subject.name, "t-h3 t-cut"),
+                        V.Text(subject.name, "t-bold t-wrap").St(new Style().Font(FontId.Bold, Theme.Fs(subject.name.Length > 11 ? 19 : 23))),
                         V.Text(G.SpeciesName(subject), "t-sm c-dim t-cut"),
                         V.Row("row", V.Row("badge badge-hazard", V.Text("L" + subject.level)).St(new Style().Margin(0, 0, 6, 0)), Kit.ElementTag(st.element).St(new Style().Self(Align.Center))).St(new Style().Margin(0, 6, 0, 0)),
                         V.Row("row", tone == "info" ? null : Kit.Icon(Theme.ToneIcon(tone), 16, Theme.Tone(tone)).St(new Style().Margin(0, 0, 4, 0)),
@@ -137,14 +139,14 @@ namespace Area69.UI
                         .St(new Style().Grow(1).Shrink(1).Basis(0).Margin(12, 0, 0, 0))));
                 panel.Add(Kit.Meter("Instability", subject.instability, Kit.InstabColour(subject.instability), subject.instability >= Game.InstabilityWobbleFrom ? "warn" : "dna", Math.Round(subject.instability) + "%").St(new Style().Margin(0, 8, 0, 0)));
                 panel.Add(V.Row(null,
-                    Kit.Grow(Kit.Secondary("btn.mutate.subject", "Change Subject", PickGeneticsSubject, "swap")),
+                    Kit.Grow(Kit.Secondary("btn.mutate.subject", "Change", PickGeneticsSubject, "swap")),
                     Kit.Gap(8),
                     Kit.IconBtn("btn.mutate.file", "report", () => OpenSpecimen(sid))).St(new Style().Margin(0, 8, 0, 0)));
             }
-            col.Add(panel);
 
-            // tanks
-            var tanks = V.Box("panel").St(new Style().Pad(12).Margin(0, 10, 0, 0).Grow(1).Shrink(1).Basis(0));
+            // tanks (first while orientation is running, so the coach's panel never sits on the tank it is talking about)
+            bool tanksFirst = !G.TutorialDone && jobs.Count > 0;
+            var tanks = V.Box("panel").St(new Style().Pad(12).Grow(1).Shrink(1).Basis(0));
             tanks.Add(Kit.Heading("Tanks", slots == 0 ? "none" : jobs.Count + " / " + slots, jobs.Count >= slots ? Theme.Hazard : Theme.Good));
             var list = V.Box(null);
             for (int i = 0; i < jobs.Count; i++) list.Add(TankRow(jobs[i]));
@@ -155,7 +157,8 @@ namespace Area69.UI
             if (slots == 0) list.Add(Kit.Blocker("No laboratory is running. Check its power, its staff and whether anybody built one."));
             else if (jobs.Count == 0) list.Add(Kit.Dim("Nothing cooking. Choose a catalyst and commit some science.").St(new Style().Margin(0, 6, 0, 0)));
             tanks.Add(V.Scroll(null, list).Key("gen.tanks").St(new Style().Grow(1).Shrink(1).Basis(0)));
-            col.Add(tanks);
+            if (tanksFirst) { col.Add(tanks); col.Add(panel.St(new Style().Margin(0, 10, 0, 0))); }
+            else { col.Add(panel); col.Add(tanks.St(new Style().Margin(0, 10, 0, 0))); }
             return col;
         }
 
@@ -203,7 +206,7 @@ namespace Area69.UI
         {
             var col = V.Box("panel").St(new Style().Pad(12));
             int known = G.S.codex.outcomes.Count, total = OutcomeTotal();
-            col.Add(Kit.Heading("Catalyst shelf", "outcomes on record " + known + " / " + total));
+            col.Add(Kit.Heading("Catalyst shelf", known + " / " + total + " outcomes known"));
             var list = V.Box(null);
             for (int i = 0; i < GeneData.Catalysts.Count; i++)
             {
@@ -221,7 +224,7 @@ namespace Area69.UI
                     : stock > 0 ? (VNode)V.Text("×" + stock, "badge badge-hazard")
                     : V.Text("none", "t-sm c-faint");
                 var text = V.Box(null,
-                    Kit.Cut(c.name, "t-bold").St(new Style().Grow(0).Basis(22)),
+                    V.Text(c.name, "t-bold t-cut"),
                     V.Text(line, "t-cut").St(new Style().Font(FontId.Body, Theme.Fs(14)).Color(unlocked ? Theme.Dim : Theme.Hazard)))
                     .St(new Style().Grow(1).Shrink(1).Basis(0).Margin(10, 0, 8, 0));
                 var row = V.Button("btn-row" + (on ? " btn-row-on" : ""), null, icon, text, trailing).Id("cat." + c.id);
@@ -252,9 +255,9 @@ namespace Area69.UI
         {
             var col = V.Box("panel").St(new Style().Pad(12));
             Col kc = Kit.CatalystColour(c.kind);
-            col.Add(V.Row("row",
-                Kit.Cut(c.name, "t-h3"),
-                Kit.Tag(Kit.CatalystKindName(c.kind), kc, Kit.CatalystIcon(c.kind)).St(new Style().Self(Align.Center).Margin(8, 0, 0, 0))));
+            col.Add(V.Row(null,
+                V.Text(c.name, "t-h3 t-wrap").St(new Style().Grow(1).Shrink(1).Basis(0)),
+                Kit.Tag(Kit.CatalystKindName(c.kind), kc, Kit.CatalystIcon(c.kind)).St(new Style().Self(Align.Start).Margin(8, 3, 0, 0))).St(new Style().Al(Align.Start)));
             col.Add(Kit.Para(c.desc, "t-type-sm c-dim").St(new Style().Margin(0, 2, 0, 6)));
 
             if (subject == null)
@@ -292,7 +295,7 @@ namespace Area69.UI
                     bySlot[p.odds[i].slot] = cur + p.odds[i].chance;
                     if (p.odds[i].chance > max) max = p.odds[i].chance;
                 }
-                col.Add(Kit.Heading("Forecast for " + subject.name, p.odds.Count + " possible outcomes"));
+                col.Add(Kit.Heading("Forecast", Fmt.Plural(p.odds.Count, "possible outcome")));
                 var chips = V.Row(null).St(new Style().Wrap());
                 for (int i = 0; i < GeneData.Slots.Length; i++)
                 {
@@ -323,7 +326,7 @@ namespace Area69.UI
             // cost: one dose, some DNA, some time
             var cost = V.Row(null).St(new Style().Wrap().Al(Align.Center).Margin(0, 2, 0, 0));
             var dose = V.Row("chip", Kit.Icon(Kit.CatalystIcon(c.kind), 20, kc).St(new Style().Margin(0, 0, 6, 0))).Key("dose").St(new Style().Margin(0, 2, 6, 2).Border(2, stock > 0 ? Theme.LineSoft : Theme.Bad));
-            dose.Add(V.Text(stock > 0 ? "1 dose (have " + stock + ")" : "0/1 dose", "t-num").St(new Style().Color(stock > 0 ? Theme.Text : Theme.Bad)));
+            dose.Add(V.Text(stock > 0 ? "1 dose (of " + stock + ")" : "0/1 dose", "t-num").St(new Style().Color(stock > 0 ? Theme.Text : Theme.Bad)));
             if (stock <= 0) dose.Add(Kit.Icon("cross", 16, Theme.Bad).St(new Style().Margin(4, 0, 0, 0)));
             cost.Add(dose);
             var dnaOnly = new Dictionary<string, double>();
@@ -757,7 +760,7 @@ namespace Area69.UI
             var oldGene = GeneData.Get(res.oldGene);
             var st = G.AlienStats(a);
             bool wide = CanvasWidth >= 1480;
-            float stageW = wide ? 560 : 470, stageH = 372;
+            float stageW = wide ? 560 : 470, stageH = 344;
 
             // stage: after (big, alive), before (inset)
             var after = Kit.Photo(Kit.AlienArt(G, a, stageW - 150, stageH - 40, true), stageW, stageH, liquid);
@@ -770,20 +773,25 @@ namespace Area69.UI
                 after.Add(before);
             }
             after.Add(V.Text("AFTER", "t-cap").St(new Style().Abs(null, null, 12, 10)));
-            var stamps = V.Box(null).St(new Style().Abs(null, 10, 10, null).Al(Align.End));
-            if (res.isNewGene) stamps.Add(Kit.Stamp("New Discovery", "good", 5).St(new Style().Color(Theme.Good).Border(4, Theme.Good).Self(Align.End).Margin(0, 0, 0, 8)));
-            if (res.rare) stamps.Add(Kit.Stamp(gene != null && gene.tier >= 3 ? "Exotic" : "Rare", "bad", -4).St(new Style().Color(Kit.TierColour(gene != null ? gene.tier : 2)).Border(4, Kit.TierColour(gene != null ? gene.tier : 2)).Self(Align.End).Margin(0, 0, 0, 8)));
-            if (res.perfect) stamps.Add(Kit.Stamp("Steady Hands", "ink", 3).St(new Style().Color(Theme.Hazard).Border(4, Theme.Hazard).Self(Align.End)));
-            if (stamps.kids != null) after.Add(stamps);
+            // stamps go in the top corners, clear of the subject's head
+            Col tierCol = Kit.TierColour(gene != null ? gene.tier : 2);
+            var stampsR = V.Box(null).St(new Style().Abs(null, 12, 12, null).Al(Align.End));
+            var stampsL = V.Box(null).St(new Style().Abs(12, 12, null, null).Al(Align.Start));
+            if (res.isNewGene) stampsR.Add(Kit.SmallStamp("New Discovery", Theme.Good, 4).St(new Style().Self(Align.End).Margin(0, 0, 0, 8)));
+            if (res.perfect) stampsR.Add(Kit.SmallStamp("Steady Hands", Theme.Hazard, -3).St(new Style().Self(Align.End)));
+            if (res.rare) stampsL.Add(Kit.SmallStamp(gene != null && gene.tier >= 3 ? "Exotic" : "Rare", tierCol, -5).St(new Style().Self(Align.Start).Margin(0, 0, 0, 8)));
+            if (res.newSynergies.Count > 0) stampsL.Add(Kit.SmallStamp("Synergy", Theme.Good, 3).St(new Style().Self(Align.Start)));
+            if (stampsR.kids != null) after.Add(stampsR);
+            if (stampsL.kids != null) after.Add(stampsL);
 
             string headline = string.IsNullOrEmpty(res.headline) ? a.name + " came out much the same. Science shrugs." : res.headline;
             string dave = !string.IsNullOrEmpty(revDave) ? revDave
                 : res.calmed ? "Calmer. I would describe the mood in the tank as 'Sunday afternoon'."
                 : "It is out, it is breathing and nothing is on fire. I am recording that as a success.";
             var left = V.Box(null,
+                V.Text(headline, "t-h3 t-wrap").St(new Style().Margin(0, 0, 0, 8).Color(res.rare ? Kit.TierColour(gene != null ? gene.tier : 2) : Theme.Text)),
                 after,
-                V.Text(headline, "t-h2 t-wrap").St(new Style().Margin(0, 10, 0, 8).Color(res.rare ? Kit.TierColour(gene != null ? gene.tier : 2) : Theme.Text)),
-                Kit.DaveSays(dave, res.rare || res.isNewGene ? "proud" : res.sideEffects.Count > 0 ? "alarm" : "smug")).St(new Style().W(stageW));
+                Kit.DaveSays(dave, res.rare || res.isNewGene ? "proud" : res.sideEffects.Count > 0 ? "alarm" : "smug").St(new Style().Margin(0, 10, 0, 0))).St(new Style().W(stageW));
 
             // details
             var det = V.Box(null);
@@ -850,13 +858,21 @@ namespace Area69.UI
                 for (int i = 0; i < res.sideEffects.Count; i++)
                     det.Add(V.Row(null, Kit.Icon("warn", 20, Theme.Hazard).St(new Style().Margin(0, 2, 8, 0)), Kit.Para(res.sideEffects[i], "t-sm")).Key("fx" + i).St(new Style().Margin(0, 3)));
             }
+
+            // what the record books gained
+            det.Add(Kit.Section("On record"));
+            det.Add(Kit.Progress("Genes", CodexGenesSeen(), GeneData.Genes.Count, Theme.Cyan));
+            det.Add(Kit.Progress("Outcomes", CodexOutcomesSeen(), OutcomeTotal(), Theme.Cyan));
+            det.Add(Kit.Progress("Synergies", CodexSynergiesSeen(), GeneData.Synergies.Count, Theme.Cyan));
             det.Add(Kit.Gap(6));
 
+            // buttons hug the right-hand edge: the bottom-left corner belongs to DAVE while orientation is running
             var buttons = V.Row(null,
+                V.Spacer(),
                 Kit.Ghost("btn.reveal.share", "Share", () => OpenShareCard("specimen", aid), "share"),
                 Kit.Gap(8),
                 Kit.Secondary("btn.reveal.file", "Open File", () => { CloseReveal(); OpenSpecimen(aid); }, "report"),
-                V.Spacer(),
+                Kit.Gap(8),
                 Kit.Primary("btn.reveal.ok", "Splendid", CloseReveal, "check").St(new Style().Min(180, null))).St(new Style().Margin(0, 10, 0, 0));
 
             var right = V.Box(null, Kit.ScrollY("reveal.details", det), buttons).St(new Style().Grow(1).Shrink(1).Basis(0).Margin(16, 0, 0, 0));
@@ -866,9 +882,9 @@ namespace Area69.UI
 
         VNode DeltaBox(string caption, float before, float after)
         {
-            float d = after - before;
-            bool same = Math.Abs(d) < 0.5f;
-            return Kit.StatBox(caption, Fmt.Num(after), null, same ? "same" : (d > 0 ? "+" : "-") + Fmt.Num(Math.Abs(d)), same ? Theme.Faint : d > 0 ? Theme.Good : Theme.Bad);
+            double d = Math.Round(after) - Math.Round(before);     // compare what the player is shown, not the fractions behind it
+            bool same = d == 0;
+            return Kit.StatBox(caption, Fmt.Num(Math.Round(after)), null, same ? "same" : (d > 0 ? "+" : "-") + Fmt.Num(Math.Abs(d)), same ? Theme.Faint : d > 0 ? Theme.Good : Theme.Bad);
         }
     }
 }

@@ -62,6 +62,15 @@ namespace Area69.UI
                 V.Row("row", V.Text("New offers in", "t-sm c-dim").St(new Style().Margin(0, 0, 8, 0)), Kit.Timer(Game.SecondsToNextDay(Local()))).St(new Style().Margin(0, 0, 8, 0)));
         }
 
+        /// <summary>A resource icon, or for stock (catalysts, supplies) the glyph and colour the rest of the game uses for it.</summary>
+        static VNode GoodsIcon(string id, float size)
+        {
+            if (RoomData.Res(id) != null) return Kit.ResIcon(id, size);
+            var cat = GeneData.Catalyst(id);
+            if (cat != null) return Kit.Icon(Kit.CatalystIcon(cat.kind), size, Kit.CatalystColour(cat.kind));
+            return Kit.Icon(Kit.SlotIcon(id), size, Theme.Hazard);
+        }
+
         VNode GoodsRow(string fid, string caption, string[] ids)
         {
             var row = V.Row("row").St(new Style().Wrap().Margin(0, 3, 0, 0));
@@ -74,7 +83,7 @@ namespace Area69.UI
                 if (cut > 0) id = id.Substring(0, cut);
                 if (!seen.Add(id)) continue;
                 string name = GoodsName(id);
-                row.Add(V.Button(null, () => Toast(name, "info"), Kit.ResIcon(id, 24)).Id("trade.goods." + fid + "." + caption.ToLowerInvariant() + "." + id)
+                row.Add(V.Button(null, () => Toast(name, "info"), GoodsIcon(id, 24)).Id("trade.goods." + fid + "." + caption.ToLowerInvariant() + "." + id)
                     .St(new Style().Size(38, 38).Radius(8).Center().Bg(Theme.Bg0).Border(2, Theme.LineSoft).Margin(0, 2, 5, 2)));
             }
             return row;
@@ -94,6 +103,12 @@ namespace Area69.UI
                     V.Text("Speaks for them: " + fd.leader, "t-sm c-dim t-wrap")).St(new Style().Grow(1).Shrink(1).Basis(0)),
                 Kit.InfoDot("btn.trade.info." + fd.id, fd.name, fd.desc + "\n\nKnown associates: " + string.Join(", ", fd.subs) + ".")).St(new Style().Al(Align.Center));
 
+            double factor = G.TradePriceFactor(fd.id);
+            int pct = (int)Math.Round(Math.Abs(factor - 1.0) * 100);
+            string standingNote = G.FactionRefusesTrade(fd.id) ? "They will not trade at all until relations improve."
+                : factor > 1 && pct > 0 ? "Today they charge you " + pct + "% over list price. Better standing brings it down, and every trade warms them a little."
+                : factor < 1 && pct > 0 ? "Today you pay " + pct + "% under list price. Every completed trade warms them further."
+                : "Today you pay list price exactly. Every completed trade warms them a little.";
             var standing = V.Box("panel-inset",
                 V.Row("row",
                     V.Text("STANDING", "t-cap"),
@@ -101,7 +116,7 @@ namespace Area69.UI
                     V.Text(Game.RepName(rep), "t-bold t-cut").St(new Style().Color(rc).Shrink(1)),
                     V.Text("  " + (rep > 0 ? "+" : "") + rep, "t-num").St(new Style().Color(rc))),
                 Kit.Bar((rep + 100) / 200f, rc, null, 14).St(new Style().Margin(0, 4, 0, 4)),
-                V.Text(rep <= -60 ? "They will not trade at all until relations improve." : rep < 20 ? "Prices are marked up. Each completed trade warms them a little." : "You get friendlier prices. Each completed trade warms them further.", "t-sm c-dim t-wrap")).St(new Style().Margin(0, 10, 0, 6).Pad(12, 8));
+                V.Text(standingNote, "t-sm c-dim t-wrap")).St(new Style().Margin(0, 10, 0, 6).Pad(12, 8));
 
             var offers = V.Box(null);
             int n = 0;
@@ -135,16 +150,16 @@ namespace Area69.UI
 
             var give = V.Box(null,
                 V.Text("YOU GIVE", "t-cap"),
-                V.Row("row", Kit.ResIcon(t.give, 30).St(new Style().Margin(0, 0, 6, 0)),
+                V.Row("row", GoodsIcon(t.give, 30).St(new Style().Margin(0, 0, 6, 0)),
                     V.Text(Fmt.Num(price), "t-h3").St(new Style().Color(cant ? Theme.Bad : Theme.Text))),
                 V.Text(GoodsName(t.give), "t-sm c-dim t-cut")).St(new Style().Grow(1).Shrink(1).Basis(0));
             var get = V.Box(null,
                 V.Text("YOU GET", "t-cap"),
-                V.Row("row", Kit.ResIcon(t.get, 30).St(new Style().Margin(0, 0, 6, 0)), V.Text(Fmt.Num(t.getAmt), "t-h3 c-good")),
+                V.Row("row", GoodsIcon(t.get, 30).St(new Style().Margin(0, 0, 6, 0)), V.Text(Fmt.Num(t.getAmt), "t-h3 c-good")),
                 V.Text(GoodsName(t.get), "t-sm c-dim t-cut")).St(new Style().Grow(1).Shrink(1).Basis(0));
 
-            string priceNote = cheaper ? "List price " + Fmt.Num(t.giveAmt) + ". Your price is lower: reputation and haggling."
-                : dearer ? "List price " + Fmt.Num(t.giveAmt) + ". Marked up for your reputation."
+            string priceNote = cheaper ? "List price " + Fmt.Num(t.giveAmt) + ". You pay less: good standing, good haggling, or both."
+                : dearer ? "List price " + Fmt.Num(t.giveAmt) + ". You pay more: your standing with them is low."
                 : "List price. No mark-up, no favours.";
             if (cant) priceNote += " You have " + Fmt.Num(G.Res(t.give)) + ".";
 

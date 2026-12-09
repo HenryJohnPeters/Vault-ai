@@ -47,7 +47,7 @@ namespace Area69.UI
         {
             string jid = j.id.ToString();
             var text = V.Box(null,
-                Kit.Cut(title, "t-bold").St(Ps().Grow(0).Basis(24)),
+                Kit.Cut(title, "t-bold").St(Ps().Grow(0).Basis(Theme.Fs(24))),
                 Kit.JobBar(G, j, colour, 20).St(Ps().Margin(0, 4, 0, 0))).St(Ps().Grow(1).Shrink(1).Basis(0));
             var row = V.Row("row").St(Ps().Grow(1).Shrink(1).Basis(0));
             if (leading != null) row.Add(leading.St(Ps().Margin(0, 0, 10, 0)));
@@ -236,10 +236,10 @@ namespace Area69.UI
                 V.Row(null,
                     Kit.Cut(h.name, "t-bold"),
                     h.favourite ? Kit.Icon("star", 18, Theme.Hazard).St(Ps().Margin(4, 0, 0, 0)) : null).St(Ps().Al(Align.Center)),
-                Kit.Cut(cls != null ? cls.name : "No job title yet", "t-sm").St(Ps().Grow(0).Basis(22).Color(cls != null ? Theme.Cyan : Theme.Faint)),
+                Kit.Cut(cls != null ? cls.name : "No job title yet", "t-sm").St(Ps().Grow(0).Basis(Theme.Fs(22)).Color(cls != null ? Theme.Cyan : Theme.Faint)),
                 V.Row(null,
                     tone == "info" ? null : Kit.Icon(Theme.ToneIcon(tone), 14, Theme.Tone(tone)).St(Ps().Margin(0, 0, 4, 0)),
-                    Kit.Cut(status, "t-sm").St(Ps().Color(tone == "info" ? Theme.Dim : Theme.Tone(tone)))).St(Ps().Al(Align.Center).Min(null, 22)),
+                    Kit.Cut(status, "t-sm").St(Ps().Color(tone == "info" ? Theme.Dim : Theme.Tone(tone)))).St(Ps().Al(Align.Center).Min(null, Theme.Fs(22))),
                 V.Spacer(),
                 V.Row("row",
                     Kit.Icon("heart", 14, mc).St(Ps().Margin(0, 0, 5, 0)),
@@ -355,24 +355,27 @@ namespace Area69.UI
 
             // ---- left: the manila file
             var page = V.Box(null);
-            var stamps = V.Box(null).St(Ps().Abs(null, 96, -4, null));
+            var stamps = V.Box(null).St(Ps().Abs(null, -2, -8, null).Scale(0.82f));
+            float nameSize = h.name.Length <= 16 ? 22 : h.name.Length <= 26 ? 19 : 16;
             if (Game.IsKeith(h)) stamps.Add(Kit.Stamp("Keith", "bad", -9).Key("st.keith"));
             else if (h.cloneOf >= 0) stamps.Add(Kit.Stamp("Copy", "ink", -9).Key("st.clone"));
             else if (cls != null) stamps.Add(Kit.Stamp("Qualified", "good", -9).Key("st.cls." + cls.id));
             page.Add(V.Row(null,
                 V.Box(null, Kit.Portrait(G, r, 128, 150)).St(Ps().Size(128, 150).Bg(Theme.PaperDark).Border(2, Theme.PaperLine).Clip()),
                 V.Box(null,
-                    V.Text(h.name, "t-type c-ink t-wrap").St(Ps().Font(FontId.Typewriter, Theme.Fs(22))),
+                    V.Text(h.name, "t-type c-ink t-wrap").St(Ps().Font(FontId.Typewriter, nameSize <= 16 ? nameSize : Theme.Fs(nameSize))),
                     V.Text(cls != null ? cls.name : "Unassigned recruit", "t-type-sm c-inkdim t-wrap").St(Ps().Margin(0, 2, 0, 6)),
                     V.Row("row",
                         V.Text("LEVEL " + h.level, "t-bold").Key("lv" + h.level).Enter(Theme.ReducedMotion ? null : "pop").St(Ps().Bg(Theme.Ink).Color(Theme.Paper).Pad(8, 2).Radius(4).Font(FontId.Bold, Theme.Fs(16))),
                         h.favourite ? Kit.Icon("star", 22, Theme.Ink).St(Ps().Margin(8, 0, 0, 0)) : null))
-                    .St(Ps().Grow(1).Shrink(1).Basis(0).Margin(12, 0, 0, 0)),
-                stamps));
+                    .St(Ps().Grow(1).Shrink(1).Basis(0).Margin(12, 0, 0, 0))));
             page.Add(Kit.XpBar(G, h.level, h.xp, G.B.humanMaxLevel, 20).St(Ps().Margin(0, 10, 0, 6)));
+            // the stamp lands across the two short lines (age, joined), where there is nothing to obscure
+            page.Add(V.Box(null,
+                Kit.PaperFact("Age", h.cloneOf >= 0 ? "Vat-fresh" : h.age.ToString()),
+                Kit.PaperFact("Joined", "Day " + h.joinedDay),
+                stamps));
             page.Add(Kit.PaperFact("Formerly", h.job));
-            page.Add(Kit.PaperFact("Age", h.cloneOf >= 0 ? "Fresh from the vat" : h.age.ToString()));
-            page.Add(Kit.PaperFact("Joined", "Day " + h.joinedDay));
             page.Add(Kit.PaperFact("Status", status));
             string mtone; string mood = Kit.MoodWord(h.morale, out mtone);
             page.Add(Kit.PaperFact("Mood", mood + " (" + Math.Round(h.morale) + "%)"));
@@ -387,13 +390,12 @@ namespace Area69.UI
             if (h.traits.Count == 0) page.Add(V.Text("- Nothing of note. Suspicious in itself.", "t-type c-ink t-wrap").St(Ps().Margin(0, 2, 0, 0)));
             page.Add(Kit.PaperFact("Fears", FearText(h)).St(Ps().Margin(0, 6, 0, 0)));
             page.Add(Kit.PaperFact("Wants to", AmbitionText(h) + (h.ambitionDone ? " (done)" : "")));
-            page.Add(Kit.PaperFact("Record", Fmt.Plural(h.battles, "battle") + ", " + Fmt.Plural(h.expeditions, "expedition")));
             var file = Kit.Paper("Personnel File No. " + h.id.ToString("0000"), Kit.ScrollY("dossier.file", page));
             bool fav = h.favourite;
             var fileActions = V.Row(null,
-                Kit.Grow(Kit.Btn("btn.person.rename", "Rename", () => OpenRenamePerson(h.id), "secondary", "edit")),
+                Kit.Grow(Kit.Btn("btn.person.rename", "Rename", () => OpenRenamePerson(h.id), "secondary", "edit").St(Ps().Pad(10, 8))),
                 Kit.Gap(8),
-                Kit.Grow(Kit.Btn("btn.person.fav", fav ? "Unmark" : "Favourite", () => { G.SetFavourite(r, !fav); }, fav ? "primary" : "secondary", "star"))).St(Ps().Margin(0, 10, 0, 0));
+                Kit.Grow(Kit.Btn("btn.person.fav", fav ? "Unstar" : Theme.TextScale > 1.05f ? "Star" : "Favourite", () => { G.SetFavourite(r, !fav); }, fav ? "primary" : "secondary", "star").St(Ps().Pad(10, 8)))).St(Ps().Margin(0, 10, 0, 0));
             var left = V.Box(null, file.St(Ps().Grow(1).Shrink(1).Basis(0)), fileActions).St(Ps().W(CanvasWidth >= 1500 ? 380 : 348).Shrink(0).Margin(0, 0, 16, 0));
 
             // ---- right: tabs
@@ -518,7 +520,7 @@ namespace Area69.UI
             colB.Add(V.Row("row",
                 Kit.Icon(rdef != null ? rdef.cat : "people", 28, rdef != null ? Theme.Text : Theme.Faint).St(Ps().Margin(0, 0, 10, 0)),
                 V.Box(null,
-                    Kit.Cut(room != null ? Game.RoomTitle(room) : "No post", "t-bold").St(Ps().Grow(0).Basis(24)),
+                    Kit.Cut(room != null ? Game.RoomTitle(room) : "No post", "t-bold").St(Ps().Grow(0).Basis(Theme.Fs(24))),
                     V.Text(rdef != null ? "Runs on " + HumanData.AttrNames[(int)rdef.attr] + " (" + h.attrs[(int)rdef.attr] + ")" : "Standing in a corridor, looking purposeful.", "t-sm c-dim t-wrap"))
                     .St(Ps().Grow(1).Shrink(1).Basis(0))).St(Ps().Margin(0, 0, 0, 8)));
             colB.Add(V.Row(null,
@@ -791,14 +793,14 @@ namespace Area69.UI
                     V.Text(Kit.SlotName(slot).ToUpperInvariant(), "t-cap"),
                     V.Text(it != null ? G.ItemName(it) : "Nothing issued", "t-bold t-wrap").St(Ps().Color(it != null ? Theme.Text : Theme.Faint)),
                     it != null ? V.Text(string.Join("  ·  ", Kit.ModLines(G.ItemModsOf(it)).ToArray()), "t-sm c-dim t-wrap")
-                               : V.Text(spare > 0 ? Fmt.Plural(spare, "spare") + " on the shelf." : "Nothing spare. The workshop can make some.", "t-sm c-dim t-wrap"))
+                               : V.Text(spare > 0 ? Fmt.Plural(spare, "spare") + " on the shelf." : "Nothing spare. The workshop can make some.", "t-sm t-wrap").St(Ps().Color(spare > 0 ? Theme.Cyan : Theme.Dim)))
                     .St(Ps().Grow(1).Shrink(1).Basis(0).Margin(12, 0, 10, 0));
                 int itemId = it != null ? it.id : -1;
                 var row = V.Row("panel-inset",
                     it != null ? Kit.ItemPic(it.def, it.rarity, 72) : V.Box(null, Kit.Icon(Kit.SlotIcon(slot), 34, Theme.Faint)).St(Ps().Size(72, 72).Center().Radius(10).Border(2, Theme.LineSoft)),
                     text,
                     it != null ? Kit.RarityTag(it.rarity, true).St(Ps().Self(Align.Center).Margin(0, 0, 10, 0)) : null,
-                    Kit.Btn("btn.kit." + slot, it != null ? "Change" : "Issue", () => PickItemFor(r, slot), it == null && spare > 0 ? "primary" : "secondary", "swap"),
+                    Kit.Btn("btn.kit." + slot, it != null ? "Change" : "Issue", () => PickItemFor(r, slot), "secondary", "swap"),
                     it != null ? Kit.IconBtn("btn.kit." + slot + ".off", "close", () => { G.Unequip(itemId); Toast("Returned to the shelf.", "info"); }, 0, null, null, true, Theme.Dim).St(Ps().Margin(6, 0, 0, 0)) : null)
                     .Key("slot." + slot).St(Ps().Al(Align.Center).Margin(0, 0, 0, 8).Pad(10));
                 col.Add(row);

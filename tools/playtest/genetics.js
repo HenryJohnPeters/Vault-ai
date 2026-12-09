@@ -64,6 +64,25 @@ async function checkBounds(t, where) {
   check(t, bad.length === 0, where + ': nodes outside the canvas: ' + bad.join(', '));
 }
 
+// Find a subject and a catalyst the Game will accept (somebody at home and stable enough, a dose in stock).
+async function findStartable(t) {
+  if (await t.enabled('btn.mutate.start')) return true;
+  const cats = (await ids(t, 'cat.')).filter(c => !c.disabled);
+  await t.click('btn.mutate.subject');
+  const picks = (await ids(t, 'pick.a')).filter(n => !n.disabled);
+  await t.back();
+  for (const p of picks.slice(0, 8)) {
+    await t.click('btn.mutate.subject'); await t.click(p.id);
+    for (const c of cats.slice(0, 4)) {
+      await t.click(c.id);
+      if (await t.enabled('btn.mutate.start')) return true;
+    }
+  }
+  await t.click('btn.mutate.start');
+  t.problems.push('expectation failed: nothing could be mutated; the laboratory says: ' + (await t.state()).lastToast);
+  return false;
+}
+
 // Play the calm (checklist) stabiliser perfectly by reading the order DAVE shows.
 async function playChecklist(t, shotName) {
   const valve = { Coolant: 0, Enzyme: 1, Buffer: 2, Vent: 3 };
@@ -164,7 +183,8 @@ async function specimens(t, log, tag) {
   await t.click('tab.spec.care'); await shot(t, tag + '-dossier-care');
   if (await t.has('btn.spec.treat')) await t.click('btn.spec.treat');
   if (await t.enabled('btn.spec.post')) { await t.click('btn.spec.post'); await shot(t, tag + '-pick-posting'); const p = await firstId(t, 'pick.', true); if (p) await t.click(p); else await t.back(); }
-  await t.click('btn.spec.release'); await shot(t, tag + '-release-confirm'); await t.back();
+  await t.click('btn.spec.release'); await shot(t, tag + '-release-confirm', undefined, true);   // a favourite refuses with a reason instead of a dialog
+  if ((await t.state()).modals > 0) await t.back();
   // history
   await t.click('tab.spec.history'); await shot(t, tag + '-dossier-history');
   await t.click('tab.spec.file');
@@ -232,7 +252,8 @@ async function genetics(t, log, tag, opts) {
   await t.click('btn.reveal.share');
   check(t, (await t.state()).screen === 'sharecard', 'Share on the reveal opens the share card');
   await shot(t, tag + '-reveal-sharecard');
-  await t.back();
+  // Back first dismisses a line from DAVE if he happens to be talking, exactly as it does for a player
+  for (let i = 0; i < 3 && (await t.state()).screen === 'sharecard'; i++) await t.back();
   check(t, await t.has('btn.reveal.ok'), 'Back from the share card returns to the reveal');
   await t.click('btn.reveal.ok');
   check(t, (await mutateJobs(t)).length === before, 'the tank is free again after the reveal');
@@ -245,16 +266,22 @@ async function breeding(t, log, tag) {
   await t.click('btn.breed.start');
   check(t, (await t.state()).lastToast.length > 0, 'Begin Breeding explains what is missing');
   await t.click('btn.breed.a'); await shot(t, tag + '-breed-pick-a');
-  let picks = (await ids(t, 'pick.a')).filter(n => !n.disabled);
-  await t.click(picks[0].id);
+  const firsts = (await ids(t, 'pick.a')).filter(n => !n.disabled);
+  await t.click(firsts[0].id);
   await t.click('btn.breed.b'); await shot(t, tag + '-breed-pick-b');
-  // try partners until the Game says the pair can go ahead
-  picks = (await ids(t, 'pick.a')).filter(n => !n.disabled);
   await t.back();
+  // try pairs until the Game says one can go ahead (not every species gets on with every other)
   let ok = false;
-  for (const p of picks) {
-    await t.click('btn.breed.b'); await t.click(p.id);
-    if (await t.enabled('btn.breed.start')) { ok = true; break; }
+  for (const f of firsts.slice(0, 6)) {
+    await t.click('btn.breed.a'); await t.click(f.id);
+    await t.click('btn.breed.b');
+    const picks = (await ids(t, 'pick.a')).filter(n => !n.disabled);
+    await t.back();
+    for (const p of picks.slice(0, 10)) {
+      await t.click('btn.breed.b'); await t.click(p.id);
+      if (await t.enabled('btn.breed.start')) { ok = true; break; }
+    }
+    if (ok) break;
   }
   await shot(t, tag + '-breed-forecast');
   if (!check(t, ok, 'some pair in the roster is allowed to breed')) return;
@@ -393,12 +420,7 @@ async function lateGame(t, log) {
   log('late game: reduced motion');
   await t.cheat('do=pref&k=reduced&v=1');
   await go(t, 'genetics');
-  if (!(await t.enabled('btn.mutate.start'))) {
-    await t.click('btn.mutate.subject');
-    const p = (await ids(t, 'pick.a')).filter(n => !n.disabled);
-    if (p.length) await t.click(p[0].id); else await t.back();
-  }
-  if (await t.enabled('btn.mutate.start')) {
+  if (await findStartable(t)) {
     await t.click('btn.mutate.start');
     const jobs = await mutateJobs(t);
     const job = jobs[jobs.length - 1];
@@ -412,7 +434,7 @@ async function lateGame(t, log) {
     check(t, !(await t.has('btn.reveal.skip')), 'reduced motion skips the build-up');
     await shot(t, 'reduced-reveal');
     await t.click('btn.reveal.ok');
-  } else t.problems.push('expectation failed: no specimen was free for the reduced-motion mutation');
+  }
   await t.cheat('do=pref&k=reduced&v=0');
 }
 

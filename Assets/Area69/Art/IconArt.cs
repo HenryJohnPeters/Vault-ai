@@ -57,8 +57,14 @@ namespace Area69.Art
             public void S(float w = 2.2f) { p.Stroke(c, w); }
             public void Fd() { p.Fill(d); }
             public void Sd(float w = 1.5f) { p.Stroke(d, w); }
-            public void Fa(Col k) { k.a *= c.a; p.Fill(k); }
-            public void Sa(Col k, float w = 2f) { k.a *= c.a; p.Stroke(k, w); }
+            /// <summary>The accent, unless the icon itself has been asked for in (nearly) that colour: then the cut tone keeps it visible.</summary>
+            Col Acc(Col k)
+            {
+                if (Math.Abs(k.r - c.r) + Math.Abs(k.g - c.g) + Math.Abs(k.b - c.b) < 0.3f) k = new Col(d.r, d.g, d.b, k.a);
+                k.a *= c.a; return k;
+            }
+            public void Fa(Col k) { p.Fill(Acc(k)); }
+            public void Sa(Col k, float w = 2f) { p.Stroke(Acc(k), w); }
             public void L(params float[] xy) { p.AddLines(xy); }
             public void Arrow(float deg)
             {
@@ -498,8 +504,9 @@ namespace Area69.Art
             m["haste"] = g =>
             {
                 var p = g.p;
-                g.B(); p.AddRoundPoly(1.4f, 6, 3.6f, 22, 3.6f, 18.4f, 8.6f, 6, 8.6f); p.AddRoundPoly(1.4f, 6.6f, 9.8f, 18.6f, 9.8f, 15.2f, 14.4f, 7.6f, 14.4f); p.AddRoundPoly(1.2f, 8.4f, 15.6f, 15, 15.6f, 12, 19.6f, 9.6f, 19.6f); g.F();
-                g.B(); g.L(1.6f, 6, 3.6f, 6); g.L(1.6f, 12, 4.2f, 12); g.L(3, 17.6f, 5.8f, 17.6f); g.S(1.6f);
+                // an arrow in a hurry
+                g.B(); g.L(10.5f, 12, 20.5f, 12); g.L(15.5f, 6.5f, 21.5f, 12, 15.5f, 17.5f); g.S(3.2f);
+                g.B(); g.L(3, 7, 10, 7); g.L(1.5f, 12, 6.5f, 12); g.L(3, 17, 10, 17); g.S(1.9f);
             };
             m["rage"] = g =>
             {

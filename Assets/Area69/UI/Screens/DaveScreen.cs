@@ -161,7 +161,7 @@ namespace Area69.UI
                 text.St(new Style().Grow(1).Shrink(1).Basis(0));
 
                 col.Add(V.Row("panel-inset",
-                    V.Box(null, Kit.Icon(owned ? "check" : why == null ? "plus" : "lock", 26, c)).St(new Style().Size(48, 48).Radius(8).Center().Border(2, c).Margin(0, 0, 12, 0)),
+                    V.Box(null, Kit.Icon(owned ? "check" : why == null ? "circuits" : "lock", 26, c)).St(new Style().Size(48, 48).Radius(8).Center().Border(2, c).Margin(0, 0, 12, 0)),
                     text, action).Key("mod." + def.id).St(new Style().Margin(0, 0, 0, 8).Al(Align.Center).Pad(12, 8).Border(2, owned ? Theme.GoodDark : why == null ? Theme.Cyan.A(0.6f) : Theme.LineSoft)));
             }
             return V.Box("panel",

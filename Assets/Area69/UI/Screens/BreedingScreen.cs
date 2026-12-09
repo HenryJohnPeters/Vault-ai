@@ -145,7 +145,7 @@ namespace Area69.UI
                         V.Text(note, "t-sm t-wrap")).St(new Style().Grow(1).Shrink(1).Basis(0)),
                     ok ? V.Box(null,
                         V.Text("OFFSPRING", "t-cap t-right"),
-                        V.Text(p.childSpecies, "t-bold t-right t-cut").St(new Style().Color(p.hybrid ? Theme.Rarity(2) : Theme.Text)),
+                        V.Text(p.childSpecies, "t-bold t-right t-wrap").St(new Style().Color(p.hybrid ? Theme.Rarity(2) : Theme.Text)),
                         V.Text(p.hybrid ? "HYBRID" : "PURE-BRED", "t-right").St(new Style().Font(FontId.Bold, Theme.Fs(12)).Color(p.hybrid ? Theme.Rarity(2) : Theme.Dim).Spacing(0.8f)))
                         .St(new Style().W(wideBreed ? 240 : 200).Margin(10, 0, 0, 0)) : null)
                     .St(new Style().Al(Align.Center).Margin(0, 10, 0, 0).Pad(12, 8).Border(2, ok ? Theme.Good.A(0.55f) : Theme.Bad.A(0.55f)));
@@ -253,19 +253,19 @@ namespace Area69.UI
                 List<GeneOdds> l;
                 if (!bySlot.TryGetValue(slot, out l)) continue;
                 l.Sort((x, y) => y.chance.CompareTo(x.chance));
-                var line = V.Box(null).Key("slot." + slot).St(new Style().Pad(0, 5));
-                line.Add(V.Text(GeneData.SlotNames[slot].ToUpperInvariant(), "t-cap"));
+                var genesCol = V.Box(null).St(new Style().Grow(1).Shrink(1).Basis(0));
                 for (int i = 0; i < l.Count; i++)
                 {
                     var gene = GeneData.Get(l[i].gene);
                     string gid = l[i].gene;
-                    var r = V.Row("row",
+                    genesCol.Add(V.Row("row",
                         V.Row(null, Kit.GeneChip(gene, false, true)).St(new Style().Grow(1).Shrink(1).Basis(0)),
-                        V.Text(Kit.Chance(l[i].chance), "t-num t-right").St(new Style().W(Theme.Fs(72)))).Key(gid).St(new Style().Min(null, 30));
-                    line.Add(r);
+                        V.Text(Kit.Chance(l[i].chance), "t-num t-right").St(new Style().W(Theme.Fs(64)))).Key(gid).St(new Style().Min(null, 32)));
                 }
-                if (rows.kids != null && rows.kids.Count > 0) rows.Add(Kit.Divider());
-                rows.Add(line);
+                if (rows.kids != null && rows.kids.Count > 0) rows.Add(V.Box(null).St(new Style().H(1).Bg(Theme.LineSoft).Margin(0, 3)));
+                rows.Add(V.Row(null,
+                    V.Text(GeneData.SlotNames[slot].ToUpperInvariant(), "t-cap t-cut").St(new Style().W(Theme.Fs(100)).Margin(0, 7, 0, 0)),
+                    genesCol).Key("slot." + slot).St(new Style().Al(Align.Start)));
             }
             col.Add(V.Scroll("panel-inset", rows).Key("breed.odds").St(new Style().Grow(1).Shrink(1).Basis(0).Pad(10, 2)));
 
@@ -317,17 +317,16 @@ namespace Area69.UI
             float stageW = wide ? 520 : 440;
             var pa = G.AlienById(kid.parentA); var pb = G.AlienById(kid.parentB);
             bool hybrid = kid.species2 != "";
-            var photo = Kit.Photo(Kit.AlienArt(G, kid, stageW - 140, 300, true), stageW, 340, Kit.ElementColour(st.element));
+            var photo = Kit.Photo(Kit.AlienArt(G, kid, stageW - 140, 270, true), stageW, 310, Kit.ElementColour(st.element));
             if (!Theme.ReducedMotion) photo.kids[1].enter = "pop";
-            var stamps = V.Box(null).St(new Style().Abs(null, 10, 10, null).Al(Align.End));
-            if (hybrid) stamps.Add(Kit.Stamp("Hybrid", "bad", 5).St(new Style().Color(Theme.Rarity(2)).Border(4, Theme.Rarity(2)).Self(Align.End).Margin(0, 0, 0, 8)));
-            stamps.Add(Kit.Stamp("Generation " + kid.generation, "ink", -4).St(new Style().Color(Theme.Hazard).Border(4, Theme.Hazard).Self(Align.End)));
-            photo.Add(stamps);
+            if (hybrid) photo.Add(V.Box(null, Kit.SmallStamp("Hybrid", Theme.Rarity(2), -5)).St(new Style().Abs(12, 12, null, null)));
+            photo.Add(V.Box(null, Kit.SmallStamp("Generation " + kid.generation, Theme.Hazard, 4)).St(new Style().Abs(null, 12, 12, null)));
             string dave = !string.IsNullOrEmpty(hatchDave) ? hatchDave : "It has hatched, it has looked at me and it has already formed an opinion. Congratulations, I suppose.";
             var left = V.Box(null,
                 photo,
                 V.Text(kid.name, "t-h1 t-cut").St(new Style().Margin(0, 8, 0, 0)),
-                V.Row("row", V.Text(G.SpeciesName(kid), "t-body c-dim t-cut").St(new Style().Shrink(1)), Kit.RarityTag(G.AlienRarity(kid)).St(new Style().Margin(8, 0, 0, 0)), Kit.ElementTag(st.element).St(new Style().Margin(6, 0, 0, 0))).St(new Style().Margin(0, 0, 0, 8)),
+                V.Text(G.SpeciesName(kid), "t-body c-dim t-cut"),
+                V.Row("row", Kit.RarityTag(G.AlienRarity(kid)), Kit.ElementTag(st.element).St(new Style().Margin(6, 0, 0, 0))).St(new Style().Margin(0, 4, 0, 8)),
                 Kit.DaveSays(dave, hybrid ? "proud" : "smug")).St(new Style().W(stageW));
 
             var det = V.Box(null);
@@ -344,13 +343,14 @@ namespace Area69.UI
                 bool fromA = pa != null && gene != null && (Game.Expressed(pa.genome, slot) == gene.id || Game.Carried(pa.genome, slot) == gene.id);
                 bool fromB = pb != null && gene != null && (Game.Expressed(pb.genome, slot) == gene.id || Game.Carried(pb.genome, slot) == gene.id);
                 string from = gene == null ? "" : fromA && fromB ? "both" : fromA ? pa.name : fromB ? pb.name : "new!";
-                genes.Add(V.Row("row",
-                    V.Text(GeneData.SlotNames[slot].ToUpperInvariant(), "t-cap").St(new Style().W(Theme.Fs(64))),
-                    V.Row(null, Kit.GeneChip(gene, false, true)).St(new Style().Grow(1).Shrink(1).Basis(0)),
-                    V.Text(from, "t-cut t-right").St(new Style().Font(FontId.Bold, Theme.Fs(14)).Color(from == "new!" ? Theme.Good : Theme.Dim).W(Theme.Fs(wide ? 150 : 110)).Margin(6, 0, 0, 0)))
-                    .Key(slot).St(new Style().Min(null, 34)));
+                var what = V.Box(null, V.Row(null, Kit.GeneChip(gene, false, true))).St(new Style().Grow(1).Shrink(1).Basis(0));
                 if (carried != null && gene != null && carried.id != gene.id)
-                    genes.Add(V.Row("row", Kit.Gap(Theme.Fs(64)), V.Text("carries " + carried.name, "t-cut c-faint").St(new Style().Font(FontId.Body, Theme.Fs(13)))).Key(slot + ".c").St(new Style().Margin(0, -4, 0, 2)));
+                    what.Add(V.Text("carries " + carried.name, "t-cut c-faint").St(new Style().Font(FontId.Body, Theme.Fs(13)).Margin(4, 1, 0, 0)));
+                genes.Add(V.Row(null,
+                    V.Text(GeneData.SlotNames[slot].ToUpperInvariant(), "t-cap t-cut").St(new Style().W(Theme.Fs(100)).Margin(0, 6, 0, 0)),
+                    what,
+                    V.Text(from, "t-cut t-right").St(new Style().Font(FontId.Bold, Theme.Fs(14)).Color(from == "new!" ? Theme.Good : Theme.Dim).W(Theme.Fs(wide ? 170 : 150)).Margin(6, 6, 0, 0)))
+                    .Key(slot).St(new Style().Al(Align.Start).Margin(0, 3)));
             }
             det.Add(genes);
             if (kid.synergies.Count > 0)

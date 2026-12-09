@@ -1468,7 +1468,7 @@ namespace Area69.Art
                 if (!lampsOff)
                 {
                     float ph = (t * 0.35f) % 1f;
-                    p.Begin(); for (int i = 0; i < 3; i++) p.AddArc(gx, gy, 34 + (i + ph) * 34, -62, 18); p.Stroke(cy.A(0.28f), 1.8f);
+                    p.Begin(); for (int i = 0; i < 3; i++) { float ar = 34 + (i + ph) * 34, top = (float)(Math.Asin(Math.Min(1, (gy - 5) / ar)) * 180 / Math.PI); if (gx + ar < W - 4) p.AddArc(gx, gy, ar, -Math.Min(62, top), 18); } p.Stroke(cy.A(0.28f), 1.8f);
                     p.Begin(); p.AddArc(gx, gy, 34 + ph * 34, 190, 250); p.Stroke(cy.A(0.2f), 1.6f);
                     Glow(gx, gy, 26, cy, 0.2f);
                 }
@@ -1743,7 +1743,7 @@ namespace Area69.Art
                 if (!lampsOff)
                 {
                     Col[] bc = { pk, cy, Ak.Hazard, Col.Hex(0x7dff9a) };
-                    for (int i = 0; i < 4; i++) { float a = 50 + i * 27 + Ak.Wave(t, 3f + i) * 10, ex = cx + 110 * Ak.Cos(a), ey = 18 + 110 * Ak.Sin(a); p.Begin(); p.AddPoly(cx, 18, ex - 9, ey, ex + 9, ey); p.Fill(bc[i].A(0.13f)); }
+                    for (int i = 0; i < 4; i++) { float a = 50 + i * 27 + Ak.Wave(t, 3f + i) * 10, bl = Math.Min(110, (F - 20) / Math.Max(0.3f, Ak.Sin(a))), ex = cx + bl * Ak.Cos(a), ey = 18 + bl * Ak.Sin(a); p.Begin(); p.AddPoly(cx, 18, ex - 9, ey, ex + 9, ey); p.Fill(bc[i].A(0.13f)); }
                 }
                 p.Begin(); p.AddLines(cx, 3, cx, 10); p.Stroke(Dk, 1.2f);
                 p.Circle(cx, 18, 8.6f, Ak.SteelLight, Dk, 1.3f);

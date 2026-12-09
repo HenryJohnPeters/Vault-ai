@@ -22,7 +22,5 @@ namespace Area69.UI
                     V.Spacer()).St(new Style().Grow(1)));
         }
 
-        VNode ExpeditionsScreen() { return Stub("expeditions", "The wasteland map, squads, supplies and reports."); }
-        VNode BattleScreen() { return Stub("battle", "Turn-based unpleasantness."); }
     }
 }

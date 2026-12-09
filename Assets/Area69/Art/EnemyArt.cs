@@ -837,7 +837,7 @@ namespace Area69.Art
             void Hunter()
             {
                 Shadow(32);
-                Col body = Col.Hex(0x2f353d), bodyL = Col.Hex(0x4a535e);
+                Col body = Col.Hex(0x4c5766), bodyL = Col.Hex(0x738296);
                 float stalk = Ak.Wave(t, 1.3f) * 1.5f;
                 // blade tail
                 p.TaperPath(4, 1, 0, 26, -24, 38, -30, 44, -44 + stalk); p.Paint(bodyL, ML, LW * 0.8f);

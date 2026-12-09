@@ -355,6 +355,12 @@ async function play(width, url, log) {
     check(t, s.screen === 'runover', 'Back cannot dismiss the final report into a dead game');
     await quiet(t);
     await t.click('btn.runover.share'); await quiet(t);
+    s = await t.state();
+    check(t, s.screen === 'sharecard', 'Share Card opens the share card from the final report (screen ' + s.screen + ')');
+    await shot('74b-runover-sharecard');
+    await t.back(); await quiet(t);
+    for (let i = 0; i < 3 && (await t.state()).screen !== 'runover'; i++) { await t.back(); await quiet(t); }
+    check(t, (await t.state()).screen === 'runover', 'Back from the share card returns to the final report');
     await t.click('btn.runover.new'); await shot('75-runover-newrun');
     await t.click('btn.newrun.cancel');
     check(t, (await t.state()).screen === 'runover', 'cancelling the new run stays on the report');

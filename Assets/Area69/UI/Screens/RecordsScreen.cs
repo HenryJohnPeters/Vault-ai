@@ -35,7 +35,7 @@ namespace Area69.UI
             }
             var body = V.Box(null, tabs, Kit.Gap(12), page).St(new Style().Grow(1).Shrink(1).Basis(0));
             return Kit.Screen("Records", G.S.facilityName + "  ·  day " + G.S.day.survivalDay + "  ·  " + ModeName(G.S.mode), body,
-                V.Row("row", Kit.Icon("trophy", 24, Theme.Hazard).St(new Style().Margin(0, 0, 8, 0)), V.Text(Fmt.Num(G.Score()), "t-h3 c-hazard"), V.Text("  pts", "t-sm c-dim")).St(new Style().Margin(0, 0, 10, 0)));
+                V.Row("row", Kit.Icon("trophy", 24, Theme.Hazard).St(new Style().Margin(0, 0, 8, 0)), V.Text(Points(G.Score()), "t-h3 c-hazard"), V.Text("  pts", "t-sm c-dim")).St(new Style().Margin(0, 0, 10, 0)));
         }
 
         // ------------------------------------------------------------------ achievements
@@ -88,6 +88,9 @@ namespace Area69.UI
 
         // ------------------------------------------------------------------ this run
 
+        /// <summary>A score in full: points are never abbreviated ("1,020", not "1K").</summary>
+        static string Points(double v) { return Math.Round(v).ToString("#,0", System.Globalization.CultureInfo.InvariantCulture); }
+
         VNode ScoreSheet(bool onPaper)
         {
             var lines = G.ScoreBreakdown();
@@ -102,18 +105,18 @@ namespace Area69.UI
                 col.Add(V.Row("row",
                     V.Text(l.label, cls + " t-cut").St(new Style().Grow(1).Shrink(1).Basis(0)),
                     V.Text(Fmt.Num(l.count) + " × " + l.each, dim).St(new Style().Margin(8, 0, 12, 0)),
-                    V.Text(Fmt.Num(l.points), onPaper ? "t-type c-ink t-right" : "t-num t-right").St(new Style().W(86))).Key("s" + i).St(new Style().Margin(0, 2).Opacity(l.points > 0 ? 1f : 0.55f)));
+                    V.Text(Points(l.points), onPaper ? "t-type c-ink t-right" : "t-num t-right").St(new Style().W(86))).Key("s" + i).St(new Style().Margin(0, 2).Opacity(l.points > 0 ? 1f : 0.55f)));
             }
             double mult = G.ScoreMultiplier();
             col.Add(V.Box(null).St(new Style().H(2).Bg(onPaper ? Theme.PaperLine : Theme.LineSoft).Margin(0, 6, 0, 6)));
             if (mult != 1.0)
                 col.Add(V.Row("row",
                     V.Text("Hardcore multiplier", cls).St(new Style().Grow(1).Shrink(1).Basis(0)),
-                    V.Text(Fmt.Num(sum) + " × " + mult.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), dim).St(new Style().Margin(8, 0, 12, 0)),
-                    V.Text("", cls).St(new Style().W(86))));
+                    V.Text(Points(sum) + " × " + mult.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), dim).St(new Style().Margin(8, 0, 12, 0)),
+                    V.Text("+" + Points(G.Score() - sum), onPaper ? "t-type c-ink t-right" : "t-num t-right").St(new Style().W(86))).St(new Style().Margin(0, 0, 0, 4)));
             col.Add(V.Row("row",
                 V.Text("TOTAL", onPaper ? "t-h3 c-ink" : "t-h3").St(new Style().Grow(1)),
-                V.Text(Fmt.Num(G.Score()), onPaper ? "t-h2 c-ink" : "t-h2 c-hazard")));
+                V.Text(Points(G.Score()), onPaper ? "t-h2 c-ink" : "t-h2 c-hazard")));
             return col;
         }
 
@@ -169,10 +172,10 @@ namespace Area69.UI
             var best = V.Box(null,
                 V.Row(null,
                     Kit.StatTile("Standard · furthest day", R.bestDay > 0 ? "Day " + R.bestDay : "none yet", "calendar", Theme.Hazard),
-                    Kit.StatTile("Standard · best score", R.bestScore > 0 ? Fmt.Num(R.bestScore) : "none yet", "trophy", Theme.Hazard)),
+                    Kit.StatTile("Standard · best score", R.bestScore > 0 ? Points(R.bestScore) : "none yet", "trophy", Theme.Hazard)),
                 V.Row(null,
                     Kit.StatTile("Hardcore · furthest day", R.hardcoreBestDay > 0 ? "Day " + R.hardcoreBestDay : "none yet", "skull", Theme.Bad),
-                    Kit.StatTile("Hardcore · best score", R.hardcoreBestScore > 0 ? Fmt.Num(R.hardcoreBestScore) : "none yet", "skull", Theme.Bad)));
+                    Kit.StatTile("Hardcore · best score", R.hardcoreBestScore > 0 ? Points(R.hardcoreBestScore) : "none yet", "skull", Theme.Bad)));
 
             var col = V.Box(null);
             if (R.runs.Count == 0)
@@ -190,7 +193,7 @@ namespace Area69.UI
                             r.assisted ? Kit.Tag("Assisted", Theme.Cyan, "ad").St(new Style().Margin(8, 0, 0, 0).Self(Align.Center)) : null),
                         V.Text("Day " + r.day + "  ·  " + Fmt.Plural(r.extinctions, "Extinction Event") + " survived  ·  closed " + RunDate(r.endedUtc), "t-sm c-dim t-wrap")).St(new Style().Grow(1).Shrink(1).Basis(0)),
                     V.Box(null,
-                        V.Text(Fmt.Num(r.score), "t-h3 c-hazard t-right"),
+                        V.Text(Points(r.score), "t-h3 c-hazard t-right"),
                         V.Text("points", "t-sm c-dim t-right")).St(new Style().Margin(12, 0, 0, 0))).Key("run" + i).St(new Style().Margin(0, 0, 0, 8).Al(Align.Center)));
             }
 

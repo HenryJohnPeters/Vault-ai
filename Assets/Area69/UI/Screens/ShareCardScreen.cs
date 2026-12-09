@@ -170,7 +170,7 @@ namespace Area69.UI
             return V.Text(word.ToUpperInvariant(), null).St(new Style().Font(FontId.Display, px).Color(c).Border(5, c).Radius(8).Pad(16, 2).Rotate(rotate).Spacing(3).Self(Align.Start));
         }
 
-        static VNode CardFact(string label, string value, Col ink, Col dim, float labelW = 170)
+        static VNode CardFact(string label, string value, Col ink, Col dim, float labelW = 200)
         {
             return V.Row(null,
                 CardText(label.ToUpperInvariant(), FontId.Typewriter, 21, dim).St(new Style().W(labelW)),
@@ -192,7 +192,7 @@ namespace Area69.UI
             var card = V.Box(null).St(new Style().Size(ShareCardW, ShareCardH).Clip());
             card.Add(V.Art((p, w, h, t) => GenDraw.CardFrame(p, w, h, st), "sharecard.frame:" + st, ShareCardW, ShareCardH).St(new Style().Abs(0, 0, null, null)));
             // folder tab
-            card.Add(CardText(a != null ? "FILE " + FileNumber(a) + "  ·  CLASSIFIED" : "FACILITY RETURN  ·  FORM 69-B", FontId.Typewriter, 20, dim, false, true).St(new Style().Abs(54, 24, null, null).W(270)));
+            card.Add(CardText(a != null ? "FILE " + FileNumber(a) + "  ·  CLASSIFIED" : "FACILITY RETURN 69-B", FontId.Typewriter, 20, dim, false, true).St(new Style().Abs(54, 24, null, null).W(270)));
             // footer
             card.Add(V.Row(null,
                 CardText("AREA 69", FontId.Display, 30, ink).St(new Style().Spacing(2)),
@@ -250,9 +250,9 @@ namespace Area69.UI
             else
             {
                 // facility status card
-                var left = V.Box(null).St(new Style().Abs(64, 84, null, null).W(520));
+                var left = V.Box(null).St(new Style().Abs(64, 84, null, null).W(480));
                 left.Add(CardText("SITUATION REPORT", FontId.Typewriter, 24, dim));
-                left.Add(CardText(S.facilityName, FontId.Display, S.facilityName.Length > 16 ? 54 : 70, ink, false, true).St(new Style().Spacing(2)));
+                left.Add(CardText(S.facilityName, FontId.Display, S.facilityName.Length > 14 ? 50 : 66, ink, false, true).St(new Style().Spacing(2)));
                 left.Add(V.Box(null).St(new Style().H(3).Bg(accent).Margin(0, 4, 0, 12)));
                 left.Add(V.Row(null,
                     CardText("DAY", FontId.Typewriter, 30, dim).St(new Style().Margin(0, 46, 14, 0)),
@@ -260,17 +260,17 @@ namespace Area69.UI
                 left.Add(CardText(G.Hardcore ? "Hardcore posting. No second chances were issued." : "Still standing. Nobody is more surprised than management.", FontId.Typewriter, 21, dim, true).St(new Style().Margin(0, 6, 0, 0)));
                 card.Add(left);
 
-                var right = V.Box(null).St(new Style().Abs(640, 100, 64, null));
-                right.Add(CardFact("Staff", Fmt.Plural(S.humans.Count, "person", "people") + ", " + Fmt.Plural(S.robots.Count, "robot"), ink, dim, 240));
-                right.Add(CardFact("Specimens", S.aliens.Count + " contained (officially)", ink, dim, 240));
-                right.Add(CardFact("Rooms", S.facility.rooms.Count.ToString(CultureInfo.InvariantCulture), ink, dim, 240));
-                right.Add(CardFact("Species met", CodexSpeciesSeen() + " of " + SpeciesData.All.Count, ink, dim, 240));
-                right.Add(CardFact("Genes recorded", CodexGenesSeen() + " of " + GeneData.Genes.Count, ink, dim, 240));
-                right.Add(CardFact("Hybrids made", S.codex.hybrids.Count.ToString(CultureInfo.InvariantCulture), ink, dim, 240));
-                right.Add(CardFact("Extinctions survived", S.day.extinctionsSurvived.ToString(CultureInfo.InvariantCulture), ink, dim, 240));
+                var right = V.Box(null).St(new Style().Abs(590, 100, 64, null));
+                right.Add(CardFact("Staff", Fmt.Plural(S.humans.Count, "person", "people") + ", " + Fmt.Plural(S.robots.Count, "robot"), ink, dim, 290));
+                right.Add(CardFact("Specimens", S.aliens.Count + " (officially)", ink, dim, 290));
+                right.Add(CardFact("Rooms", S.facility.rooms.Count.ToString(CultureInfo.InvariantCulture), ink, dim, 290));
+                right.Add(CardFact("Species met", CodexSpeciesSeen() + " of " + SpeciesData.All.Count, ink, dim, 290));
+                right.Add(CardFact("Genes recorded", CodexGenesSeen() + " of " + GeneData.Genes.Count, ink, dim, 290));
+                right.Add(CardFact("Hybrids made", S.codex.hybrids.Count.ToString(CultureInfo.InvariantCulture), ink, dim, 290));
+                right.Add(CardFact("Extinctions survived", S.day.extinctionsSurvived.ToString(CultureInfo.InvariantCulture), ink, dim, 290));
                 right.Add(V.Box(null).St(new Style().H(3).Bg(accent).Margin(0, 8, 0, 8)));
                 right.Add(V.Row(null,
-                    CardText("SCORE", FontId.Typewriter, 26, dim).St(new Style().W(240).Margin(0, 14, 0, 0)),
+                    CardText("SCORE", FontId.Typewriter, 26, dim).St(new Style().W(290).Margin(0, 14, 0, 0)),
                     CardText(Fmt.Num(G.Score()), FontId.Display, 58, ink).St(new Style().Spacing(2))).St(new Style().Al(Align.Start)));
                 card.Add(right);
                 card.Add(CardStamp("Still Standing", red, -8, 40).St(new Style().Abs(300, null, null, 100)));

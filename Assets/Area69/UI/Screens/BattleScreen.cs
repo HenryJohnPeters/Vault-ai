@@ -37,6 +37,7 @@ namespace Area69.UI
         BattleOutcome btOutcome;            // result phase
         bool btRunOver; string btRunOverReason = "";
         bool btMusicMine;
+        bool btHub;                         // the briefing on screen was opened from the War Room: Back returns there
 
         const float BtBottomH = 188f;
 
@@ -103,6 +104,7 @@ namespace Area69.UI
         {
             if (G == null) { btOutcome = null; btB = null; return; }
             if (btOutcome != null && CurrentScreen != "battle") { btOutcome = null; btRunOver = false; }
+            if (btHub && CurrentScreen != "battle") btHub = false;
 
             bool briefing = CurrentScreen == "battle" && G.S.battle == null && btOutcome == null && Arg == "extinction";
             if (briefing && musicOverride == null) { musicOverride = "extinction"; btMusicMine = true; ApplyMusic(); }
@@ -306,8 +308,7 @@ namespace Area69.UI
                     return 0.4;
                 case "death":
                     if (dst == null) return 0.05;
-                    btHp[dst.idx] = 0; btDown.Add(dst.idx);
-                    BattleFloat(dst, "DOWN", "bad");
+                    btHp[dst.idx] = 0; btDown.Add(dst.idx);     // the card gets its own DOWN stamp: no floating word on top of it
                     BattleSay(dst.side == 0 ? dn + " is down." : dn + " is out of the fight.", dst.side == 0 ? "bad" : "good");
                     BattleShake(dst);
                     P.Sfx(dst.side == 1 ? "victory_hit" : "defeat_thud");
@@ -374,7 +375,8 @@ namespace Area69.UI
                 ShowRunOver(reason);
                 return;
             }
-            if (stack.Count > 1) { stack.RemoveAt(stack.Count - 1); OnNavigated(); }
+            if (btHub && CurrentScreen == "battle") { btHub = false; stack[stack.Count - 1].arg = null; OnNavigated(); }
+            else if (stack.Count > 1) { stack.RemoveAt(stack.Count - 1); OnNavigated(); }
             else Reset("facility");
         }
 
@@ -384,6 +386,8 @@ namespace Area69.UI
             if (G.S.battle != null) { BattlePause(); return true; }
             if (btOutcome != null) { BattleLeave(); return true; }
             SquadForget();
+            if (btHub && Arg != "") { btHub = false; stack[stack.Count - 1].arg = null; OnNavigated(); return true; }
+            btHub = false;
             return false;
         }
 
@@ -718,7 +722,8 @@ namespace Area69.UI
         VNode BattleBottom(Battle b)
         {
             bool coach = CoachPad() > 0;
-            float logW = coach ? 552 : Math.Max(360, Math.Min(460, CanvasWidth * 0.3f));
+            // DAVE's bubble and the orientation coach both dock bottom-left: the log sits under them so the orders never do
+            float logW = 552;
             // newest first: a scroller keeps its place, and the place that matters is the latest line
             var lines = V.Box(null);
             for (int i = btLog.Count - 1; i >= 0; i--)

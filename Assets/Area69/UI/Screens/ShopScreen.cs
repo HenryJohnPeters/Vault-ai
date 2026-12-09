@@ -162,7 +162,7 @@ namespace Area69.UI
                 new[] { "Supporter Edition", "Themes & Frames", "Optional Adverts", "The Small Print" },
                 new[] { "star", "home", "ad", "shield" }, shopTab, v => { shopTab = v; }, null, 252);
             side.Add(V.Spacer());
-            side.Add(Kit.Dim("Nothing in this shop makes the facility stronger. It only makes it prettier, or quieter."));
+            side.Add(Kit.Dim("Nothing sold here makes the facility stronger. Money only makes it prettier, or quieter."));
             VNode page;
             switch (shopTab)
             {

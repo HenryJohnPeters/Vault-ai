@@ -30,8 +30,11 @@ namespace Area69.UI
             Register("breeding", "Breeding", "egg", "lab", BreedingScreen,
                 () => !G.BreedingUnlocked() ? "Needs research: " + ResearchNameWithFeat("breeding") + "." : (G.RoomWithFunc("breed") == null ? "Build a Breeding Chamber first." : null), true, BreedingBack);
             Register("expeditions", "Expeditions", "map", "wasteland", ExpeditionsScreen,
-                () => G.HasRoom("exphq") ? null : "Build Expedition Headquarters first.");
-            Register("battle", "Battle", "battle", "battle", BattleScreen);
+                () => G.HasRoom("exphq") ? null : "Build Expedition Headquarters first.", true, ExpeditionsBack);
+            TutorialTarget("expedition", "expeditions", ExpeditionTutorialTarget);
+            TutorialTarget("claim", "expeditions", ClaimTutorialTarget);
+            Register("battle", "Battle", "battle", "battle", BattleScreen, null, true, BattleBack);
+            TutorialTarget("battle", "battle", BattleTutorialTarget);
             Register("research", "Research", "research", "lab", ResearchScreen,
                 () => G.HasRoom("lab") ? null : "Build a Research Laboratory first.");
             Register("workshop", "Workshop", "craft", "base", WorkshopScreen,

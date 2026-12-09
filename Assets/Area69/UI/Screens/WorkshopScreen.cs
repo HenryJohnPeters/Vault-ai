@@ -39,7 +39,7 @@ namespace Area69.UI
                 default: page = WorkshopCraft(); break;
             }
             var top = V.Row(null,
-                Kit.Tabs("tab.work", workTabs, names, workTab, v => workTab = v, workTabIcons).St(Ps().W(CanvasWidth >= 1500 ? 520 : 452).Shrink(0)),
+                Kit.Tabs("tab.work", workTabs, names, workTab, v => workTab = v, workTabIcons).St(Ps().W((CanvasWidth >= 1500 ? 520 : 452) * (Theme.TextScale > 1.05f ? 1.13f : 1f)).Shrink(0)),
                 WorkbenchStrip().St(Ps().Grow(1).Shrink(1).Basis(0).Margin(16, 0, 0, 0))).St(Ps().Margin(0, 0, 0, 12).Al(Align.Stretch));
             var body = V.Box(null, top, page.St(Ps().Grow(1).Shrink(1).Basis(0))).St(Ps().Grow(1).Shrink(1).Basis(0));
             return Kit.Screen("Workshop", S.items.Count == 0 ? "A bench, a vice and a strongly worded sign" : Fmt.Plural(S.items.Count, "item") + " on the books  ·  " + spare + " spare",
@@ -310,13 +310,13 @@ namespace Area69.UI
                 info.Add(V.Row("row",
                     V.Box(null, Kit.Portrait(G, owner, 48, 48)).St(Ps().Size(48, 48).Bg(Theme.Bg0).Radius(8).Clip()),
                     V.Box(null,
-                        Kit.Cut(G.UnitName(owner), "t-bold").St(Ps().Grow(0).Basis(24)),
+                        Kit.Cut(G.UnitName(owner), "t-bold").St(Ps().Grow(0).Basis(Theme.Fs(24))),
                         V.Text("Level " + G.UnitLevel(owner), "t-sm c-dim")).St(Ps().Grow(1).Shrink(1).Basis(0).Margin(10, 0, 8, 0)),
                     Kit.IconBtn("btn.item.owner", "right", () => OpenUnitFile(owner), 0, null, null, true, Theme.Dim)));
             }
             else info.Add(Kit.Dim("Nobody. It is on the shelf, gathering the facility's distinctive dust."));
             info.Add(V.Row(null,
-                Kit.Grow(Kit.Btn("btn.item.equip", owner == "" ? "Issue To…" : "Reissue To…", () => PickWearerFor(id), "secondary", "people")),
+                Kit.Grow(Kit.Btn("btn.item.equip", owner == "" ? "Issue To…" : "Reissue", () => PickWearerFor(id), "secondary", "people")),
                 owner != "" ? Kit.Gap(8) : null,
                 owner != "" ? Kit.Grow(Kit.Ghost("btn.item.unequip", "Take Back", () => { G.Unequip(id); Toast("Returned to the shelf.", "info"); }, "close")) : null).St(Ps().Margin(0, 8, 0, 0)));
 

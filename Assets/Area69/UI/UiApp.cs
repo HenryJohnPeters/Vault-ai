@@ -90,6 +90,7 @@ namespace Area69.UI
             }
 
             TickOverlays();
+            TickMissions();
 
             if (Time >= nextHalfTick)
             {

@@ -34,7 +34,7 @@ namespace Area69.Preview
                 case "hurt": if (g.S.humans.Count > 0) g.Injure(Game.Ref(g.S.humans[0]), 45); break;
                 case "xp":
                     for (int i = 0; i < g.S.humans.Count; i++)
-                        if (g.S.humans[i].cls == "") { LevelTo(g, g.S.humans[i], 3); break; }
+                        if (g.S.humans[i].cls == "" && !Game.IsKeith(g.S.humans[i])) { LevelTo(g, g.S.humans[i], 3); break; }
                     break;
                 case "knock": Knock(g); break;
             }
@@ -229,7 +229,7 @@ namespace Area69.Preview
             var humans = new List<object>();
             foreach (var h in S.humans)
                 humans.Add(new Dictionary<string, object> { { "id", h.id }, { "name", h.name }, { "level", h.level }, { "xp", h.xp }, { "cls", h.cls }, { "skillPts", h.skillPts },
-                    { "skills", h.skills.Count }, { "busy", h.busy }, { "hurt", h.injuredUntil > S.clock }, { "room", h.room }, { "weapon", h.weapon }, { "armour", h.armour },
+                    { "skills", h.skills.Count }, { "busy", h.busy }, { "hurt", h.injuredUntil > S.clock }, { "hurtFor", Math.Max(0, (h.injuredUntil - S.clock) / 1000.0) }, { "room", h.room }, { "weapon", h.weapon }, { "armour", h.armour },
                     { "gadget", h.gadget }, { "cyber", h.cyber }, { "fav", h.favourite }, { "trained", h.trained }, { "canClass", g.CanChooseClass(h) }, { "keith", Game.IsKeith(h) } });
             d["humans"] = humans;
             var apps = new List<object>();

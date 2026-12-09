@@ -41,7 +41,8 @@ namespace Area69.UI
 
         VNode SpecimensScreen()
         {
-            if (Arg != specArgSeen) { specArgSeen = Arg; if (ArgInt >= 0) { specSel = ArgInt; specTab = "file"; specRenaming = false; } }
+            // a fresh visit without a specimen id means the roster; coming Back to a dossier keeps it open
+            if (Arg != specArgSeen) { specArgSeen = Arg; specRenaming = false; if (ArgInt >= 0) { specSel = ArgInt; specTab = "file"; } else specSel = -1; }
             var sel = specSel >= 0 ? G.AlienById(specSel) : null;
             if (sel == null) { specSel = -1; specRenaming = false; }
             return sel != null ? SpecimenDossier(sel) : SpecimenRoster();
@@ -116,11 +117,14 @@ namespace Area69.UI
             else
             {
                 var grid = V.Row(null).St(new Style().Wrap());
+                float gridW = CanvasWidth - SafeLeft - SafeRight - Theme.Pad * 2 - 308 - 12;
+                int cols = Math.Max(3, (int)Math.Floor(gridW / 176f));
+                float tileW = (float)Math.Floor((gridW - cols * 8) / cols);
                 for (int i = 0; i < list.Count; i++)
                 {
                     var a = list[i];
                     int id = a.id;
-                    grid.Add(Kit.SpecimenTile(G, a, "spec." + id, () => OpenSpecimen(id)).Key("s" + id));
+                    grid.Add(Kit.SpecimenTile(G, a, "spec." + id, () => OpenSpecimen(id), false, null, tileW).Key("s" + id));
                 }
                 gridArea = Kit.ScrollY("spec.grid", grid);
             }
@@ -167,12 +171,11 @@ namespace Area69.UI
             int rid = room.id;
             var card = V.Button("btn-row", () => { Home(); OpenRoom(rid); },
                 V.Box(null,
-                    V.Row("row", Kit.Cut(def.name + " " + ordinal, "t-bold"), Kit.Tag(status, c, icon).St(new Style().Self(Align.Center))),
+                    V.Row("row", Kit.Cut(def.name + " " + ordinal, "t-bold"), V.Text(n + " / " + cap, "t-bold").St(new Style().Color(n >= cap ? Theme.Hazard : Theme.Dim).Margin(8, 0, 0, 0))),
                     V.Row("row",
-                        V.Text(n + "/" + cap + " housed", "t-sm c-dim"),
-                        V.Spacer(),
-                        V.Text("security " + Math.Round(sec) + " vs " + Math.Round(load), "t-sm c-dim")).St(new Style().Margin(0, 4, 0, 4)),
-                    Kit.Bar(room.breach / 100f, room.breach >= 70 ? Theme.Bad : room.breach >= 35 ? Theme.Hazard : Theme.Teal, room.breach >= 1 ? "PRESSURE " + Math.Round(room.breach) + "%" : null, 14))
+                        Kit.Tag(status, c, icon).St(new Style().Self(Align.Center)),
+                        V.Text("security " + Math.Round(sec) + " vs " + Math.Round(load), "t-cut t-right").St(new Style().Grow(1).Shrink(1).Basis(0).Margin(6, 0, 0, 0).Font(FontId.Body, Theme.Fs(14)).Color(sec >= load ? Theme.Dim : Theme.Hazard))).St(new Style().Margin(0, 4, 0, 6)),
+                    Kit.Bar(room.breach / 100f, room.breach >= 70 ? Theme.Bad : room.breach >= 35 ? Theme.Hazard : Theme.Teal, room.breach >= 1 ? "PRESSURE " + Math.Round(room.breach) + "%" : "NO PRESSURE", 16))
                     .St(new Style().Grow(1).Shrink(1).Basis(0)))
                 .Id("spec.room." + room.id);
             card.St(new Style().Margin(0, 3).Pad(10, 8));
@@ -287,9 +290,9 @@ namespace Area69.UI
             string mutateOff = ScreenLocked("genetics");
             string breedOff = ScreenLocked("breeding");
             var actions = V.Row(null,
-                Kit.Grow(Kit.Primary("btn.spec.mutate", "Mutate", () => OpenGenetics(aid), "dna", mutateOff)),
+                Kit.Grow(Kit.Primary("btn.spec.mutate", "Mutate", () => OpenGenetics(aid), "dna", mutateOff).St(new Style().Pad(6, 4))),
                 Kit.Gap(8),
-                Kit.Grow(Kit.Secondary("btn.spec.breed", "Breed", () => OpenBreeding(aid), "egg", breedOff)),
+                Kit.Grow(Kit.Secondary("btn.spec.breed", "Breed", () => OpenBreeding(aid), "egg", breedOff).St(new Style().Pad(6, 4))),
                 Kit.Gap(8),
                 Kit.IconBtn("btn.spec.share", "share", () => OpenShareCard("specimen", aid))).St(new Style().Margin(0, 10, 0, 0));
 
@@ -349,10 +352,10 @@ namespace Area69.UI
                 : a.instability >= 1 ? "Stable enough. Higher instability means more rare outcomes, more side effects and a livelier containment cell."
                 : "Perfectly calm. Nothing is twitching that should not be.";
             var temper = V.Box("panel",
-                Kit.Meter("Mood", a.mood, Kit.MoodColour(a.mood), a.mood < 30 ? "warn" : "heart", Kit.MoodWord(a.mood), 126),
-                Kit.Dim(moodNote).St(new Style().Margin(26, 0, 0, 8)),
-                Kit.Meter("Instability", a.instability, Kit.InstabColour(a.instability), a.instability >= Game.InstabilityWobbleFrom ? "warn" : "dna", Math.Round(a.instability) + "%  " + Kit.InstabWord(a.instability), 126),
-                Kit.Dim(instNote).St(new Style().Margin(26, 0, 0, 4)),
+                Kit.MeterStacked("Mood", a.mood, Kit.MoodColour(a.mood), a.mood < 30 ? "warn" : "heart", Kit.MoodWord(a.mood)),
+                Kit.Dim(moodNote).St(new Style().Margin(0, 4, 0, 10)),
+                Kit.MeterStacked("Instability", a.instability, Kit.InstabColour(a.instability), a.instability >= Game.InstabilityWobbleFrom ? "warn" : "dna", Math.Round(a.instability) + "%  " + Kit.InstabWord(a.instability)),
+                Kit.Dim(instNote).St(new Style().Margin(0, 4, 0, 6)),
                 Kit.KeyVal("Containment difficulty", Math.Round(G.ContainDifficulty(a)).ToString(CultureInfo.InvariantCulture)))
                 .St(new Style().Grow(1).Shrink(1).Basis(0).Margin(0, 0, 10, 0).Pad(14, 12));
             var character = V.Box("panel",

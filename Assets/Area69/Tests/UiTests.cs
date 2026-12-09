@@ -15,7 +15,7 @@ namespace Area69.Tests
     {
         // ------------------------------------------------------------------ fake platform
 
-        sealed class Plat : IPlatform
+        internal sealed class Plat : IPlatform
         {
             public long wall = 1767258000000L;                       // 2026-01-01 09:00 UTC
             public DateTime local = new DateTime(2026, 1, 1, 9, 0, 0);
@@ -37,8 +37,9 @@ namespace Area69.Tests
             public void Voice(string kind, string text, uint seed) { }
             public void Haptic(string kind) { }
             public void ApplySettings(Settings settings) { applied++; lastSettings = settings; }
-            public void Share(string title, string text, VNode card, int width, int height, Action<bool> done) { deferred.Add(() => done(true)); }
-            public void CopyText(string text) { }
+            public int shares; public VNode lastShareCard; public int lastShareW, lastShareH; public string lastShareText, lastCopied; public bool shareFails;
+            public void Share(string title, string text, VNode card, int width, int height, Action<bool> done) { shares++; lastShareCard = card; lastShareW = width; lastShareH = height; lastShareText = text; bool ok = !shareFails; deferred.Add(() => done(ok)); }
+            public void CopyText(string text) { lastCopied = text; }
             public bool StoreAvailable { get { return true; } }
             public string PriceOf(string productId) { return "£0.00"; }
             public void Purchase(string productId, Action<bool, string> done) { deferred.Add(() => done(false, "cancelled")); }
@@ -60,7 +61,7 @@ namespace Area69.Tests
 
         // ------------------------------------------------------------------ helpers
 
-        static UiApp Boot(Plat p, uint seed = 1234)
+        internal static UiApp Boot(Plat p, uint seed = 1234)
         {
             var app = new UiApp(p);
             app.SeedOverride = seed;
@@ -69,7 +70,7 @@ namespace Area69.Tests
             return app;
         }
 
-        static UiApp NewGame(Plat p, bool skipTutorial = false, string mode = "standard")
+        internal static UiApp NewGame(Plat p, bool skipTutorial = false, string mode = "standard")
         {
             var app = Boot(p);
             app.StartNewGame(UiApp.Slots[0], "Test Hollow", mode);
@@ -78,18 +79,18 @@ namespace Area69.Tests
             return app;
         }
 
-        static void Step(UiApp app, Plat p, double dt = 0.05) { p.RunDeferred(); app.Frame(dt); }
+        internal static void Step(UiApp app, Plat p, double dt = 0.05) { p.RunDeferred(); app.Frame(dt); }
 
-        static void Flatten(VNode n, List<VNode> into)
+        internal static void Flatten(VNode n, List<VNode> into)
         {
             if (n == null) return;
             into.Add(n);
             if (n.kids != null) for (int i = 0; i < n.kids.Count; i++) Flatten(n.kids[i], into);
         }
 
-        static List<VNode> Nodes(UiApp app) { var list = new List<VNode>(); Flatten(app.Render(), list); return list; }
+        internal static List<VNode> Nodes(UiApp app) { var list = new List<VNode>(); Flatten(app.Render(), list); return list; }
 
-        static VNode Find(UiApp app, string id)
+        internal static VNode Find(UiApp app, string id)
         {
             var all = Nodes(app);
             for (int i = 0; i < all.Count; i++) if (all[i].id == id) return all[i];
@@ -99,7 +100,7 @@ namespace Area69.Tests
         /// <summary>The node id the tutorial is pointing at in a fresh render (null when it points at nothing on screen).</summary>
         static string Highlight(UiApp app) { app.Render(); return app.TutorialHighlight; }
 
-        static bool Tap(UiApp app, Plat p, string id)
+        internal static bool Tap(UiApp app, Plat p, string id)
         {
             var n = Find(app, id);
             if (n == null || n.onClick == null) return false;
@@ -109,7 +110,7 @@ namespace Area69.Tests
         }
 
         /// <summary>The structural promises every rendered tree must keep.</summary>
-        static void Validate(UiApp app, string where)
+        internal static void Validate(UiApp app, string where)
         {
             VNode root = null;
             Assert.DoesNotThrow(() => root = app.Render(), "render threw: " + where);
@@ -193,7 +194,7 @@ namespace Area69.Tests
             Step(app, p);
         }
 
-        static UiApp AppOnBot(SimBot bot, out Plat p)
+        internal static UiApp AppOnBot(SimBot bot, out Plat p)
         {
             p = new Plat();
             p.wall = bot.wall; p.local = bot.local;

@@ -276,6 +276,8 @@ namespace Area69.UI
                 V.Row(null,
                     Kit.Ghost("btn.ext.close", "Close", () => CloseModal("extinction")),
                     Kit.Gap(10),
+                    due ? null : Kit.Secondary("btn.ext.brief", "Full Briefing", () => { CloseModal("extinction"); Go("battle", "extinction"); }, "report"),
+                    due ? null : Kit.Gap(10),
                     due ? Kit.Danger("btn.ext.defend", "Man The Defences", () => { CloseModal("extinction"); Go("battle", "extinction"); }, "shield")
                         : Kit.Secondary("btn.ext.prepare", "Review Squad", () => { CloseModal("extinction"); Go("people"); }, "people")).St(new Style().J(Justify.End).Margin(0, 10, 0, 0))).Id("pop.extinction");
             pop.St(new Style().W(Math.Min(580, CanvasWidth - 40)).Bg(Theme.Bg1.A(0.97f)).Border(2, Theme.Line).Radius(14).Pad(12, 4, 12, 12));

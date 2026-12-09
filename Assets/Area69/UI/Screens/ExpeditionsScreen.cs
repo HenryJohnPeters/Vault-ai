@@ -202,7 +202,8 @@ namespace Area69.UI
             for (int i = 0; i < loot.Count; i++)
                 lootRow.Add(V.Row("chip", Kit.ResIcon(loot[i].Key, 20).St(new Style().Margin(0, 0, 6, 0)), V.Text(RoomData.ResName(loot[i].Key), "t-sm")).Key(loot[i].Key).St(new Style().Margin(0, 2, 6, 2)));
             for (int i = 0; i < loc.stock.Length; i++)
-                lootRow.Add(V.Row("chip", Kit.Icon("gift", 18, Theme.Hazard).St(new Style().Margin(0, 0, 6, 0)), V.Text(Game.StockName(loc.stock[i]), "t-sm")).Key("s." + loc.stock[i]).St(new Style().Margin(0, 2, 6, 2)));
+                if (Array.IndexOf(loc.stock, loc.stock[i]) == i)      // a place can list the same find twice (it is likelier, not different)
+                    lootRow.Add(V.Row("chip", Kit.Icon("gift", 18, Theme.Hazard).St(new Style().Margin(0, 0, 6, 0)), V.Text(Game.StockName(loc.stock[i]), "t-sm")).Key("s." + loc.stock[i]).St(new Style().Margin(0, 2, 6, 2)));
             if (lootRow.kids == null) body.Add(Kit.Dim("Nothing anybody would thank you for.")); else { body.Add(Kit.Dim("Most plentiful first.")); body.Add(lootRow); }
 
             body.Add(Kit.Section("Specimen sightings"));
@@ -766,6 +767,7 @@ namespace Area69.UI
                 if (any == null) any = e;
             }
             if (ModalOpen("report")) return back != null ? "btn.report.claim" : null;
+            if (ModalOpen("exlog")) return back != null ? "btn.exlog.report" : null;
             if (back != null) return "exp.card." + back.id;
             return any != null ? "exp.card." + any.id : null;
         }

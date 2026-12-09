@@ -196,9 +196,9 @@ namespace Area69.UI
             plate.Add(Kit.ScrollY("robot.plate", info));
             bool fav = r.favourite;
             var actions = V.Row(null,
-                Kit.Grow(Kit.Btn("btn.robot.rename", "Rename", () => OpenRenameRobot(r.id), "secondary", "edit")),
+                Kit.Grow(Kit.Btn("btn.robot.rename", "Rename", () => OpenRenameRobot(r.id), "secondary", "edit").St(Ps().Pad(10, 8))),
                 Kit.Gap(8),
-                Kit.Grow(Kit.Btn("btn.robot.fav", fav ? "Unmark" : "Favourite", () => { G.SetFavourite(rf, !fav); }, fav ? "primary" : "secondary", "star"))).St(Ps().Margin(0, 10, 0, 0));
+                Kit.Grow(Kit.Btn("btn.robot.fav", fav ? "Unstar" : Theme.TextScale > 1.05f ? "Star" : "Favourite", () => { G.SetFavourite(rf, !fav); }, fav ? "primary" : "secondary", "star").St(Ps().Pad(10, 8)))).St(Ps().Margin(0, 10, 0, 0));
             var left = V.Box(null, plate, actions).St(Ps().W(CanvasWidth >= 1500 ? 380 : 348).Shrink(0).Margin(0, 0, 16, 0));
 
             // ---- right: tabs
@@ -319,7 +319,7 @@ namespace Area69.UI
                     row.Add(Kit.Btn("btn.chip." + key, "Install", () =>
                     {
                         if (G.InstallChip(r, cid)) Toast(r.name + " has a new personality: " + c.name + ".", "good");
-                    }, why == null ? "primary" : "secondary", "swap", why));
+                    }, "secondary", "swap", why));
                 col.Add(row);
             }
             return col;
@@ -336,7 +336,11 @@ namespace Area69.UI
 
             // glitches
             col.Add(Kit.Section("Glitch meter"));
-            col.Add(Kit.Bar(r.glitch / 100f, gc, Math.Round(r.glitch) + "%  ·  " + (r.glitch >= 75 ? "ABOUT TO GO" : r.glitch >= 40 ? "TWITCHY" : "NOMINAL"), 26));
+            col.Add(V.Row("row",
+                Kit.Icon("warn", 22, gc).St(Ps().Margin(0, 0, 8, 0)),
+                Kit.Bar(r.glitch / 100f, gc, null, 22).St(Ps().Grow(1).Shrink(1).Basis(0)),
+                V.Text(Math.Round(r.glitch) + "%", "t-num").St(Ps().Margin(12, 0, 8, 0)),
+                Kit.Tag(r.glitch >= 75 ? "About to go" : r.glitch >= 40 ? "Twitchy" : "Nominal", gc).St(Ps().Self(Align.Center))));
             col.Add(Kit.Dim("Glitches build up with use, faster while posted to a room. When the meter fills, the unit reboots itself and is out of action for a while. Nothing is ever lost except dignity.").St(Ps().Margin(0, 6, 0, 0)));
             if (chip != null && !string.IsNullOrEmpty(chip.quirk))
                 col.Add(V.Text("When it goes: “" + chip.quirk.Replace("{r}", r.name) + "”", "t-type-sm c-faint t-wrap").St(Ps().Margin(0, 6, 0, 0)));
@@ -371,7 +375,7 @@ namespace Area69.UI
             col.Add(V.Row("row",
                 Kit.Icon(room != null ? "home" : "robots", 28, room != null ? Theme.Text : Theme.Faint).St(Ps().Margin(0, 0, 10, 0)),
                 V.Box(null,
-                    Kit.Cut(room != null ? Game.RoomTitle(room) : "Not posted", "t-bold").St(Ps().Grow(0).Basis(24)),
+                    Kit.Cut(room != null ? Game.RoomTitle(room) : "Not posted", "t-bold").St(Ps().Grow(0).Basis(Theme.Fs(24))),
                     V.Text(room != null ? "Lending a manipulator. Learning on the job; glitching faster for it." : "Standing in its bay with the lights off. Glitches slowly, learns nothing.", "t-sm c-dim t-wrap")).St(Ps().Grow(1).Shrink(1).Basis(0))).St(Ps().Margin(0, 0, 0, 8)));
             col.Add(V.Row(null,
                 Kit.Grow(Kit.Btn("btn.robot.post", room != null ? "Move To Another Room" : "Post To A Room", () => PickRobotPost(r.id), "secondary", "swap", r.busy != "" ? r.name + " is busy." : null)),

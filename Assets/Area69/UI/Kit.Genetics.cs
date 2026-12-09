@@ -218,7 +218,18 @@ namespace Area69.UI
                 Icon(icon, 20, colour).St(S().Margin(0, 0, 6, 0)),
                 V.Text(label.ToUpperInvariant(), "t-cap").St(S().W(Theme.Fs(118))),
                 Bar(value / 100f, colour, null, 14).St(S().Grow(1).Shrink(1).Basis(0)),
-                V.Text(valueText ?? Math.Round(value).ToString(CultureInfo.InvariantCulture), "t-bold t-right").St(S().W(Theme.Fs(valueW)))).St(S().Min(null, 30));
+                V.Text(valueText ?? Math.Round(value).ToString(CultureInfo.InvariantCulture), "t-bold t-right").St(S().W(Theme.Fs(valueW)).Margin(6, 0, 0, 0))).St(S().Min(null, 30));
+        }
+
+        /// <summary>A meter with room to talk: icon, label and a worded value on one line, the bar underneath at full width.</summary>
+        public static VNode MeterStacked(string label, float value, Col colour, string icon, string valueText)
+        {
+            return V.Box(null,
+                V.Row("row",
+                    Icon(icon, 20, colour).St(S().Margin(0, 0, 6, 0)),
+                    Cut(label.ToUpperInvariant(), "t-cap"),
+                    V.Text(valueText ?? "", "t-bold").St(S().Margin(8, 0, 0, 0))),
+                Bar(value / 100f, colour, null, 12).St(S().Margin(0, 4, 0, 0)));
         }
 
         public static Col MoodColour(float mood) { return mood < 30 ? Theme.Bad : mood > 70 ? Theme.Good : Theme.Hazard; }
@@ -247,7 +258,7 @@ namespace Area69.UI
             var right = V.Box(null,
                 V.Text(Chance(chance), "t-num t-right"),
                 Bar(frac, c, null, 8).St(S().Margin(0, 2, 0, 0))).St(S().W(Theme.Fs(86)).Margin(8, 0, 0, 0));
-            return V.Row("row", left, right).Key(key).St(S().Min(null, 50).Pad(0, 3));
+            return V.Row("row", left, right).Key(key).St(S().Min(null, 46).Pad(0, 2));
         }
 
         // ------------------------------------------------------------------ the specimen tile
@@ -274,7 +285,7 @@ namespace Area69.UI
             Col toneCol = tone == "info" ? Theme.Dim : Theme.Tone(tone);
             var tile = V.Button("card" + (selected ? " card-on" : ""), null,
                 pic,
-                V.Text(a.name, "t-bold t-cut t-center").St(S().Margin(0, 6, 0, 0)),
+                V.Text(a.name, "t-bold t-cut t-center").St(S().Margin(0, 6, 0, 0).Font(FontId.Bold, Theme.Fs(16))),
                 V.Text(g.SpeciesName(a), "t-cut t-center c-dim").St(S().Font(FontId.Body, Theme.Fs(14))),
                 V.Row(null,
                     tone == "info" ? null : Icon(Theme.ToneIcon(tone), 14, toneCol).St(S().Margin(0, 2, 4, 0)),
@@ -330,6 +341,22 @@ namespace Area69.UI
                     V.Text("D.A.V.E.", "t-cap c-cyan"),
                     V.Text(line ?? "", "t-term-sm t-wrap")).St(S().Grow(1).Shrink(1).Basis(0)))
                 .St(S().Bg(Area69.Art.Col.Hex(0x061c20)).Border(2, Theme.CyanDark).Radius(10).Pad(10, 8).Al(Align.Center));
+        }
+
+        /// <summary>A smaller rubber stamp in any colour, for stacking on photographs without burying the subject.</summary>
+        public static VNode SmallStamp(string word, Col c, float rotate)
+        {
+            var n = V.Text((word ?? "").ToUpperInvariant(), "stamp").St(S().Font(FontId.Display, Theme.Fs(20)).Border(3, c).Color(c).Rotate(rotate).Pad(9, 1).Spacing(1.5f).Bg(Theme.Bg0.A(0.72f)));
+            if (!Theme.ReducedMotion) n.enter = "stamp";
+            return n;
+        }
+
+        /// <summary>One typed line on a paper page: a label column wide enough for "IN CONTAINMENT", then the value.</summary>
+        public static VNode PaperLine(string label, string value, float labelW = 150)
+        {
+            return V.Row(null,
+                V.Text(label.ToUpperInvariant(), "t-type-sm c-inkdim").St(S().W(Theme.Fs(labelW)).Shrink(0).Font(FontId.Typewriter, Theme.Fs(14)).Margin(0, 3, 0, 0)),
+                V.Text(value ?? "", "t-type-sm c-ink t-wrap").St(S().Grow(1).Shrink(1).Basis(0))).St(S().Margin(0, 3));
         }
 
         /// <summary>Scales a fixed-size node (a 1200×630 share card) into a smaller box without re-laying it out.</summary>

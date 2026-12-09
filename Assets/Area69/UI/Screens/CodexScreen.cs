@@ -14,6 +14,7 @@ namespace Area69.UI
     {
         string codexTab = "species";
         string codexArgSeen;
+        float codexTileW = 164;
         static readonly string[] codexTabs = { "species", "genes", "synergies", "catalysts", "hostiles" };
         static readonly string[] codexIcons = { "aliens", "dna", "star", "medicine", "battle" };
 
@@ -93,6 +94,10 @@ namespace Area69.UI
                 : codexTab == "catalysts" ? CodexCatalysts()
                 : codexTab == "hostiles" ? CodexHostiles()
                 : CodexSpecies();
+            float sideW = wide ? 360 : 318;
+            float mainW = CanvasWidth - SafeLeft - SafeRight - Theme.Pad * 2 - sideW - 12;
+            int cols = Math.Max(3, (int)Math.Floor(mainW / 170f));
+            codexTileW = (float)Math.Floor((mainW - cols * 8) / cols);
             var main = V.Box(null,
                 Kit.Tabs("tab.codex", codexTabs, labels, codexTab, t => { codexTab = t; }, codexIcons),
                 V.Scroll(null, content).Key("codex." + codexTab).St(new Style().Grow(1).Shrink(1).Basis(0).Margin(0, 10, 0, 0))).St(new Style().Grow(1).Shrink(1).Basis(0));
@@ -130,7 +135,7 @@ namespace Area69.UI
                             V.Box(null, Kit.Creature(Kit.TypicalGenome(sp), sp.id, 132, 96)).St(new Style().Fill().J(Justify.End).Al(Align.Center)),
                             V.Box(null, Kit.Icon(sp.element, 18, Kit.ElementColour(sp.element))).St(new Style().Abs(null, 4, 4, null).Size(26, 26).Center().Radius(13).Bg(Theme.Bg1)),
                             V.Box(null).St(new Style().Abs(0, null, 0, 0).H(4).Bg(rc))).St(new Style().H(104).Bg(Theme.Bg0).Radius(8).Clip()),
-                        V.Text(sp.name, "t-bold t-cut t-center").St(new Style().Margin(0, 6, 0, 0)),
+                        V.Text(sp.name, "t-bold t-cut t-center").St(new Style().Margin(0, 6, 0, 0).Font(FontId.Bold, Theme.Fs(16))),
                         V.Text(SpeciesData.RarityNames[Math.Max(0, Math.Min(4, sp.rarity))] + "  ·  met ×" + n, "t-cut t-center").St(new Style().Font(FontId.Body, Theme.Fs(14)).Color(rc))).Id("codex.sp." + sp.id);
                     Kit.Wire(card, () => OpenSpeciesFile(sid), null);
                 }
@@ -144,7 +149,7 @@ namespace Area69.UI
                         V.Text("Not yet met", "t-cut t-center c-faint").St(new Style().Font(FontId.Body, Theme.Fs(14)))).Id("codex.sp." + sp.id);
                     Kit.Wire(card, () => Info("File Redacted", "Nobody here has met one of these, so the file is mostly black ink and a worrying outline. Expeditions bring back new species, more or less willingly."), null);
                 }
-                card.St(new Style().W(164).Pad(10).Margin(0, 0, 8, 8));
+                card.St(new Style().W(codexTileW).Pad(10).Margin(0, 0, 8, 8));
                 grid.Add(card);
             }
             col.Add(grid);
@@ -199,14 +204,14 @@ namespace Area69.UI
                     Kit.PaperRule(),
                     V.Text(sp.desc ?? "", "t-type-sm c-ink t-wrap"),
                     Kit.PaperRule(),
-                    Kit.PaperFact("Threat", string.IsNullOrEmpty(sp.threat) ? "Unassessed" : sp.threat),
-                    Kit.PaperFact("Weakness", string.IsNullOrEmpty(sp.weakness) ? "None admitted" : sp.weakness),
-                    Kit.PaperFact("In containment", string.IsNullOrEmpty(sp.quirk) ? "Unremarkable" : sp.quirk),
-                    Kit.PaperFact("Natural role", role != null ? role.name : "None"),
-                    ab != null ? Kit.PaperFact("Signature", ab.name + ": " + ab.desc) : null,
-                    ab2 != null ? Kit.PaperFact("Learns later", ab2.name) : null,
-                    Kit.PaperFact("Records", "Met " + n + (n == 1 ? " time" : " times") + ". " + held + " on the premises now."));
-                var body = V.Row(null, left, V.Scroll(null, page).Key("species.page").St(new Style().Grow(1).Shrink(1).Basis(0).Margin(14, 0, 0, 0).Max(null, 430))).St(new Style().Al(Align.Start));
+                    Kit.PaperLine("Threat", string.IsNullOrEmpty(sp.threat) ? "Unassessed" : sp.threat),
+                    Kit.PaperLine("Weakness", string.IsNullOrEmpty(sp.weakness) ? "None admitted" : sp.weakness),
+                    Kit.PaperLine("In containment", string.IsNullOrEmpty(sp.quirk) ? "Unremarkable" : sp.quirk.Replace("{a}", "One of them")),
+                    Kit.PaperLine("Natural role", role != null ? role.name : "None"),
+                    ab != null ? Kit.PaperLine("Signature", ab.name + ": " + ab.desc) : null,
+                    ab2 != null ? Kit.PaperLine("Learns later", ab2.name) : null,
+                    Kit.PaperLine("Records", "Met " + n + (n == 1 ? " time" : " times") + ". " + held + " on the premises now."));
+                var body = V.Row(null, left, V.Scroll(null, page).Key("species.page").St(new Style().Grow(1).Shrink(1).Basis(0).Margin(14, 0, 0, 0).Max(null, 470))).St(new Style().Al(Align.Start));
                 var d = Kit.Dialog(null, body, Kit.Primary("btn.species.ok", "Filed", () => CloseModal("species")));
                 d.St(new Style().W(w));
                 return d;
@@ -350,7 +355,7 @@ namespace Area69.UI
                         V.Box(null, V.Box(null, Kit.EnemyPortrait(e, 132, 96)).St(new Style().Fill().J(Justify.End).Al(Align.Center)),
                             V.Box(null, Kit.Icon(e.element, 18, Kit.ElementColour(e.element))).St(new Style().Abs(null, 4, 4, null).Size(26, 26).Center().Radius(13).Bg(Theme.Bg1)),
                             e.boss ? V.Text("BOSS", "badge badge-bad").St(new Style().Abs(4, 4, null, null)) : null).St(new Style().H(104).Bg(Theme.Bg0).Radius(8).Clip()),
-                        V.Text(e.name, "t-bold t-cut t-center").St(new Style().Margin(0, 6, 0, 0)),
+                        V.Text(e.name, "t-bold t-cut t-center").St(new Style().Margin(0, 6, 0, 0).Font(FontId.Bold, Theme.Fs(16))),
                         V.Text(Fmt.Cap(e.kind) + "  ·  " + Kit.ElementName(e.element), "t-cut t-center c-dim").St(new Style().Font(FontId.Body, Theme.Fs(14)))).Id("codex.en." + e.id);
                     Kit.Wire(card, () => OpenHostileFile(eid), null);
                 }
@@ -362,7 +367,7 @@ namespace Area69.UI
                         V.Text("Not yet encountered", "t-cut t-center c-faint").St(new Style().Font(FontId.Body, Theme.Fs(14)))).Id("codex.en." + e.id);
                     Kit.Wire(card, () => Info("Unknown Hostile", "Something out there has not tried to kill you yet. It is only a matter of scheduling."), null);
                 }
-                card.St(new Style().W(164).Pad(10).Margin(0, 0, 8, 8));
+                card.St(new Style().W(codexTileW).Pad(10).Margin(0, 0, 8, 8));
                 grid.Add(card);
             }
             col.Add(grid);

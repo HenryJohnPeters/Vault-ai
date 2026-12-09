@@ -789,3 +789,54 @@ namespace Area69
         public bool TutorialBattleOffered() { var st = TutorialStep; return st != null && st.id == "capture" && S.battle == null; }
     }
 }
+
+namespace Area69
+{
+    public sealed partial class Game
+    {
+        /// <summary>The level the next Extinction Event's attackers arrive at (the authored level plus the difficulty modifier), as BuildBattle fields them.</summary>
+        public int ExtinctionThreatLevel() { return NextExtinction().level + (int)Mod("enemy.level"); }
+    }
+}
+
+namespace Area69
+{
+    using System;
+
+    public sealed partial class Game
+    {
+        /// <summary>What losing the next Extinction Event costs in the given mode, as FinishExtinction applies it (for a briefing that shows both).</summary>
+        public string ExtinctionStakes(bool hardcore)
+        {
+            if (hardcore) return "Defeat ends the run. The facility is lost and goes into the records.";
+            int rooms = 2 + Math.Min(2, NextExtinction().level / 10);
+            return "Defeat costs " + Fmt.Pct(ExtinctionLossShare()) + " of the basic stores and wrecks up to " + rooms + " rooms. Morale drops. Nobody dies and the facility carries on.";
+        }
+
+        /// <summary>The third way an Extinction Event can end: the round limit runs out with defenders still standing.</summary>
+        public string ExtinctionDrawNote() { return "Outlast them to the final round and it is a draw in either mode: nothing won, nothing taken, and the calendar moves on."; }
+    }
+}
+
+// ============================================================================================ bureau (retirement)
+
+namespace Area69
+{
+    public sealed partial class Game
+    {
+        /// <summary>
+        /// Whether <see cref="Restart"/> would write this run into the hall of records if it were retired now.
+        /// A run that is already over is in the records; a facility still on its first day is not worth a line.
+        /// </summary>
+        public bool RetirementIsRecorded() { return !S.runOver && S.day.survivalDay > 1; }
+
+        /// <summary>
+        /// What this faction charges today as a multiple of its list prices (1.0 = list), standing, haggling and
+        /// research included. Asked of <see cref="TradePrice"/> itself, so the rule stays in one place.
+        /// </summary>
+        public double TradePriceFactor(string faction) { return TradePrice(new TradeOffer { faction = faction, giveAmt = 100000 }) / 100000.0; }
+
+        /// <summary>Whether the faction's standing is so low that <see cref="TradeBlocker"/> turns every offer away.</summary>
+        public bool FactionRefusesTrade(string faction) { return Rep(faction) <= -60; }
+    }
+}

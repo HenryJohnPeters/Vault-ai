@@ -310,6 +310,7 @@ namespace Area69.Preview
                         case "event": app.G.FireEvent(q["id"] ?? ""); break;
                         case "staffkit": CheatsStaff.Kit(app, q["kit"] ?? "mid", ms => { plat.SkipMs += ms; Frame(0.05); }); break;
                         case "labkit": CheatsGenetics.Kit(app, q["kit"] ?? "mid", () => { plat.SkipMs += 1000; Frame(0.05); }); break;
+                        case "missionkit": CheatsMissions.Kit(app, q["kit"] ?? "rooms", q, ms => { plat.SkipMs += ms; Frame(0.05); }); break;
                         case "pref": CheatsGenetics.Pref(app, q["k"], q["v"]); break;
                         case "sharefails": plat.ShareFails = q["v"] == "1"; break;
                         // ---- bureau screens (incidents, shop, run-over)

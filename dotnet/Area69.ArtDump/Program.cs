@@ -491,7 +491,7 @@ namespace Area69.ArtDump
             Fig("loc", "unknown", 84, 84, p => MapArt.DrawLocation(p, 84, 84, "atlantis", true));
             EndRow();
             Row();
-            foreach (string k in new[] { "facility", "wasteland", "lab", "boss" }) Fig("backdrop", k, 360, 200, p => MapArt.DrawBattleBackdrop(p, 360, 200, k, 0f), "n");
+            foreach (string k in new[] { "facility", "wasteland", "patrol", "lab", "boss" }) Fig("backdrop", k, 360, 200, p => MapArt.DrawBattleBackdrop(p, 360, 200, k, 0f), "n");
             EndRow();
             Close();
         }
@@ -530,8 +530,8 @@ namespace Area69.ArtDump
             for (int i = 0; i < ids.Length; i++)
             {
                 var g = CreatureArt.DefaultGenome(ids[i]);
-                float k = i >= 4 ? 1.25f : 0.8f;
-                float cx = i >= 4 ? w * (0.6f + (i - 4) * 0.135f) : x + i * s * 0.78f;
+                float k = i >= 4 ? 1.02f : 0.8f;
+                float cx = i >= 4 ? w * (0.565f + (i - 4) * 0.118f) : x + i * s * 0.78f;
                 float cy = i >= 4 ? h * 0.96f - s * k : h * 0.99f - s * k;
                 p.Save(); p.Translate(cx, cy); CreatureArt.Draw(p, s * k, s * k, g, ids[i], 0f, i % 2 == 0 ? "happy" : "idle"); p.Restore();
             }

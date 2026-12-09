@@ -49,6 +49,8 @@ async function play(width, log) {
       if ((await t.page.locator(t.sel('toast.0')).count()) === 0) break;
       try { await rawClick('toast.0', { timeout: 1000 }); } catch (e) { break; }
     }
+    // DAVE's remarks are put away first too: while he is talking, Back answers him instead of leaving the page.
+    if (id === 'btn.back' && (await t.page.locator(t.sel('dave.bubble')).count()) > 0) { try { await rawClick('dave.bubble', { timeout: 1000 }); } catch (e) { /* he had finished */ } }
     return rawClick(id, o);
   };
   const shot = (name, ms) => t.shot('g3/' + name, ms);
@@ -120,7 +122,7 @@ async function play(width, log) {
     log('staff: class and skill');
     await t.cheat('do=staffkit&kit=xp'); await t.calm();
     ss = await staff();
-    const recruit = ss.humans.find(h => h.canClass);
+    const recruit = ss.humans.find(h => h.canClass && !h.keith);
     if (check(t, recruit, 'somebody is eligible for a class')) {
       await t.click('tab.people.todo');
       await t.click('person.' + recruit.id);
@@ -181,7 +183,21 @@ async function play(width, log) {
       await t.click('btn.person.next'); await t.click('btn.person.prev');
       check(t, (await t.state()).arg === 'h' + recruit.id, 'next then previous comes back to the same file');
       await t.click('btn.back');
-      check(t, (await t.state()).arg !== 'h' + recruit.id && (await t.has('btn.people.sort')), 'Back from a file returns to the roster');
+      s = await t.state();
+      check(t, s.screen === 'people' && s.arg === '' && (await t.has('btn.people.sort')), 'Back from a file returns to the roster (screen ' + s.screen + ', arg "' + s.arg + '", stack ' + s.stack + ')');
+      await t.click('tab.people.all');
+    }
+
+    // ------------------------------------------------------------------ STAFF: Keith
+    ss = await staff();
+    const keith = ss.humans.find(h => h.keith);
+    if (check(t, keith, 'Keith is on the payroll')) {
+      await t.click('person.' + keith.id); await shot('15-file-keith');
+      await t.click('btn.person.rename'); await t.type('input.person.name', 'Sir Keith');
+      await refuses('btn.rename.ok', 'renaming Keith');
+      await t.click('btn.rename.cancel');
+      check(t, (await staff()).humans.find(h => h.id === keith.id).name === keith.name, 'Keith is still Keith');
+      await t.click('btn.back');
     }
 
     // ------------------------------------------------------------------ STAFF: sick bay
@@ -193,7 +209,8 @@ async function play(width, log) {
       await t.click('person.' + hurt.id); await t.click('tab.person.profile'); await shot('14-file-injured');
       if (await t.enabled('btn.person.treat')) {
         await t.click('btn.person.treat');
-        check(t, !(await staff()).humans.find(h => h.id === hurt.id).hurt, 'Treat puts the patient back on their feet');
+        const left = (await staff()).humans.find(h => h.id === hurt.id).hurtFor;
+        check(t, left < hurt.hurtFor * 0.55 && left > 0, 'Treat halves what is left of the injury, as the Game says (' + Math.round(hurt.hurtFor) + 's -> ' + Math.round(left) + 's)');
       } else await refuses('btn.person.treat', 'treatment');
       await t.click('btn.back'); await t.click('tab.people.all');
     }
@@ -342,8 +359,8 @@ async function play(width, log) {
         }
         if (await t.has('btn.robot.service') && !(await t.enabled('btn.robot.service'))) await refuses('btn.robot.service', 'service with nothing to fix');
         await t.click('tab.robot.history'); await shot('47-robot-history');
-        await t.click('btn.robot.rename'); await t.type('input.robot.name', 'Unit 7 (Was A Lift)'); await t.click('btn.rename.ok');
-        check(t, (await staff()).robots[0].name === 'Unit 7 (Was A Lift)', 'the robot takes its new name');
+        await t.click('btn.robot.rename'); await t.type('input.robot.name', 'Unit 7 (Ex-Lift)'); await t.click('btn.rename.ok');
+        check(t, (await staff()).robots[0].name === 'Unit 7 (Ex-Lift)', 'the robot takes its new name');
         await t.click('btn.back');
         check(t, (await t.has('robot.' + bot.id)), 'Back from the unit record returns to the bay');
       }
@@ -407,7 +424,7 @@ async function play(width, log) {
     await go('robots'); await shot('64-late-robots');
     const glitchy = ss.robots.slice().sort((a, b) => b.glitch - a.glitch)[0];
     if (glitchy) { await t.click('robot.' + glitchy.id); await t.click('tab.robot.service'); await shot('65-late-robot-service'); await t.click('tab.robot.parts'); await shot('66-late-robot-parts'); }
-    await go('workshop'); await shot('67-late-workshop-craft');
+    await go('workshop'); await t.click('tab.work.craft'); await t.click('tab.craft.armour'); await shot('67-late-workshop-craft');
     await t.click('tab.work.supplies'); await shot('68-late-workshop-supplies');
     await t.click('tab.work.inventory'); await shot('69-late-inventory');
     const owned = ss.items.find(i => i.owner !== '' && i.level > 0);

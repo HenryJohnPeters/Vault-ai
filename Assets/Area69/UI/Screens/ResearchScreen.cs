@@ -38,7 +38,7 @@ namespace Area69.UI
             g.left = 18;
             g.pitch = (float)Math.Floor((g.w - g.left) / TechCols);
             g.nodeW = g.pitch - 30;
-            g.nodeH = Theme.TextScale > 1.05f ? 98 : 82;
+            g.nodeH = Theme.TextScale > 1.05f ? 104 : 86;
             g.headH = Theme.Fs(15) + 10;
             g.rowH = 6 + g.headH + g.nodeH + 14;
             return g;
@@ -154,6 +154,15 @@ namespace Area69.UI
             var g = TechLayout();
             var sel = sheetOpen ? ResearchData.Get(researchSel) : null;
             var tree = V.Box(null).St(Ps().W(g.w));
+            // with the sheet open, the cards slide left so the chosen project is not hiding underneath it
+            // (the field headings stay where they are)
+            float shift = 0;
+            if (sel != null)
+            {
+                float visible = g.w + 10 + Theme.Pad - Theme.SheetW - 12;
+                float right = g.X(sel.tier - 1) + g.nodeW + 18;
+                if (right > visible) shift = right - visible;
+            }
 
             for (int r = 0; r < ResearchData.Branches.Length; r++)
             {
@@ -171,7 +180,7 @@ namespace Area69.UI
                     V.Text(filed + " / " + defs.Count, "t-sm").St(Ps().Color(complete ? Theme.Good : Theme.Dim).Margin(0, 0, 14, 0)))
                     .St(Ps().Al(Align.Center).H(g.headH).Margin(g.left, 6, 0, 0));
 
-                var lane = V.Box(null).St(Ps().H(g.nodeH + 14));
+                var lane = V.Box(null).St(Ps().H(g.nodeH + 14).Move(-shift, 0));
                 float mid = g.nodeH / 2f;
                 // prerequisites inside the field: straight across to the next tier, or ducking under a tier that is skipped
                 for (int i = 0; i < defs.Count; i++)
@@ -187,11 +196,12 @@ namespace Area69.UI
                         else
                         {
                             float under = g.nodeH + 6;
-                            lane.Add(TechBar(x1, mid - 2, 11, 4, col));
-                            lane.Add(TechBar(x1 + 9, mid - 2, 4, under - mid + 4, col));
-                            lane.Add(TechBar(x1 + 9, under - 2, x2 - x1 - 18, 4, col));
-                            lane.Add(TechBar(x2 - 13, mid - 2, 4, under - mid + 4, col));
-                            lane.Add(TechBar(x2 - 13, mid - 2, 13, 4, col));
+                            // elbows sit either side of the gutter line that cross-field routes use
+                            lane.Add(TechBar(x1, mid - 2, 7, 4, col));
+                            lane.Add(TechBar(x1 + 3, mid - 2, 4, under - mid + 4, col));
+                            lane.Add(TechBar(x1 + 3, under - 2, x2 - x1 - 8, 4, col));
+                            lane.Add(TechBar(x2 - 9, mid - 2, 4, under - mid + 4, col));
+                            lane.Add(TechBar(x2 - 9, mid - 2, 9, 4, col));
                         }
                         lane.Add(TechDot(x2, mid, 5, col));
                     }
@@ -204,7 +214,7 @@ namespace Area69.UI
             // the open project's connections to other fields, routed through the gutters
             if (sel != null)
             {
-                var over = V.Box(null).Key("routes." + sel.id).St(Ps().Abs(0, 0, null, null).Size(g.w, 1));
+                var over = V.Box(null).Key("routes." + sel.id).St(Ps().Abs(0, 0, null, null).Size(g.w, 1).Move(-shift, 0));
                 for (int i = 0; i < ResearchData.All.Count; i++)
                 {
                     var d = ResearchData.All[i];
@@ -220,15 +230,6 @@ namespace Area69.UI
                 if (over.kids != null) { if (!Theme.ReducedMotion) over.enter = "fade"; tree.Add(over); }
             }
 
-            // with the sheet open, slide the tree left so the chosen project is not hiding underneath it
-            float shift = 0;
-            if (sel != null)
-            {
-                float visible = g.w + 10 + Theme.Pad - Theme.SheetW - 12;
-                float right = g.X(sel.tier - 1) + g.nodeW + 18;
-                if (right > visible) shift = right - visible;
-            }
-            tree.St(Ps().Move(-shift, 0));
             return V.Box(null, tree).St(Ps().Clip());
         }
 
@@ -297,8 +298,10 @@ namespace Area69.UI
                 }
             }
             float bw = selected ? 3 : 2;
-            float lineH = Theme.Fs(15) * 1.22f;
-            var name = V.Box(null, V.Text(d.name, "t-wrap").St(Ps().Font(FontId.Bold, Theme.Fs(15)).Color(ink))).St(Ps().Max(null, (float)Math.Floor(lineH * 2 + 1)).Clip());
+            // short titles get two lines of 15; the long ones three lines of 14, so nothing is ever cut mid-title
+            bool longName = d.name.Length > 26;
+            float namePx = Theme.Fs(longName ? 14 : 15);
+            var name = V.Box(null, V.Text(d.name, "t-wrap").St(Ps().Font(FontId.Bold, namePx).Color(ink))).St(Ps().Max(null, (float)Math.Floor(namePx * 1.22f * (longName ? 3 : 2) + 1)).Clip());
             var b = V.Button(null, () => OpenResearch(id), name, V.Spacer(), foot).Id("research." + d.id).Key("n." + d.id);
             b.St(Ps().Abs(x, y, null, null).Size(w, h).Pad(11 - bw, 8 - bw, 11 - bw, 9 - bw).Radius(10).Bg(selected ? Col.Lerp(bg, Theme.Text, 0.08f) : bg).Border(bw, selected ? Theme.Text : border));
             b.sfx = "ui_tick";
@@ -405,7 +408,7 @@ namespace Area69.UI
                 }
                 if (d.cmd > 1)
                 {
-                    bool ok = G.CommandLevel >= d.cmd;
+                    bool ok = state == "done" || G.CommandLevel >= d.cmd;
                     body.Add(V.Row("row",
                         Kit.Icon(ok ? "check" : "lock", 20, ok ? Theme.Good : Theme.Bad).St(Ps().Margin(12, 0, 10, 0)),
                         V.Text("Command Centre level " + d.cmd, "t-sm t-wrap").St(Ps().Color(ok ? Theme.Dim : Theme.Text).Grow(1).Shrink(1).Basis(0)),
