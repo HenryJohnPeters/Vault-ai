@@ -235,6 +235,33 @@ namespace Area69.Tests
             Assert.Greater(wins, 20); Assert.Greater(losses, 20); Assert.Greater(timeouts, 0);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void APoisonTickThatKills_ThenIsRevived_DoesNotTickTheClearedStatuses(bool byMedic)
+        {
+            // Regression: a damage-over-time tick that dropped a unit to 0 called OnDeath, whose revive (the unit's
+            // own "Back In A Minute", or a medic's) clears every status; the tick loop then went on indexing the
+            // emptied list and threw, on every Tick of the game when it happened inside an expedition encounter.
+            var b = new Battle(5) { kind = "patrol" };
+            var hero = Dummy("Hero", 0, 0, 100);
+            hero.spd = 60; hero.hp = 1;
+            if (!byMedic) hero.abilities.Add("illbeback");
+            hero.st.Add(new StatusInst { id = "poison", turns = 3, val = 0.05f });
+            hero.st.Add(new StatusInst { id = "burn", turns = 3, val = 0.05f });       // ticks first (the list is walked from the end) and kills
+            b.Add(hero);
+            if (byMedic) { var medic = Dummy("Medic", 0, 1); medic.spd = 1; medic.mods.Add("reviveally", 1f); b.Add(medic); }
+            b.Add(Dummy("Foe", 1, 0, 400, 1));
+            b.Begin();
+            Fighter f = null;
+            Assert.DoesNotThrow(() => f = b.Next());
+            Assert.AreSame(hero, f, "the revived unit still takes its turn");
+            Assert.IsTrue(hero.Alive);
+            Assert.AreEqual(0, hero.st.Count, "the revive cleared the statuses");
+            Assert.IsTrue(b.events.Exists(e => e.type == "revive" && e.dst == hero.idx));
+            b.AutoAct(f);
+            Drive(b, "after the revive");
+        }
+
         [Test]
         public void EveryAbility_CanBeUsed_WithoutBreakingTheRules()
         {
