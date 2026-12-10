@@ -50,7 +50,7 @@ namespace Area69.UI
                     ExpeditionTeams(panelW, bodyH)).St(new Style().Grow(1).Shrink(1).Basis(0)),
                 Kit.InfoDot("btn.exp.help", "How Expeditions Work",
                     "Pick a place on the map, read its file, then assemble a squad. The squad eats on the way, so food and water are packed up front. "
-                    + "Teams cannot be recalled: the radio has only worked one way since Keith 'fixed' it. When they return, read the report, make any decisions it asks for and claim the haul."));
+                    + "A team in the field can be called home early from its log, bringing back only what it has found so far. When they return, read the report, make any decisions it asks for and claim the haul."));
         }
 
         // ------------------------------------------------------------------ the map
