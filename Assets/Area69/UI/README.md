@@ -14,7 +14,7 @@ here, C# 9 only. The UI never decides game rules: it asks `Game` (`XxxBlocker()`
 | `App/Hud.cs` | resource bar, day and Extinction chips, nav rail, More menu, stores popover |
 | `App/Dialogs.cs` | `Confirm`, `Info`, `PickUnit`, `PickOption`, `OfferRewarded` |
 | `App/Tutorial.cs` | the coach, and mapping `Game.TutorialStep.target` to the node id to point at |
-| `Theme.cs` | palette, sizes, every style class. `Kit.cs`, `Kit.Game.cs`: widgets. `UiDraw.cs`: UI-owned vector bits |
+| `Theme.cs` | palette, tokens (spacing, radii, motion), every style class. `Kit.cs`, `Kit.Game.cs`: widgets. `Kit.Chrome.cs`: hazard edge, rivets, bunker-wall backdrop, section labels. `UiDraw.cs`: UI-owned vector bits. The look and its rules: `docs/DESIGN_SYSTEM.md` |
 | `UiArt.cs` | the doorway to the art layer, with stand-ins while an Art function is still unpainted |
 | `Screens/Registry.cs` | **the one list of screens** (id, title, icon, music, lock reason) |
 | `Screens/*Screen.cs` | one screen per file, each a `partial class UiApp` method returning a `VNode` |
@@ -53,7 +53,10 @@ here, C# 9 only. The UI never decides game rules: it asks `Game` (`XxxBlocker()`
 `Kit.Text/Para/H1..H3/Cap`, `Row/Stack/Gap/Grow/Divider/ScrollY/ScrollX`, `Panel/Raised/Inset/Card/Paper/Stamp`,
 `Btn/Primary/Secondary/Danger/Ghost/IconBtn`, `Tabs`, `Toggle`, `Stepper`, `Slider`, `Bar/StatBar/Pips`, `Badge/Tag/RarityTag`,
 `KeyVal/ListRow/Empty`, `Icon/ResIcon/Dave/Logo`; game-aware: `ResChip/ResRow/CostRow/Blocker/Timer/JobBar/Portrait/UnitTile`.
-A button that cannot act takes a reason (`off:`): it is dimmed and a tap explains why. Sizes go through `Theme.Fs(px)` so
+Section heads on steel: `Kit.Label(text)` (hazard tick + `t-cap`), never a hand-made `t-cap c-hazard` heading.
+Chrome: `Kit.HazardEdge`, `Kit.Rivets`, `Kit.Backdrop` (all in `Kit.Chrome.cs`). One `btn-primary` (hazard yellow) per view.
+Red text on steel is `c-bad`; on manila it is `c-bad-ink`. Entrances: `node.Enter(kind, delay)` – check `Theme.ReducedMotion`.
+A button that cannot act takes a reason (`off:`): it goes unlit (`is-off` / `is-off-paper`) and a tap explains why. Sizes go through `Theme.Fs(px)` so
 Large Text scales them; body text is at least 19 units; touch targets at least `Theme.Touch` (64). Colour is never the only signal.
 
 ## Ids and keys
@@ -75,5 +78,7 @@ Esc is the Android Back button. Saves are files under `dotnet/out/preview/`.
 
     node tools/playtest/tutorial.js            # fresh save, plays by clicking data-ids at 1280 and 1560 wide
                                                # screenshots in dotnet/out/shots/, exit code 1 on any problem
+    node tools/playtest/tour.js 1280 1560 1680 # visual QA: every screen, overlay and a battle, per width (dotnet/out/tour/)
+    node tools/playtest/store.js               # store screenshots from real game states, captioned (docs/store/)
 
 Unit tests: `Assets/Area69/Tests/UiTests.cs` (part of `dotnet/Area69.Tests`).

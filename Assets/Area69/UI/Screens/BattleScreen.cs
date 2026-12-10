@@ -938,7 +938,7 @@ namespace Area69.UI
                                 .Enter(Theme.ReducedMotion ? null : "stamp", 0.55f + 0.08f * squadRow) : null),
                         V.Text("+" + kv.Value + " XP" + (lvl ? "" : "  ·  level " + G.UnitLevel(r)), "t-type-sm c-inkdim t-cut")).St(new Style().Grow(1).Shrink(1).Basis(0)),
                     hurt
-                        ? V.Row("row", Kit.Icon("medicine", 16, Theme.Bad).St(new Style().Margin(0, 0, 4, 0)), V.Text(inj > G.Now ? "Infirmary " + Fmt.Time((inj - G.Now) / 1000.0) : "Knocked out", null).St(new Style().Font(FontId.Bold, Theme.Fs(14.5f)).Color(Theme.Bad)))
+                        ? V.Row("row", Kit.Icon("medicine", 16, Theme.BadInk).St(new Style().Margin(0, 0, 4, 0)), V.Text(inj > G.Now ? "Infirmary " + Fmt.Time((inj - G.Now) / 1000.0) : "Knocked out", null).St(new Style().Font(FontId.Bold, Theme.Fs(14.5f)).Color(Theme.BadInk)))
                         : V.Row("row", Kit.Icon("check", 16, Theme.GoodDark).St(new Style().Margin(0, 0, 4, 0)), V.Text("On their feet", null).St(new Style().Font(FontId.Bold, Theme.Fs(14.5f)).Color(Theme.GoodDark))))
                     .Key("u." + r).St(new Style().Margin(0, 0, 0, 6))
                     .Enter(Theme.ReducedMotion ? null : "slideleft", 0.2f + 0.06f * squadRow++));
@@ -949,7 +949,7 @@ namespace Area69.UI
                     ? "Day " + G.NextExtinctionDay() + ", which has already been. It is waiting outside and it has brought a book."
                     : "Day " + G.NextExtinctionDay() + ", in " + Fmt.Plural(G.DaysToExtinction(), "day") + ". They are nothing if not punctual.").St(new Style().Margin(0, 8, 0, 0)));
             if (btRunOver)
-                right.Add(V.Box(null, V.Text("HARDCORE: this run ends here. The records office has been informed.", "t-type c-bad t-wrap")).St(new Style().Border(2, Theme.Bad).Radius(4).Pad(8).Margin(0, 8, 0, 0)));
+                right.Add(V.Box(null, V.Text("HARDCORE: this run ends here. The records office has been informed.", "t-type c-bad-ink t-wrap")).St(new Style().Border(2, Theme.Bad).Radius(4).Pad(8).Margin(0, 8, 0, 0)));
 
             float pw = Math.Min(1120, W - 64 - SafeLeft - SafeRight);
             var paper = Kit.Paper(kind == "extinction" ? "Form 69-X" : "Form 12c",

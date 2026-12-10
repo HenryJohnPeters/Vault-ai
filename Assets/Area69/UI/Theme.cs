@@ -30,6 +30,10 @@ namespace Area69.UI
         public static Col Text, Dim, Faint;
         public static Col Hazard, HazardDark, HazardInk, HazardLit, HazardSkirt;
         public static Col Good, GoodDark, Bad, BadDark, Cyan, CyanDark, Teal;
+        /// <summary>Danger red for text and status icons: a touch lighter than the Bad fill so small red text keeps AA contrast (4.8:1 on a card).</summary>
+        public static Col BadText;
+        /// <summary>Danger red as rubber-stamp ink, for red text on manila paper (4.8:1 on Paper).</summary>
+        public static Col BadInk;
         public static Col Paper, PaperDark, PaperLine, Ink, InkDim;
         public static Col Scrim;
 
@@ -74,7 +78,7 @@ namespace Area69.UI
             switch (tone)
             {
                 case "good": return Good;
-                case "bad": return Bad;
+                case "bad": return BadText;
                 case "warn": return Hazard;
                 case "dave": return Cyan;
                 default: return Dim;
@@ -149,6 +153,8 @@ namespace Area69.UI
             GoodDark = Col.Hex(0x2c5a22);
             Bad = Col.Hex(0xe5533c);
             BadDark = Col.Hex(0x6d2015);
+            BadText = Col.Hex(0xef6450);
+            BadInk = Col.Hex(0xa8301f);
             Cyan = Col.Hex(0x67e8f2);
             CyanDark = Col.Hex(0x0d3940);
             Paper = Col.Hex(0xebd9a9);
@@ -239,7 +245,8 @@ namespace Area69.UI
             C("c-faint", S().Color(Faint));
             C("c-hazard", S().Color(Hazard));
             C("c-good", S().Color(Good));
-            C("c-bad", S().Color(Bad));
+            C("c-bad", S().Color(BadText));
+            C("c-bad-ink", S().Color(BadInk));
             C("c-cyan", S().Color(Cyan));
             C("c-ink", S().Color(Ink));
             C("c-inkdim", S().Color(InkDim));

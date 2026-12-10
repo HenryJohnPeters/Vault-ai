@@ -244,13 +244,15 @@ namespace Area69.UI
             float sl = app != null ? app.SafeLeft : 0, sr = app != null ? app.SafeRight : 0, sb = app != null ? app.SafeBottom : 0, st = app != null ? app.SafeTop : 0;
             float cw = app != null ? app.CanvasWidth : 1280;
             float bodyH = UiApp.CanvasHeight - Theme.HudH - st - EdgeH;
-            // the body sits on the painted bunker wall; the wall lives in a padding-free wrapper so it fills edge to edge
+            // the body sits on the painted bunker wall; the wall lives in a padding-free wrapper so it fills edge to edge.
+            // It is keyed by screen, so arriving on a screen fades its content in over the (already present) wall and
+            // header, while work inside a screen (tabs, details, scrolling) keeps the same node and does not replay it.
+            var content = V.Box(null, body).Key("body." + (app != null ? app.CurrentScreen : ""))
+                .St(S().Grow(1).Shrink(1).Basis(0).Pad(Theme.Pad + sl, Theme.Pad, Theme.Pad + sr, Theme.Pad + sb));
+            if (!Theme.ReducedMotion) content.enter = "fade";
             return V.Box("screen",
                 Header(title, subtitle, headerRight),
-                V.Box(null,
-                    Backdrop(cw, bodyH),
-                    V.Box(null, body).Key("body").St(S().Grow(1).Shrink(1).Basis(0).Pad(Theme.Pad + sl, Theme.Pad, Theme.Pad + sr, Theme.Pad + sb)))
-                    .Key("bodywrap").St(S().Grow(1).Shrink(1).Basis(0).Clip()));
+                V.Box(null, Backdrop(cw, bodyH), content).Key("bodywrap").St(S().Grow(1).Shrink(1).Basis(0).Clip()));
         }
 
         /// <summary>Right-hand side sheet body (use with UiApp.OpenSheet). The close button pops the modal.</summary>

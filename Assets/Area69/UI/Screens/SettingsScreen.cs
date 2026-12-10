@@ -174,7 +174,7 @@ namespace Area69.UI
                 Kit.Section("Typefaces"),
                 FontCredit("Bangers", "Titles", "Copyright 2010 The Bangers Project Authors", "SIL Open Font License 1.1", "https://openfontlicense.org"),
                 FontCredit("Chakra Petch", "Interface", "Copyright 2018 The Chakra Petch Project Authors", "SIL Open Font License 1.1", "https://openfontlicense.org"),
-                FontCredit("Special Elite", "Dossiers", "Designed by Astigmatic", "Apache License 2.0", "https://www.apache.org/licenses/LICENSE-2.0"),
+                FontCredit("Special Elite", "Dossiers", "Copyright (c) 2010 by Brian J. Bonislawsky DBA Astigmatic (AOETI)", "Apache License 2.0", "https://www.apache.org/licenses/LICENSE-2.0"),
                 FontCredit("VT323", "DAVE", "Copyright 2011 The VT323 Project Authors", "SIL Open Font License 1.1", "https://openfontlicense.org"),
                 Kit.Para("The full licence texts ship with the game in the Licenses folder.", "t-sm c-dim").St(new Style().Margin(0, 6, 0, 0)),
                 Kit.Section("Thanks"),

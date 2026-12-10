@@ -167,7 +167,7 @@ namespace Area69.UI
         {
             float o = Math.Max(0f, Math.Min(1f, odds));
             int faces = (int)Math.Round(o * 10);
-            Col c = o >= 0.7f ? (onPaper ? Theme.GoodDark : Theme.Good) : o >= 0.4f ? (onPaper ? Col.Hex(0x8a5a00) : Theme.Hazard) : Theme.Bad;
+            Col c = o >= 0.7f ? (onPaper ? Theme.GoodDark : Theme.Good) : o >= 0.4f ? (onPaper ? Col.Hex(0x8a5a00) : Theme.Hazard) : (onPaper ? Theme.BadInk : Theme.BadText);
             string word = o >= 0.95f ? "Certain" : o >= 0.7f ? "Likely" : o >= 0.4f ? "Could go either way" : o > 0.05f ? "Long shot" : "No chance";
             var row = V.Row("row");
             for (int i = 0; i < 10; i++)
@@ -249,7 +249,7 @@ namespace Area69.UI
         {
             string icon, tone;
             EffectLook(line, out icon, out tone);
-            Col c = tone == "good" ? (onPaper ? Theme.GoodDark : Theme.Good) : tone == "bad" ? Theme.Bad : (onPaper ? Theme.InkDim : Theme.Dim);
+            Col c = tone == "good" ? (onPaper ? Theme.GoodDark : Theme.Good) : tone == "bad" ? (onPaper ? Theme.BadInk : Theme.BadText) : (onPaper ? Theme.InkDim : Theme.Dim);
             Col text = onPaper ? Theme.Ink : Theme.Text;
             var row = V.Row(null,
                 V.Box(null, ResOrIcon(icon, 22, c)).St(S().Size(36, 36).Radius(8).Center().Bg(onPaper ? Theme.PaperDark : Theme.Bg0).Border(2, c).Margin(0, 0, 10, 0)),
