@@ -1038,5 +1038,76 @@ namespace Area69.Tests
             Back(app, p);
             Assert.AreEqual("workshop", app.CurrentScreen);
         }
+
+        [Test]
+        public void DismissingFromAFile_ReturnsToTheRosterItCameFrom()
+        {
+            UiTests.Plat p;
+            var app = Kitted(out p);
+            var g = app.G;
+            app.Reset("facility"); UiTests.Step(app, p);
+            Assert.IsTrue(app.Go("people")); UiTests.Step(app, p);
+            Human h = null;
+            for (int i = 0; i < g.S.humans.Count && h == null; i++) if (g.DismissBlocker(g.S.humans[i]) == null) h = g.S.humans[i];
+            Assert.NotNull(h, "somebody who may be dismissed");
+            MustTap(app, p, "person." + h.id);
+            Assert.AreEqual(3, app.StackDepth);
+            MustTap(app, p, "tab.person.history");
+            MustTap(app, p, "btn.person.dismiss");
+            MustTap(app, p, "btn.confirm.yes");
+            Assert.IsFalse(g.S.humans.Contains(h));
+            Assert.AreEqual("people", app.CurrentScreen);
+            Assert.AreEqual("", app.Arg);
+            Assert.AreEqual(2, app.StackDepth, "no second copy of the roster to Back through");
+            Back(app, p);
+            Assert.AreEqual("facility", app.CurrentScreen);
+        }
+
+        static bool SaysNew(VNode n)
+        {
+            var all = new List<VNode>();
+            UiTests.Flatten(n, all);
+            for (int i = 0; i < all.Count; i++) if (all[i].text == "NEW") return true;
+            return false;
+        }
+
+        [Test]
+        public void Workshop_TappingAnItemClearsNew_AndTheOwnerShortcutOpensASpecimensDossier()
+        {
+            UiTests.Plat p;
+            var app = Kitted(out p);
+            var g = app.G;
+            var a = TestKit.AddAlien(g, SpeciesData.All[0].id, 41);
+            ItemDef gear = null;
+            for (int i = 0; i < ItemData.All.Count && gear == null; i++) if (ItemData.All[i].slot == "gear") gear = ItemData.All[i];
+            Assert.NotNull(gear);
+            var it = g.AddItem(gear.id, 0, new Rng(3));
+            Assert.NotNull(it);
+            Assert.IsTrue(it.isNew);
+
+            // the NEW badge goes once the item has been looked at, even when it was already the selected tile
+            Go(app, p, "workshop");
+            MustTap(app, p, "tab.work.inventory");
+            MustTap(app, p, "tab.inv.all");
+            Assert.IsTrue(SaysNew(UiTests.Find(app, "item." + it.id)), "fresh off the bench");
+            MustTap(app, p, "item." + it.id);
+            Assert.IsFalse(it.isNew);
+            Assert.IsFalse(SaysNew(UiTests.Find(app, "item." + it.id)), "seen");
+
+            // specimen gear: the owner shortcut opens that specimen's dossier, not the roster
+            Assert.IsNull(g.EquipBlocker(Game.Ref(a), it));
+            Assert.IsTrue(g.Equip(Game.Ref(a), it.id));
+            UiTests.Step(app, p);
+            MustTap(app, p, "item." + it.id);
+            MustTap(app, p, "btn.item.owner");
+            Assert.AreEqual("specimens", app.CurrentScreen);
+            Assert.NotNull(UiTests.Find(app, "btn.spec.rename"), "the dossier, not the roster");
+            Assert.AreEqual(a.id.ToString(), app.Arg);
+            // the label holds what RenameAlien keeps, and no more
+            MustTap(app, p, "btn.spec.rename");
+            var input = UiTests.Find(app, "input.spec.name");
+            Assert.NotNull(input);
+            Assert.AreEqual(18, input.maxLength);
+        }
     }
 }
