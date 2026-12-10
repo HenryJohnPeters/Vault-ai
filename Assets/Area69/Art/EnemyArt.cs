@@ -91,7 +91,7 @@ namespace Area69.Art
 
             // ------------------------------------------------------------------ shared bits
 
-            void Shadow(float hw, float x = 0, float a = 0.2f) { p.Ellipse(x, 0, hw, 3.2f, Col.Black.A(a)); }
+            void Shadow(float hw, float x = 0, float a = 0.2f) { p.Glow(x, 0, hw * 1.15f, 4.4f, Col.Black.A(Math.Min(0.6f, a * 1.6f)), 3, 1.1f); }
             float Bob(float period = 2.2f, float amp = 1.5f) { return Ak.Wave(t, period) * amp; }
 
             /// <summary>Two cross eyes with slanted lids.</summary>

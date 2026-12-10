@@ -457,7 +457,8 @@ namespace Area69.Art
                 bool hover = legs == "hover";
                 float shadowK = hover ? 0.72f : 1f;
                 float sw = (slug ? 33f : Math.Max(15f, HalfAt(-lift - 4) + 7f)) * shadowK;
-                p.Ellipse(slug ? 3 : 0, 0, sw, 3.2f, Col.Black.A(hover ? 0.12f : 0.2f));
+                // soft contact shadow: dense under the feet, feathering out
+                p.Glow(slug ? 3 : 0, 0, sw * 1.15f, 4.6f, Col.Black.A(hover ? 0.2f : 0.34f), 3, 1.1f);
 
                 p.Save();
                 // posture
@@ -510,10 +511,37 @@ namespace Area69.Art
                 TraceSmooth();
                 p.Fill(skinC);
                 p.Restore();
+                // top light: a third, paler tone high on the body, so the shape turns towards the light
+                bool fur = skin == "furry";
+                p.Save();
+                float hx = cx - (slug ? 6f : W * 0.16f), hy = cy - H * 0.14f;
+                p.Translate(hx, hy); p.Scale(slug ? 0.5f : 0.6f); p.Translate(-cx, -cy);
+                TraceSmooth();
+                p.Fill(skinL.A(fur ? 0.32f : 0.46f));
+                p.Restore();
 
                 Belly();
                 Pattern();
                 Skin();
+                Gloss();
+            }
+
+            /// <summary>Specular highlight: wet and hard skins shine, fur barely does.</summary>
+            void Gloss()
+            {
+                float k;
+                switch (skin)
+                {
+                    case "slimy": case "crystal": case "metallic": k = 0.7f; break;
+                    case "armoured": case "radioactive": k = 0.5f; break;
+                    case "furry": return;
+                    default: k = 0.38f; break;
+                }
+                float gx = slug ? -20f : cx - W * 0.5f, gy = slug ? -lift - 37f : -lift - H * 0.8f;
+                if (!InsideR(gx, gy, 3.5f)) { gx = cx - W * 0.3f; gy = cy - H * 0.22f; }
+                p.Begin(); p.AddEllipseRot(gx, gy, slug ? 3.2f : Math.Max(2.4f, W * 0.13f), slug ? 1.8f : Math.Max(1.5f, W * 0.075f), -38);
+                p.AddCircle(gx + W * 0.17f, gy - H * 0.03f, Math.Max(0.9f, W * 0.035f));
+                p.Fill(Col.White.A(k));
             }
 
             void Belly()

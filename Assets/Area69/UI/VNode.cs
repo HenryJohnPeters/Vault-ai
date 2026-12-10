@@ -60,8 +60,10 @@ namespace Area69.UI
         public bool? hidden;                      // display none
         // box
         public Col? bg, borderCol;
+        public Col? bg2;                          // with bg: a vertical gradient, bg at the top to bg2 at the bottom
         public float? border, radius;             // uniform border width / corner radius
         public float? borderB, borderT, borderL, borderR;  // per-side widths override 'border'
+        public Col? borderColT, borderColB, borderColL, borderColR;   // per-side colours override 'borderCol' (bevels)
         public float? opacity;
         // text (inherited by descendants in both hosts)
         public Col? col;
@@ -83,8 +85,16 @@ namespace Area69.UI
             ml = o.ml ?? ml; mt = o.mt ?? mt; mr = o.mr ?? mr; mb = o.mb ?? mb; pl = o.pl ?? pl; pt = o.pt ?? pt; pr = o.pr ?? pr; pb = o.pb ?? pb;
             absolute = o.absolute ?? absolute; left = o.left ?? left; top = o.top ?? top; right = o.right ?? right; bottom = o.bottom ?? bottom;
             clip = o.clip ?? clip; hidden = o.hidden ?? hidden;
-            bg = o.bg ?? bg; borderCol = o.borderCol ?? borderCol; border = o.border ?? border; radius = o.radius ?? radius;
+            // a plain background set later wins over a gradient set earlier
+            if (o.bg.HasValue && !o.bg2.HasValue) bg2 = null;
+            bg = o.bg ?? bg; bg2 = o.bg2 ?? bg2; borderCol = o.borderCol ?? borderCol; border = o.border ?? border; radius = o.radius ?? radius;
+            // likewise a uniform width set later (e.g. Border(0, ..) to remove a border) wins over per-side widths set earlier
+            if (o.border.HasValue && !o.borderT.HasValue && !o.borderB.HasValue && !o.borderL.HasValue && !o.borderR.HasValue) { borderT = borderB = borderL = borderR = null; }
             borderB = o.borderB ?? borderB; borderT = o.borderT ?? borderT; borderL = o.borderL ?? borderL; borderR = o.borderR ?? borderR;
+            // a plain border colour set later wins over bevel colours set earlier (a class or inline restyle of
+            // "the border" must recolour every side); bevel colours set later win over everything
+            if (o.borderCol.HasValue && !o.borderColT.HasValue && !o.borderColB.HasValue && !o.borderColL.HasValue && !o.borderColR.HasValue) { borderColT = borderColB = borderColL = borderColR = null; }
+            borderColT = o.borderColT ?? borderColT; borderColB = o.borderColB ?? borderColB; borderColL = o.borderColL ?? borderColL; borderColR = o.borderColR ?? borderColR;
             opacity = o.opacity ?? opacity;
             col = o.col ?? col; size = o.size ?? size; font = o.font ?? font; textAlign = o.textAlign ?? textAlign; wrap = o.wrap ?? wrap; ellipsis = o.ellipsis ?? ellipsis; spacing = o.spacing ?? spacing;
             rotate = o.rotate ?? rotate; scale = o.scale ?? scale; tx = o.tx ?? tx; ty = o.ty ?? ty;
@@ -120,8 +130,27 @@ namespace Area69.UI
         public Style Fill() { absolute = true; left = 0; top = 0; right = 0; bottom = 0; return this; }
         public Style Clip() { clip = true; return this; }
         public Style Hide(bool hide = true) { hidden = hide; return this; }
-        public Style Bg(Col c) { bg = c; return this; }
-        public Style Border(float width, Col c) { border = width; borderCol = c; return this; }
+        public Style Bg(Col c) { bg = c; bg2 = null; return this; }
+        /// <summary>A vertical gradient background: top at the top edge, bottom at the bottom edge (the panel / button material).</summary>
+        public Style Grad(Col top, Col bottom) { bg = top; bg2 = bottom; return this; }
+        public Style Border(float width, Col c) { border = width; borderCol = c; borderColT = borderColB = borderColL = borderColR = null; return this; }
+        /// <summary>Bevel: a lit top edge, shaded bottom edge and side colour; bottom may be thicker (a pressable lip).</summary>
+        public Style Bevel(Col top, Col sides, Col bottom, float width = 2, float bottomWidth = -1)
+        {
+            border = width; borderCol = sides; borderColT = top; borderColL = sides; borderColR = sides; borderColB = bottom;
+            borderB = bottomWidth >= 0 ? bottomWidth : (float?)null;
+            return this;
+        }
+        /// <summary>A single bottom rule (the other sides get no border).</summary>
+        public Style BorderBottom(float width, Col c) { border = 0; borderB = width; borderCol = c; return this; }
+        /// <summary>A single right-hand rule (the other sides get no border).</summary>
+        public Style BorderRight(float width, Col c) { border = 0; borderR = width; borderCol = c; return this; }
+        /// <summary>The colour the host paints a side with.</summary>
+        public Col SideCol(int side)
+        {
+            Col? c = side == 0 ? borderColT : side == 1 ? borderColR : side == 2 ? borderColB : borderColL;
+            return c ?? borderCol ?? Col.Clear;
+        }
         public Style Radius(float r) { radius = r; return this; }
         public Style Opacity(float o) { opacity = o; return this; }
         public Style Color(Col c) { col = c; return this; }

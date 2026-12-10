@@ -22,6 +22,8 @@ namespace Area69.UI
         public static Col Good, GoodDark, Bad, BadDark, Cyan, CyanDark, Teal;
         public static Col Paper, PaperDark, PaperLine, Ink, InkDim;
         public static Col Scrim;
+        /// <summary>Bevel light (the lit top edge of a surface) and bevel shade (its underside).</summary>
+        public static Col Hi, Lo;
 
         public static float TextScale = 1f;
         public static bool ReducedMotion;
@@ -40,6 +42,19 @@ namespace Area69.UI
 
         /// <summary>Font size that honours the large-text setting. Use for every inline size.</summary>
         public static float Fs(float px) { return (float)Math.Round(px * TextScale); }
+
+        /// <summary>The colour a room category is keyed by (the stripe down a room's name plate): infrastructure
+        /// amber, science cyan, military red, quality of life pink.</summary>
+        public static Col DeptCol(string cat)
+        {
+            switch (cat)
+            {
+                case "science": return Cyan;
+                case "military": return Col.Hex(0xe8644e);
+                case "life": return Col.Hex(0xd884e0);
+                default: return Hazard;
+            }
+        }
 
         public static Col Hex(string css, Col fallback)
         {
@@ -106,12 +121,14 @@ namespace Area69.UI
 
         static void BuildPalette(ThemeDef t)
         {
-            Bg0 = Col.Hex(0x0b1114);
-            Bg1 = Col.Hex(0x131d21);
-            Bg2 = Col.Hex(0x1b292e);
-            Bg3 = Col.Hex(0x26393f);
-            Line = Col.Hex(0x3a545b);
-            LineSoft = Col.Hex(0x2a3d43);
+            Bg0 = Col.Hex(0x070c10);
+            Bg1 = Col.Hex(0x0f191e);
+            Bg2 = Col.Hex(0x16252b);
+            Bg3 = Col.Hex(0x203540);
+            Line = Col.Hex(0x3b5a64);
+            LineSoft = Col.Hex(0x243b43);
+            Hi = Col.Hex(0x4d727c);
+            Lo = Col.Hex(0x03070a);
             Text = Col.Hex(0xeef3ea);
             Dim = Col.Hex(0xa9bdbb);
             Faint = Col.Hex(0x748b8c);
@@ -148,17 +165,18 @@ namespace Area69.UI
             C("fill", S().Fill());
             C("row", S().Row().Al(Align.Center));
             C("grow", S().Grow(1).Shrink(1).Basis(0));
-            C("panel", S().Bg(Bg2).Border(2, LineSoft).Radius(12).Pad(16));
-            C("panel-raised", S().Bg(Bg3).Border(2, Line).Radius(12).Pad(16));
-            C("panel-inset", S().Bg(Bg0).Border(2, LineSoft).Radius(10).Pad(12));
-            C("card", S().Bg(Bg2).Border(2, LineSoft).Radius(12).Pad(12));
-            C("card-on", S().Bg(Bg3).Border(3, Hazard).Radius(12).Pad(11));
-            C("divider", S().H(2).Bg(LineSoft).Margin(0, 10));
+            // every surface is bevelled: a lit top edge, a shaded underside, so panels sit ON the console
+            C("panel", S().Grad(Bg2.Light(0.05f), Bg2.Dark(0.12f)).Bevel(Col.Lerp(LineSoft, Hi, 0.55f), LineSoft, Lo).Radius(14).Pad(16));
+            C("panel-raised", S().Grad(Bg3.Light(0.08f), Bg3.Dark(0.12f)).Bevel(Hi, Line, Lo, 2, 3).Radius(14).Pad(16));
+            C("panel-inset", S().Grad(Bg0.Dark(0.3f), Bg0.Light(0.035f)).Bevel(Lo, LineSoft, Col.Lerp(LineSoft, Hi, 0.4f)).Radius(12).Pad(12));
+            C("card", S().Grad(Bg2.Light(0.07f), Bg2.Dark(0.12f)).Bevel(Col.Lerp(LineSoft, Hi, 0.55f), LineSoft, Lo, 2, 3).Radius(14).Pad(12));
+            C("card-on", S().Grad(Bg3.Light(0.1f), Bg3.Dark(0.1f)).Bevel(Hazard.Light(0.3f), Hazard, HazardDark, 3, 4).Radius(14).Pad(11));
+            C("divider", S().H(2).Bg(Lo).BorderBottom(1, LineSoft).Margin(0, 10));
             C("hazard-stripe", S().H(8).Bg(Hazard));
 
             // ---- paper (dossiers, reports)
-            C("paper", S().Bg(Paper).Border(2, PaperLine).Radius(4).Pad(20).Color(Ink).Font(FontId.Typewriter, Fs(18)));
-            C("paper-tab", S().Bg(PaperDark).Border(2, PaperLine).Radius(4).Pad(12, 4).Color(Ink).Font(FontId.Typewriter, Fs(15)));
+            C("paper", S().Bg(Paper).Bevel(Paper.Light(0.35f), PaperLine, PaperLine.Dark(0.3f), 2, 4).Radius(4).Pad(20).Color(Ink).Font(FontId.Typewriter, Fs(18)));
+            C("paper-tab", S().Bg(PaperDark).Bevel(Paper.Light(0.3f), PaperLine, PaperLine).Radius(4).Pad(12, 4).Color(Ink).Font(FontId.Typewriter, Fs(15)));
             C("paper-rule", S().H(2).Bg(PaperLine).Margin(0, 8));
             C("stamp", S().Border(4, Bad).Radius(6).Pad(12, 2).Color(Bad).Font(FontId.Display, Fs(26)).Rotate(-7).Self(Align.Start).Spacing(2));
 
@@ -193,45 +211,46 @@ namespace Area69.UI
             C("c-hazardink", S().Color(HazardInk));
 
             // ---- buttons (every pressable thing is at least Touch tall)
-            C("btn", S().Row().Center().Min(Touch, Touch).Pad(20, 8).Radius(12).Font(FontId.Bold, Fs(20)));
-            C("btn-primary", S().Bg(Hazard).Color(HazardInk).Border(2, HazardDark));
-            C("btn-secondary", S().Bg(Bg3).Color(Text).Border(2, Line));
-            C("btn-danger", S().Bg(Bad).Color(Col.White).Border(2, BadDark));
-            C("btn-good", S().Bg(Good).Color(Col.Hex(0x10240a)).Border(2, GoodDark));
-            C("btn-ghost", S().Color(Text).Border(2, LineSoft));
-            C("btn-paper", S().Bg(PaperDark).Color(Ink).Border(2, PaperLine));
+            // chunky game buttons: a lit top edge and a thick dark lip underneath that says "press me"
+            C("btn", S().Row().Center().Min(Touch, Touch).Pad(20, 8, 20, 6).Radius(14).Font(FontId.Bold, Fs(20)));
+            C("btn-primary", S().Grad(Hazard.Light(0.18f), Hazard.Dark(0.1f)).Color(HazardInk).Bevel(Hazard.Light(0.45f), Hazard.Dark(0.2f), HazardDark, 2, 5));
+            C("btn-secondary", S().Grad(Bg3.Light(0.12f), Bg3.Dark(0.14f)).Color(Text).Bevel(Hi, Line, Lo, 2, 5));
+            C("btn-danger", S().Grad(Bad.Light(0.14f), Bad.Dark(0.14f)).Color(Col.White).Bevel(Bad.Light(0.35f), Bad.Dark(0.2f), BadDark, 2, 5));
+            C("btn-good", S().Grad(Good.Light(0.16f), Good.Dark(0.12f)).Color(Col.Hex(0x10240a)).Bevel(Good.Light(0.4f), Good.Dark(0.2f), GoodDark, 2, 5));
+            C("btn-ghost", S().Color(Text).Bevel(LineSoft, LineSoft, Lo, 2, 3));
+            C("btn-paper", S().Grad(PaperDark.Light(0.12f), PaperDark.Dark(0.06f)).Color(Ink).Bevel(Paper.Light(0.3f), PaperLine, PaperLine.Dark(0.35f), 2, 5));
             C("btn-wide", S().Self(Align.Stretch));
-            C("btn-icon", S().Center().Size(Touch, Touch).Radius(12).Bg(Bg3).Border(2, Line));
-            C("btn-icon-ghost", S().Center().Size(Touch, Touch).Radius(12));
-            C("btn-row", S().Row().Al(Align.Center).Min(null, Touch).Pad(12, 8).Radius(10).Bg(Bg2).Border(2, LineSoft));
-            C("btn-row-on", S().Bg(Bg3).Border(2, Hazard));
+            C("btn-icon", S().Center().Size(Touch, Touch).Radius(14).Grad(Bg3.Light(0.12f), Bg3.Dark(0.14f)).Bevel(Hi, Line, Lo, 2, 4));
+            C("btn-icon-ghost", S().Center().Size(Touch, Touch).Radius(14));
+            C("btn-row", S().Row().Al(Align.Center).Min(null, Touch).Pad(12, 8).Radius(12).Grad(Bg2.Light(0.07f), Bg2.Dark(0.1f)).Bevel(Col.Lerp(LineSoft, Hi, 0.5f), LineSoft, Lo, 2, 3));
+            C("btn-row-on", S().Grad(Bg3.Light(0.12f), Bg3.Dark(0.08f)).Bevel(Hazard.Light(0.3f), Hazard, HazardDark, 2, 3));
 
             // ---- tabs / segmented
-            C("tabs", S().Row().Bg(Bg0).Radius(12).Pad(4).Border(2, LineSoft));
-            C("tab", S().Row().Center().Min(Touch, 56).Pad(16, 4).Radius(9).Color(Dim).Font(FontId.Bold, Fs(18)).Grow(1));
-            C("tab-on", S().Bg(Hazard).Color(HazardInk));
+            C("tabs", S().Row().Grad(Bg0.Dark(0.3f), Bg0.Light(0.035f)).Radius(14).Pad(4).Bevel(Lo, LineSoft, Col.Lerp(LineSoft, Hi, 0.4f)));
+            C("tab", S().Row().Center().Min(Touch, 56).Pad(16, 4).Radius(10).Color(Dim).Font(FontId.Bold, Fs(18)).Grow(1));
+            C("tab-on", S().Grad(Hazard.Light(0.18f), Hazard.Dark(0.08f)).Color(HazardInk).Bevel(Hazard.Light(0.45f), Hazard, HazardDark, 1, 3));
 
             // ---- chips, badges, tags
-            C("chip", S().Row().Al(Align.Center).Pad(8, 4).Radius(8).Bg(Bg0).Border(2, LineSoft));
-            C("badge", S().Center().Min(26, 26).Pad(6, 0).Radius(13).Bg(Bad).Color(Col.White).Font(FontId.Bold, Fs(15)));
-            C("badge-good", S().Bg(Good).Color(Col.Hex(0x10240a)));
-            C("badge-hazard", S().Bg(Hazard).Color(HazardInk));
-            C("badge-cyan", S().Bg(Cyan).Color(Col.Hex(0x04262b)));
+            C("chip", S().Row().Al(Align.Center).Pad(8, 4).Radius(10).Grad(Bg0.Dark(0.25f), Bg0.Light(0.04f)).Bevel(Lo, LineSoft, Col.Lerp(LineSoft, Hi, 0.45f)));
+            C("badge", S().Center().Min(26, 26).Pad(6, 0).Radius(13).Grad(Bad.Light(0.16f), Bad.Dark(0.12f)).Color(Col.White).Font(FontId.Bold, Fs(15)).Bevel(Bad.Light(0.4f), Bad.Dark(0.3f), BadDark, 1, 2));
+            C("badge-good", S().Grad(Good.Light(0.16f), Good.Dark(0.12f)).Color(Col.Hex(0x10240a)).Bevel(Good.Light(0.4f), Good.Dark(0.3f), GoodDark, 1, 2));
+            C("badge-hazard", S().Grad(Hazard.Light(0.18f), Hazard.Dark(0.1f)).Color(HazardInk).Bevel(Hazard.Light(0.45f), Hazard.Dark(0.3f), HazardDark, 1, 2));
+            C("badge-cyan", S().Grad(Cyan.Light(0.16f), Cyan.Dark(0.12f)).Color(Col.Hex(0x04262b)).Bevel(Cyan.Light(0.45f), Cyan.Dark(0.3f), CyanDark, 1, 2));
             C("tag", S().Row().Al(Align.Center).Pad(8, 2).Radius(6).Border(2, Line).Font(FontId.Bold, Fs(14)).Self(Align.Start));
             C("pip", S().Size(10, 10).Radius(5).Bg(Bg0).Border(2, Line).Margin(2, 0));
             C("pip-on", S().Bg(Hazard).Border(2, Hazard));
 
             // ---- bars
-            C("bar", S().H(18).Radius(9).Bg(Bg0).Border(2, LineSoft).Clip());
+            C("bar", S().H(18).Radius(9).Grad(Bg0.Dark(0.35f), Bg0.Light(0.04f)).Bevel(Lo, LineSoft, Col.Lerp(LineSoft, Hi, 0.4f)).Clip());
             C("bar-fill", S().Abs(0, 0, null, 0).Bg(Good).Radius(7));
             C("bar-label", S().Font(FontId.Bold, Fs(13)).Color(Text));
 
             // ---- chrome
             C("hud", S().Row().Al(Align.Center).H(HudH).Bg(Bg0).Pad(8, 4));
             C("hud-edge", S().H(4).Bg(Hazard));
-            C("rail", S().W(RailW).Bg(Bg0).Pad(6, 6));
-            C("rail-btn", S().Center().H(74).Radius(12).Margin(0, 2).Color(Dim).Font(FontId.Bold, Fs(14)));
-            C("rail-on", S().Bg(Bg3).Color(Hazard).Border(2, Hazard));
+            C("rail", S().W(RailW).Bg(Bg0).Pad(6, 6).BorderRight(2, LineSoft));
+            C("rail-btn", S().Center().H(74).Radius(14).Margin(0, 2).Color(Dim).Font(FontId.Bold, Fs(14)));
+            C("rail-on", S().Bg(Bg3).Color(Hazard).Bevel(Hazard.Light(0.3f), Hazard.Dark(0.25f), HazardDark, 2, 4));
             C("header", S().Row().Al(Align.Center).H(HudH).Bg(Bg0).Pad(8, 4));
 
             // ---- overlays
@@ -239,19 +258,19 @@ namespace Area69.UI
             C("scrim-clear", S().Fill());
             C("sheet", S().Abs(null, 0, 0, 0).W(SheetW).Bg(Bg1).Border(0, Line));
             C("sheet-edge", S().Abs(0, 0, null, 0).W(4).Bg(Hazard));
-            C("dialog", S().Bg(Bg2).Border(3, Line).Radius(16).Pad(24).Max(760, 640).Min(440, null));
-            C("popover", S().Bg(Bg2).Border(3, Line).Radius(14).Pad(16));
-            C("toast", S().Row().Al(Align.Center).Bg(Bg3).Border(2, Line).Radius(12).Pad(16, 10).Margin(0, 4).Max(720, null).Self(Align.Center));
-            C("toast-good", S().Border(2, Good));
-            C("toast-bad", S().Border(2, Bad));
-            C("toast-warn", S().Border(2, Hazard));
-            C("dave-bubble", S().Row().Bg(Col.Hex(0x061c20)).Border(3, Cyan).Radius(14).Pad(12));
-            C("coach", S().Bg(Col.Hex(0x061c20)).Border(3, Cyan).Radius(14));
+            C("dialog", S().Grad(Bg2.Light(0.07f), Bg2.Dark(0.14f)).Bevel(Hi, Line, Lo, 3, 6).Radius(18).Pad(24).Max(760, 640).Min(440, null));
+            C("popover", S().Grad(Bg2.Light(0.07f), Bg2.Dark(0.12f)).Bevel(Hi, Line, Lo, 3, 5).Radius(16).Pad(16));
+            C("toast", S().Row().Al(Align.Center).Grad(Bg3.Light(0.1f), Bg3.Dark(0.12f)).Bevel(Hi, Line, Lo, 2, 4).Radius(14).Pad(16, 10).Margin(0, 4).Max(720, null).Self(Align.Center));
+            C("toast-good", S().Bevel(Good.Light(0.3f), Good, GoodDark, 2, 4));
+            C("toast-bad", S().Bevel(Bad.Light(0.3f), Bad, BadDark, 2, 4));
+            C("toast-warn", S().Bevel(Hazard.Light(0.3f), Hazard, HazardDark, 2, 4));
+            C("dave-bubble", S().Row().Grad(Col.Hex(0x0a2a30), Col.Hex(0x03100f)).Bevel(Cyan.Light(0.4f), Cyan, Cyan.Dark(0.45f), 3, 5).Radius(16).Pad(12));
+            C("coach", S().Grad(Col.Hex(0x0a2a30), Col.Hex(0x03100f)).Bevel(Cyan.Light(0.4f), Cyan, Cyan.Dark(0.45f), 3, 5).Radius(16));
             C("tut-ring", S().Abs(-5, -5, -5, -5).Border(4, Text).Radius(14));
             C("tut-arrow", S().Abs(null, -44, null, null).Self(Align.Center));
 
             // ---- inputs
-            C("input", S().Min(null, Touch).Pad(16, 8).Radius(10).Bg(Bg0).Border(2, Line).Color(Text).Font(FontId.Typewriter, Fs(22)));
+            C("input", S().Min(null, Touch).Pad(16, 8).Radius(12).Grad(Bg0.Dark(0.3f), Bg0.Light(0.04f)).Bevel(Lo, Line, Hi).Color(Text).Font(FontId.Typewriter, Fs(22)));
         }
     }
 }

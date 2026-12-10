@@ -488,11 +488,11 @@ namespace Area69.UI
 
             var retreat = Kit.Btn("btn.battle.retreat", "Withdraw", BattleRetreatAsk, "ghost", "left").St(new Style().Pad(12, 4).Font(FontId.Bold, Theme.Fs(17)).Bg(Theme.Bg2));
 
-            var bar = V.Row(null,
+            var bar = V.Row(null, Kit.ConsoleBack(Theme.HudH + SafeTop),
                 Kit.IconBtn("btn.back", "pause", () => OnBack()),
                 titles, strip, speed, auto, retreat);
-            bar.St(new Style().Al(Align.Center).H(Theme.HudH + SafeTop).Pad(8 + SafeLeft, 4 + SafeTop, 8 + SafeRight, 4).Bg(Theme.Bg0.A(0.93f)));
-            return V.Box(null, bar, V.Box("hud-edge")).Key("bt.top");
+            bar.St(new Style().Al(Align.Center).H(Theme.HudH + SafeTop).Pad(8 + SafeLeft, 4 + SafeTop, 8 + SafeRight, 4).Bg(Theme.Bg0.A(0.6f)));
+            return V.Box(null, bar, Kit.HazardEdge()).Key("bt.top");
         }
 
         List<Fighter> BattleUnits(Battle b, int side, int row)

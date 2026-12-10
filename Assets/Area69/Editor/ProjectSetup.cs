@@ -25,13 +25,18 @@ namespace Area69.EditorTools
         /// <summary>Loaded at runtime as Resources/UI/Area69Panel (Area69Boot.PanelResource).</summary>
         public const string PanelPath = "Assets/Area69/Resources/UI/Area69Panel.asset";
         public const string ThemePath = "Assets/Area69/Resources/UI/Area69Theme.tss";
+        public const string IconRoundPath = "Assets/Area69/Branding/icon-round-192.png";
+        public const string IconBackPath = "Assets/Area69/Branding/icon-adaptive-back-432.png";
+        public const string IconForePath = "Assets/Area69/Branding/icon-adaptive-fore-432.png";
+        public const string SplashLogoPath = "Assets/Area69/Branding/splash-logo-1280x600.png";
+        public const string SplashBackPath = "Assets/Area69/Branding/splash-back-1920x1080.png";
         /// <summary>PLACEHOLDER - the owner must confirm the final application id before the first store upload (it can never change afterwards).</summary>
         public const string PlaceholderAppId = "com.area69studios.area69";
         public const string PlaceholderCompany = "Area 69 Studios";
         public const string ProductName = "AREA 69";
         public const string Armv7Pref = "Area69.IncludeArmv7";
 
-        const int SetupVersion = 2;         // 2: creates the UI panel settings asset
+        const int SetupVersion = 3;         // 3: UI panel settings asset, branded splash and adaptive launcher icons
         const string MarkerPath = "ProjectSettings/Area69Setup.txt";
 
         [InitializeOnLoadMethod]
@@ -268,22 +273,78 @@ namespace Area69.EditorTools
 
         static string Splash()
         {
-            // The Unity splash screen cannot be disabled on the Personal licence, so it is only styled.
-            PlayerSettings.SplashScreen.backgroundColor = Color.black;
+            // The Unity splash screen cannot be disabled on the Personal licence, so it is branded instead: the boot
+            // card's night sky behind the sign, "Made with Unity" underneath. The game's own boot card (UiApp.BootCard)
+            // draws the same picture, so the hand-over does not jump.
+            PlayerSettings.SplashScreen.backgroundColor = new Color32(0x05, 0x11, 0x1a, 0xff);
             PlayerSettings.SplashScreen.unityLogoStyle = PlayerSettings.SplashScreen.UnityLogoStyle.LightOnDark;
-            PlayerSettings.SplashScreen.animationMode = PlayerSettings.SplashScreen.AnimationMode.Static;
-            return "black background, light logo (left enabled: required on Unity Personal)";
+            PlayerSettings.SplashScreen.animationMode = PlayerSettings.SplashScreen.AnimationMode.Dolly;
+            PlayerSettings.SplashScreen.showUnityLogo = true;
+            Sprite logo = SpriteAt(SplashLogoPath), back = SpriteAt(SplashBackPath);
+            if (back != null) PlayerSettings.SplashScreen.background = back;
+            if (logo == null)
+            {
+                PlayerSettings.SplashScreen.drawMode = PlayerSettings.SplashScreen.DrawMode.AllSequential;
+                return "night background, light Unity logo (no " + SplashLogoPath + " yet: run the ArtDump with --icons)";
+            }
+            PlayerSettings.SplashScreen.logos = new[] { PlayerSettings.SplashScreenLogo.Create(2.4f, logo) };
+            PlayerSettings.SplashScreen.drawMode = PlayerSettings.SplashScreen.DrawMode.UnityLogoBelow;
+            return "AREA 69 sign over the boot card's sky" + (back != null ? " (background image)" : "") + ", Made with Unity below";
+        }
+
+        /// <summary>Loads a texture as a single sprite, switching its importer over if it was imported as a plain texture.</summary>
+        static Sprite SpriteAt(string path)
+        {
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null) return null;
+            if (importer.textureType != TextureImporterType.Sprite || importer.spriteImportMode != SpriteImportMode.Single || importer.mipmapEnabled)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.mipmapEnabled = false;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
         static string Icon()
         {
             var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(IconPath);
             if (icon == null) return "no " + IconPath + " yet (Unity's default icon is used)";
+            string note;
             Texture2D[] current = PlayerSettings.GetIconsForTargetGroup(BuildTargetGroup.Unknown);
-            if (current != null && current.Length > 0 && current[0] == icon) return "already set";
-            PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.Unknown, new[] { icon });
-            return "default icon = " + IconPath;
+            if (current != null && current.Length > 0 && current[0] == icon) note = "default icon already set";
+            else { PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.Unknown, new[] { icon }); note = "default icon = " + IconPath; }
+#if UNITY_ANDROID
+            note += "; " + AndroidIcons(icon);
+#endif
+            return note;
         }
+
+#if UNITY_ANDROID
+        /// <summary>Android launcher icons: adaptive (separate night and mark layers, Android 8+), round and legacy.</summary>
+        static string AndroidIcons(Texture2D legacy)
+        {
+            var back = AssetDatabase.LoadAssetAtPath<Texture2D>(IconBackPath);
+            var fore = AssetDatabase.LoadAssetAtPath<Texture2D>(IconForePath);
+            var round = AssetDatabase.LoadAssetAtPath<Texture2D>(IconRoundPath);
+            var done = new List<string>();
+            if (back != null && fore != null && SetIcons(UnityEditor.Android.AndroidPlatformIconKind.Adaptive, back, fore)) done.Add("adaptive");
+            if (SetIcons(UnityEditor.Android.AndroidPlatformIconKind.Round, round != null ? round : legacy)) done.Add("round");
+            if (SetIcons(UnityEditor.Android.AndroidPlatformIconKind.Legacy, legacy)) done.Add("legacy");
+            return "android launcher icons: " + (done.Count > 0 ? string.Join(", ", done.ToArray()) : "none set");
+        }
+
+        /// <summary>Fills every density of one launcher icon kind with the same layers (Unity scales them down).</summary>
+        static bool SetIcons(PlatformIconKind kind, params Texture2D[] layers)
+        {
+            PlatformIcon[] icons = PlayerSettings.GetPlatformIcons(BuildTargetGroup.Android, kind);
+            if (icons == null || icons.Length == 0) return false;
+            for (int i = 0; i < icons.Length; i++) icons[i].SetTextures(layers);
+            PlayerSettings.SetPlatformIcons(BuildTargetGroup.Android, kind, icons);
+            return true;
+        }
+#endif
 
         static string Quality()
         {

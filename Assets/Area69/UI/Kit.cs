@@ -92,6 +92,60 @@ namespace Area69.UI
                 .St(S().Size(w, h));
         }
 
+        // ------------------------------------------------------------------ chrome (bunker console art behind the UI)
+
+        public const float EdgeH = 6f;
+
+        static float CanvasW { get { return App != null ? App.CanvasWidth : 1280f; } }
+
+        /// <summary>The hazard-striped steel band under the HUD and screen headers.</summary>
+        public static VNode HazardEdge(float width = -1, float height = EdgeH)
+        {
+            float w = width > 0 ? width : CanvasW;
+            Col a = Theme.Hazard, b = Theme.HazardInk;
+            return V.Art((p, ww, hh, t) => UiDraw.HazardStrip(p, ww, hh, a, b), "chrome:edge:" + a.Css() + ":" + w + "x" + height, w, height).Key("edge");
+        }
+
+        /// <summary>Full-canvas wall behind a screen (place it first, it is absolutely positioned).</summary>
+        public static VNode Backdrop()
+        {
+            float w = CanvasW, h = UiApp.CanvasHeight;
+            Col top = Col.Lerp(Theme.Bg1, Theme.Bg2, 0.35f), bottom = Col.Lerp(Theme.Bg0, Theme.Bg1, 0.35f);
+            Col seam = Theme.Lo.A(0.7f), glint = Theme.Hi.A(0.09f), tint = Col.Lerp(Theme.Cyan, Theme.Hazard, 0.25f).A(0.07f);
+            return V.Art((p, ww, hh, t) => UiDraw.Backdrop(p, ww, hh, top, bottom, seam, glint, tint), "chrome:back:" + w, w, h)
+                .Key("backdrop").St(S().Abs(0, 0, null, null));
+        }
+
+        /// <summary>The console strip behind a HUD or header bar of the given height (absolutely positioned, place it first).</summary>
+        public static VNode ConsoleBack(float height)
+        {
+            float w = CanvasW;
+            Col top = Col.Lerp(Theme.Bg2, Theme.Bg3, 0.25f), bottom = Theme.Bg0, hi = Theme.Hi.A(0.55f), seam = Theme.Lo;
+            return V.Art((p, ww, hh, t) => UiDraw.ConsoleBar(p, ww, hh, top, bottom, hi, seam), "chrome:bar:" + w + "x" + height, w, height)
+                .Key("consoleback").St(S().Abs(0, 0, null, null));
+        }
+
+        /// <summary>The navigation rail's panel (absolutely positioned, place it first).</summary>
+        public static VNode RailBack(float width, float height)
+        {
+            Col outer = Theme.Bg0, inner = Col.Lerp(Theme.Bg1, Theme.Bg2, 0.5f), hi = Theme.Hi.A(0.35f), seam = Theme.Lo;
+            return V.Art((p, ww, hh, t) => UiDraw.RailPanel(p, ww, hh, outer, inner, hi, seam), "chrome:rail:" + width + "x" + height, width, height)
+                .Key("railback").St(S().Abs(0, 0, null, null));
+        }
+
+        /// <summary>
+        /// Display text with a hard drop shadow (headings, titles). Built from two labels so it needs nothing from the
+        /// host: the shadow is an absolutely placed copy of the same size, nudged down. Wrapping and ellipsis match
+        /// because both copies get the same box.
+        /// </summary>
+        public static VNode Shadowed(string text, string cls, Col? shadow = null, float dy = 3f, float dx = 0f)
+        {
+            Col sc = shadow ?? Theme.Lo.A(0.85f);
+            var back = V.Text(text, cls).St(S().Fill().Move(dx, dy).Color(sc)).Key("shadow");
+            var front = V.Text(text, cls).Key("text");
+            return V.Box(null, back, front);
+        }
+
         // ------------------------------------------------------------------ surfaces
 
         public static VNode Panel(params VNode[] kids) { return V.Box("panel", kids); }
@@ -214,7 +268,10 @@ namespace Area69.UI
         {
             float f = float.IsNaN(frac) ? 0 : Math.Max(0f, Math.Min(1f, frac));
             var bar = V.Box("bar").St(S().H(height).Radius(height / 2));
-            bar.Add(V.Box("bar-fill").St(S().WPct(f * 100f).Bg(colour ?? Theme.Good)));
+            var fill = V.Box("bar-fill").St(S().WPct(f * 100f).Bg(colour ?? Theme.Good));
+            // a glassy highlight along the top of the fill
+            if (f > 0.02f && height >= 10) fill.Add(V.Box(null).St(S().Abs(3, 2, 3, null).H(Math.Max(2f, height * 0.22f)).Radius(height * 0.15f).Bg(Col.White.A(0.3f))));
+            bar.Add(fill);
             if (!string.IsNullOrEmpty(label)) bar.Add(V.Box(null, V.Text(label, "bar-label")).St(S().Fill().Center()));
             return bar;
         }

@@ -50,14 +50,22 @@ namespace Area69.Art
         public static void DrawRoom(Painter p, float w, float h, string roomDefId, int level, ThemeDef theme, float t, string state = "ok") { RoomImpl(p, w, h, roomDefId, level, theme, t, state); }
         /// <summary>One grid cell of solid rock (seeded so neighbouring cells differ). feature: "" or a cell feature
         /// id from Game.CellFeature (ore, fossil, cache, pipe ...).</summary>
-        public static void DrawRock(Painter p, float w, float h, uint seed, string feature, ThemeDef theme) { RockImpl(p, w, h, seed, feature, theme); }
+        public static void DrawRock(Painter p, float w, float h, uint seed, string feature, ThemeDef theme) { RockImpl(p, w, h, seed, feature, theme, -1); }
+        /// <summary>Rock at a depth in rows below the surface (0 = the first row). The ground changes on the way down in
+        /// the strata Game.StratumName names, and its colour runs on from one row to the next without a seam.</summary>
+        public static void DrawRock(Painter p, float w, float h, uint seed, string feature, ThemeDef theme, int depth) { RockImpl(p, w, h, seed, feature, theme, depth); }
         /// <summary>An excavated but empty cell.</summary>
-        public static void DrawCavity(Painter p, float w, float h, uint seed, ThemeDef theme) { CavityImpl(p, w, h, seed, theme); }
+        public static void DrawCavity(Painter p, float w, float h, uint seed, ThemeDef theme) { CavityImpl(p, w, h, seed, theme, -1); }
+        /// <summary>An excavated but empty cell at a depth in rows (its walls are the stratum it was dug from).</summary>
+        public static void DrawCavity(Painter p, float w, float h, uint seed, ThemeDef theme, int depth) { CavityImpl(p, w, h, seed, theme, depth); }
         /// <summary>The wasteland surface strip above the facility: sky (dayPhase 0..1, 0 = midnight), ruins, the
         /// disguised entrance. siege = an Extinction Event is overdue.</summary>
         public static void DrawSurface(Painter p, float w, float h, float dayPhase, float t, bool siege) { SurfaceImpl(p, w, h, dayPhase, t, siege); }
         /// <summary>Lift shaft segment.</summary>
-        public static void DrawLift(Painter p, float w, float h, ThemeDef theme) { LiftImpl(p, w, h, theme); }
+        public static void DrawLift(Painter p, float w, float h, ThemeDef theme) { LiftImpl(p, w, h, theme, -1); }
+        /// <summary>Lift shaft segment at a depth in rows: landing doors with the level on a counter above them; the car
+        /// waits at the top landing (depth 0).</summary>
+        public static void DrawLift(Painter p, float w, float h, ThemeDef theme, int depth) { LiftImpl(p, w, h, theme, depth); }
     }
 
     public static partial class IconArt
@@ -93,7 +101,13 @@ namespace Area69.Art
         /// <summary>The AREA 69 logo lock-up (drawn letterforms, no font needed) with the hazard stripe.</summary>
         public static void DrawLogo(Painter p, float w, float h, float t) { LogoImpl(p, w, h, t); }
         /// <summary>Square app icon (also exported to PNG for the Android launcher icon).</summary>
-        public static void DrawAppIcon(Painter p, float w, float h) { AppIconImpl(p, w, h); }
+        public static void DrawAppIcon(Painter p, float w, float h) { AppIconImpl(p, w, h, 0); }
+        /// <summary>Android adaptive icon layers (108 x 108 units, the middle 72 visible): background = false draws the
+        /// foreground (the mark on transparency), true the backdrop it sits on.</summary>
+        public static void DrawAppIconLayer(Painter p, float w, float h, bool background) { AppIconImpl(p, w, h, background ? 1 : 2); }
+        /// <summary>The boot card (night sky, radar, hazard floor; with logo = true also the sign and DAVE's boot meter).
+        /// t = seconds since boot: it powers up over <see cref="SplashSettled"/> seconds and then holds still.</summary>
+        public static void DrawSplash(Painter p, float w, float h, float t, bool logo) { SplashImpl(p, w, h, t, logo); }
         /// <summary>Faction emblem by FactionDef id.</summary>
         public static void DrawFaction(Painter p, float w, float h, string factionId) { FactionImpl(p, w, h, factionId); }
         /// <summary>"CLASSIFIED" / "APPROVED" / "DENIED" / custom rubber stamp frame (the word itself is a UI label).</summary>

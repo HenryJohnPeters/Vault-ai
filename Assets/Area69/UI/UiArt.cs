@@ -241,9 +241,9 @@ namespace Area69.UI
             else if (state == "off") p.Rect(0, 0, w, h, ink.A(0.6f));
         }
 
-        public static void Rock(Painter p, float w, float h, uint seed, string feature, ThemeDef theme)
+        public static void Rock(Painter p, float w, float h, uint seed, string feature, ThemeDef theme, int depth = -1)
         {
-            if (Real("rock", q => RoomArt.DrawRock(q, 120, 120, 1, "", theme))) { RoomArt.DrawRock(p, w, h, seed, feature, theme); return; }
+            if (Real("rock", q => RoomArt.DrawRock(q, 120, 120, 1, "", theme))) { RoomArt.DrawRock(p, w, h, seed, feature, theme, depth); return; }
             Col rock = Hex(theme.rock, Col.Hex(0x3a2f2a));
             uint s = seed * 2654435761u | 1;
             p.Rect(0, 0, w, h, rock);
@@ -263,9 +263,9 @@ namespace Area69.UI
             }
         }
 
-        public static void Cavity(Painter p, float w, float h, uint seed, ThemeDef theme)
+        public static void Cavity(Painter p, float w, float h, uint seed, ThemeDef theme, int depth = -1)
         {
-            if (Real("cavity", q => RoomArt.DrawCavity(q, 120, 120, 1, theme))) { RoomArt.DrawCavity(p, w, h, seed, theme); return; }
+            if (Real("cavity", q => RoomArt.DrawCavity(q, 120, 120, 1, theme))) { RoomArt.DrawCavity(p, w, h, seed, theme, depth); return; }
             Col rock = Hex(theme.rock, Col.Hex(0x3a2f2a));
             uint s = seed * 2246822519u | 1;
             p.Rect(0, 0, w, h, rock.Dark(0.55f));
@@ -276,9 +276,9 @@ namespace Area69.UI
             for (int i = 0; i < 4; i++) { float x = 16 + Rnd(ref s) * (w - 32); p.Ellipse(x, h - 9, 5 + Rnd(ref s) * 6, 3.5f, rock.Light(0.05f)); }
         }
 
-        public static void Lift(Painter p, float w, float h, ThemeDef theme)
+        public static void Lift(Painter p, float w, float h, ThemeDef theme, int depth = -1)
         {
-            if (Real("lift", q => RoomArt.DrawLift(q, 120, 120, theme))) { RoomArt.DrawLift(p, w, h, theme); return; }
+            if (Real("lift", q => RoomArt.DrawLift(q, 120, 120, theme))) { RoomArt.DrawLift(p, w, h, theme, depth); return; }
             Col dark = Hex(theme.wallDark, Col.Hex(0x26323a)).Dark(0.45f), steel = Col.Hex(0x69777f), ink = Col.Hex(0x0c1114), trim = Hex(theme.trim, Col.Hex(0xe9b44c));
             p.Rect(0, 0, w, h, dark);
             float l = w * 0.24f, r = w * 0.76f;

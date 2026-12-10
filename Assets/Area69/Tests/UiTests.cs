@@ -220,6 +220,54 @@ namespace Area69.Tests
         }
 
         [Test]
+        public void GradientBackgroundsMergeLikeColours()
+        {
+            var a = new Style().Grad(Col.White, Col.Black);
+            Assert.AreEqual(Col.White, a.bg); Assert.AreEqual(Col.Black, a.bg2);
+            // a plain background set later (a state class, an inline style) replaces the gradient outright
+            var flat = new Style().Grad(Col.White, Col.Black).Merge(new Style().Bg(Col.Hex(0x336699)));
+            Assert.AreEqual(Col.Hex(0x336699), flat.bg); Assert.IsNull(flat.bg2);
+            Assert.IsNull(new Style().Grad(Col.White, Col.Black).Bg(Col.Clear).bg2, "Bg() on the same style clears the gradient too");
+            // a gradient set later wins over a colour; a style that sets no background leaves the gradient alone
+            var g = new Style().Bg(Col.Hex(0x336699)).Merge(new Style().Grad(Col.White, Col.Black));
+            Assert.AreEqual(Col.White, g.bg); Assert.AreEqual(Col.Black, g.bg2);
+            var kept = new Style().Grad(Col.White, Col.Black).Merge(new Style().Pad(4).Radius(3));
+            Assert.AreEqual(Col.White, kept.bg); Assert.AreEqual(Col.Black, kept.bg2);
+            Assert.AreEqual(Col.Black, kept.Clone().bg2);
+            // the theme's main surfaces carry the material
+            Theme.Apply(new Settings(), "default");
+            foreach (string cls in new[] { "panel", "card", "btn-primary", "btn-secondary", "dialog", "toast" })
+                Assert.IsTrue(UiTheme.Classes[cls].bg2.HasValue, cls + " has a gradient background");
+        }
+
+        [Test]
+        public void BootCardCoversTheTitleThenGetsOutOfTheWay()
+        {
+            var p = new Plat();
+            var app = Boot(p);
+            Assert.IsTrue(app.BootShowing, "a cold start opens on the boot card");
+            Assert.NotNull(Find(app, "boot.skip"));
+            Assert.NotNull(Find(app, "btn.newgame"), "the title is already there underneath");
+            Validate(app, "boot card");
+            int v = app.Version;
+            for (int i = 0; i < 80; i++) Step(app, p, 0.05);
+            Assert.IsFalse(app.BootShowing, "it leaves by itself");
+            Assert.Greater(app.Version, v, "and asks for the repaint that takes it away");
+            Assert.IsNull(Find(app, "boot.skip"));
+            Assert.AreEqual("title", app.CurrentScreen);
+
+            app = Boot(p);
+            Assert.IsTrue(Tap(app, p, "boot.skip"), "a tap skips it");
+            Assert.IsFalse(app.BootShowing);
+            Assert.IsNull(Find(app, "boot.skip"));
+
+            app = Boot(p);
+            app.StartNewGame(UiApp.Slots[0], "Test Hollow", "standard");
+            Step(app, p);
+            Assert.IsNull(Find(app, "boot.skip"), "it never covers a game");
+        }
+
+        [Test]
         public void NewGameFlowReachesFacility()
         {
             var p = new Plat();

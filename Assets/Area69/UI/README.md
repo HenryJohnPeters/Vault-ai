@@ -56,11 +56,45 @@ here, C# 9 only. The UI never decides game rules: it asks `Game` (`XxxBlocker()`
 A button that cannot act takes a reason (`off:`): it is dimmed and a tap explains why. Sizes go through `Theme.Fs(px)` so
 Large Text scales them; body text is at least 19 units; touch targets at least `Theme.Touch` (64). Colour is never the only signal.
 
+## Look: materials, chrome and light
+
+- **Surfaces are bevelled, not flat**: `Style.Bevel(top, sides, bottom, width, bottomWidth)` gives a lit top edge and a
+  darker lip (per-side border colours; a later uniform `Border()`/`borderCol` clears them). Raised things (panels, cards,
+  buttons) are light on top; wells (`panel-inset`, `tabs`, `bar`, `chip`, `input`) are dark on top. Palette roles:
+  `Theme.Hi` for catch-lights, `Theme.Lo` for shadow lines.
+- **Surfaces have a material, not a flat colour**: `Style.Grad(top, bottom)` is a vertical gradient background (`bg` to
+  `bg2`). Raised things go light to dark, wells dark to light; the theme puts it on panels, cards, buttons, tabs, chips,
+  badges, bars, dialogs, toasts and inputs. A later plain `Bg()` (a state class, an inline style) replaces the gradient
+  outright. Hosts: the preview writes a CSS `linear-gradient`; Unity stretches a cached 1 x 32 texture
+  (`Unity/GradientTextures.cs`) as the background image, and shows a press by darkening its tint instead of
+  making a new texture.
+- **Room name plates** on the facility are gunmetal with a stripe in the department colour (`Theme.DeptCol(cat)`:
+  infrastructure amber, science cyan, military red, quality of life pink).
+- **Chrome comes from Kit, drawn once per size**: `Kit.Backdrop()` (riveted wall under a ceiling light, first child of
+  every `Kit.Screen`), `Kit.ConsoleBack(h)` (HUD and header bars), `Kit.RailBack(w, h)` (nav rail) and
+  `Kit.HazardEdge(w, h)` (the painted band under every top bar; replaces the old `hud-edge` box).
+  All are absolutely placed: put them first.
+- **Display text** uses `Kit.Shadowed(text, cls)`: a hard drop shadow made from a second label, so hosts need nothing.
+- **Light in the art** is nested translucent shapes from `Art/Light.cs` (`Glow`, `Beams`, `Vignette`, `EdgeShade`,
+  `VRamp`, `Gloss`), so the SVG preview, the raster exporter and Unity's Painter2D all show the same picture. Smooth
+  gradients (`FillLinear/FillRadial`) exist only where a backend supports them; use them in export-only art (icon,
+  store graphics), never in anything drawn in-game.
+- **The facility is one structure**: rooms are dioramas in a single perspective (back wall, side walls, ceiling and
+  floor, a concrete frame whose slabs line up with the next room's), each department with its own palette and wall,
+  floor and trim (`RoomArt.LookOf`). Cavities and lift landings use the same perspective and slabs. Rock, cavities and
+  the lift take the row as `depth`: the ground changes through the strata `Game.StratumName` names (rubble and old
+  concrete, clay, bedrock, crystal slate, the unmapped dark), its colour runs on from row to row without a seam, and
+  the bedding and the deep glowing seams run on from cell to cell. The lift shows the level on a counter over each
+  landing's doors, and the car waits at the top.
+- **Boot card** (`Screens/BootCard.cs`): on a cold start an overlay over the title powers up the sign and DAVE's boot
+  meter (`BrandArt.DrawSplash`), then fades; a tap skips it, reduced motion shows it still and briefly. It never
+  covers a game. The exported Unity splash uses the same art, so the engine splash hands over without a jump.
+
 ## Ids and keys
 
 - `id` is unique on screen and stable: tests, the playtest and the tutorial find nodes by it. Prefixes: `btn.` actions,
   `nav.` rail, `hud.` and `res.` top bar, `tab.<group>.<value>`, `set.` settings, `room.<id>`, `cell.<x>.<y>`,
-  `card.build.<def>`, `staff.add.<i>`, `pick.<unitRef>`, `input.`, `pop.`, `tut.`, `toast.<i>`, `scrim.<i>`.
+  `card.build.<def>`, `staff.add.<i>`, `pick.<unitRef>`, `input.`, `pop.`, `tut.`, `toast.<i>`, `scrim.<i>`, `boot.skip`.
 - `key` identifies siblings in lists and remembers scroll position. Every list item and every Scroll has one.
 
 ## Preview and playtest
@@ -70,7 +104,7 @@ Large Text scales them; body text is at least 19 units; touch targets at least `
     dotnet run --project Area69.Preview -- --shot facility --out facility.html [--width 1560] [--skiptutorial]
 
 Debug endpoints (POST or GET): `/api/skip?seconds=N[&away=1]`, `/api/give?res=scrap|all&n=100`, `/api/state`, `/api/log`,
-`/api/tree`, `/api/reset[?wipe=1]`, `/api/cheat?do=skiptutorial|save|go&screen=..|home|damage|recruit|alien|event|say|toast`.
+`/api/tree`, `/api/reset[?wipe=1][&boot=1]` (scripted resets skip the boot card unless `boot=1`), `/api/cheat?do=skiptutorial|save|go&screen=..|home|damage|recruit|alien|event|say|toast`.
 Esc is the Android Back button. Saves are files under `dotnet/out/preview/`.
 
     node tools/playtest/tutorial.js            # fresh save, plays by clicking data-ids at 1280 and 1560 wide

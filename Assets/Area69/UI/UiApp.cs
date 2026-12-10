@@ -73,6 +73,7 @@ namespace Area69.UI
             if (!started) return;
             if (dtSeconds < 0) dtSeconds = 0;
             Time += dtSeconds;
+            TickBoot();
 
             if (lastW != CanvasWidth || lastSL != SafeLeft || lastSR != SafeRight || lastST != SafeTop || lastSB != SafeBottom) { RememberLayout(); Version++; }
 
@@ -149,6 +150,7 @@ namespace Area69.UI
             RenderModals(root);
             root.Add(Dock());
             root.Add(ToastLayer());
+            if (BootShowing) root.Add(BootCard());
 
             Finish(root);
             if (G != null) lastFingerprint = Fingerprint();

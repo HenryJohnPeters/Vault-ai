@@ -97,10 +97,14 @@ namespace Area69.Unity
                 st.borderRightWidth = s.borderR ?? b;
                 st.borderBottomWidth = s.borderB ?? b;
             }
-            if (all || !Same(s.borderCol, p.borderCol))
+            if (all || !Same(s.borderCol, p.borderCol) || !Same(s.borderColT, p.borderColT) || !Same(s.borderColR, p.borderColR)
+                || !Same(s.borderColB, p.borderColB) || !Same(s.borderColL, p.borderColL))
             {
-                Color c = s.borderCol.HasValue ? UnityPainterBackend.ToColor(s.borderCol.Value) : Color.clear;
-                st.borderLeftColor = c; st.borderTopColor = c; st.borderRightColor = c; st.borderBottomColor = c;
+                // per-side colours (bevels) fall back to the uniform border colour, exactly as the preview host does
+                st.borderTopColor = UnityPainterBackend.ToColor(s.SideCol(0));
+                st.borderRightColor = UnityPainterBackend.ToColor(s.SideCol(1));
+                st.borderBottomColor = UnityPainterBackend.ToColor(s.SideCol(2));
+                st.borderLeftColor = UnityPainterBackend.ToColor(s.SideCol(3));
             }
             if (all || s.radius != p.radius)
             {

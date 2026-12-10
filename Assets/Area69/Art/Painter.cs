@@ -145,6 +145,35 @@ namespace Area69.Art
             colour.a *= alpha;
             if (colour.a > 0.003f && width > 0) b.Stroke(colour, width * ScaleFactor, roundCaps);
         }
+        /// <summary>
+        /// Gradient fill of the current path (see Lighting.FillLinear / FillRadial). Coordinates are local; they are
+        /// transformed here. Backends without <see cref="IGradientBackend"/> get a flat fill in the middle colour, so
+        /// only export-time art (icon, splash, store graphics) should rely on the gradient being smooth.
+        /// </summary>
+        public void FillGradient(bool radial, float x0, float y0, float x1, float y1, float r, Col[] cols, float[] stops)
+        {
+            if (cols == null || cols.Length == 0) return;
+            var cs = new Col[cols.Length];
+            float maxA = 0;
+            for (int i = 0; i < cols.Length; i++) { cs[i] = cols[i]; cs[i].a *= alpha; if (cs[i].a > maxA) maxA = cs[i].a; }
+            if (maxA <= 0.003f) return;
+            var gb = b as IGradientBackend;
+            if (gb == null)
+            {
+                var g0 = new GradientFill { cols = cs, stops = stops };
+                b.Fill(g0.At(0.5f));
+                return;
+            }
+            var g = new GradientFill
+            {
+                radial = radial,
+                x0 = a * x0 + c * y0 + e, y0 = bb * x0 + d * y0 + f,
+                x1 = a * x1 + c * y1 + e, y1 = bb * x1 + d * y1 + f,
+                r = r * ScaleFactor, cols = cs, stops = stops,
+            };
+            gb.FillGradient(g);
+        }
+
         /// <summary>Fill then outline the current path.</summary>
         public void Paint(Col fill, Col outline, float width)
         {

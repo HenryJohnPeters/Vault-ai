@@ -29,11 +29,15 @@ namespace Area69.UI
             float artW = w - menuW - SafeLeft - SafeRight - 3 * 28;
 
             // ---- backdrop: the wasteland above, the bunker below
-            float surfaceH = 250;
+            float surfaceH = 250, bandH = 14, wallH = CanvasHeight - surfaceH - bandH;
+            float logoCx = (SafeLeft + 28 + artW * 0.5f) / w;
+            Col wallTop = Col.Lerp(Theme.Bg1, Theme.Bg2, 0.5f), wallBottom = Theme.Bg0, seam = Theme.Lo.A(0.75f), glint = Theme.Hi.A(0.1f);
+            Col lamp = Col.Lerp(Theme.Hazard, Col.White, 0.35f).A(0.13f);
             var backdrop = V.Box("fill",
                 V.Art((p, ww, hh, t) => UiArt.Surface(p, ww, hh, 0.80f, t, false), "title.surface", w, surfaceH),
-                V.Box(null).St(new Style().H(10).Bg(Theme.Hazard)),
-                V.Box(null).St(new Style().Grow(1).Bg(Theme.Bg1)));
+                Kit.HazardEdge(w, bandH),
+                V.Art((p, ww, hh, t) => UiDraw.Backdrop(p, ww, hh, wallTop, wallBottom, seam, glint, lamp, logoCx, 0.1f, 0.4f),
+                    "title.wall:" + w + "x" + wallH + ":" + logoCx.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture), w, wallH));
 
             // ---- left: logo, tagline, DAVE
             float logoW = Math.Min(artW, 620), logoH = 214;

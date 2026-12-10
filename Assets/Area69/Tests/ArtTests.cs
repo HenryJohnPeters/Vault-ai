@@ -145,16 +145,27 @@ namespace Area69.Tests
                 Add(o, "robot", id + " glitching", 120, 120, 90, p => RobotArt.Draw(p, 120, 120, id, 77, t, true));
             }
             foreach (string m in new[] { "calm", "smug", "alarm", "sad", "glitch", "proud" }) { string mm = m; Add(o, "dave", m, 130, 130, 60, p => RobotArt.DrawDave(p, 130, 130, mm, t)); }
+            // rooms are redrawn only when their level, state or theme changes, not every frame: the diorama shell
+            // (perspective walls, ceiling, floor, concrete frame) earns them the same budget as the state overlays
             foreach (var rd in RoomData.Rooms)
             {
                 string id = rd.id; float w = 110 * Math.Max(1, rd.w);
-                foreach (int lv in new[] { 1, 3, 5 }) { int l = lv; Add(o, "room", id + " L" + lv, w, 110, 120, p => RoomArt.DrawRoom(p, w, 110, id, l, theme, t)); }
+                foreach (int lv in new[] { 1, 3, 5 }) { int l = lv; Add(o, "room", id + " L" + lv, w, 110, 130, p => RoomArt.DrawRoom(p, w, 110, id, l, theme, t)); }
                 foreach (string st in new[] { "building", "upgrading", "damaged", "off" }) { string s = st; Add(o, "room", id + " " + st, w, 110, 130, p => RoomArt.DrawRoom(p, w, 110, id, 2, theme, t, s)); }
             }
-            foreach (var th in MetaData.Themes) { var tt = th; Add(o, "room", "theme " + th.id, 220, 110, 120, p => RoomArt.DrawRoom(p, 220, 110, "lab", 3, tt, t)); }
+            foreach (var th in MetaData.Themes) { var tt = th; Add(o, "room", "theme " + th.id, 220, 110, 130, p => RoomArt.DrawRoom(p, 220, 110, "lab", 3, tt, t)); }
             for (int i = 0; i < Features.Length; i++) { string f = Features[i]; uint seed = (uint)(i * 7919 + 3); Add(o, "cell", "rock " + f, 110, 110, 50, p => RoomArt.DrawRock(p, 110, 110, seed, f, theme)); }
             for (uint s = 1; s < 8; s++) { uint seed = s * 31; Add(o, "cell", "cavity " + s, 110, 110, 50, p => RoomArt.DrawCavity(p, 110, 110, seed, theme)); }
             Add(o, "cell", "lift", 110, 110, 50, p => RoomArt.DrawLift(p, 110, 110, theme));
+            // every stratum, in the facility's own cell shape (wider than tall), and the joins between them
+            for (int d = 0; d <= 16; d++)
+            {
+                int dd = d; uint seed = (uint)(d * 131 + 9);
+                Add(o, "cell", "rock depth " + d, 140, 124, 50, p => RoomArt.DrawRock(p, 140, 124, seed, "", theme, dd));
+                Add(o, "cell", "rock depth " + d + " crystal", 140, 124, 50, p => RoomArt.DrawRock(p, 140, 124, seed, "crystal", theme, dd));
+                Add(o, "cell", "cavity depth " + d, 140, 124, 50, p => RoomArt.DrawCavity(p, 140, 124, seed, theme, dd));
+                Add(o, "cell", "lift depth " + d, 140, 124, 50, p => RoomArt.DrawLift(p, 140, 124, theme, dd));
+            }
             foreach (float d in new[] { 0f, 0.25f, 0.5f, 0.8f }) { float dd = d; Add(o, "surface", "day " + d, 990, 150, 120, p => RoomArt.DrawSurface(p, 990, 150, dd, t, false)); }
             Add(o, "surface", "siege", 990, 150, 140, p => RoomArt.DrawSurface(p, 990, 150, 0.4f, t, true));
             foreach (string id in IconIds()) { string i = id; Add(o, "icon", id, 24, 24, 8, p => IconArt.Draw(p, 24, 24, i, Col.Hex(0xe6edf3))); }
@@ -170,6 +181,15 @@ namespace Area69.Tests
             Add(o, "brand", "logo", 640, 300, 110, p => BrandArt.DrawLogo(p, 640, 300, t));
             Add(o, "brand", "logo wide", 400, 160, 110, p => BrandArt.DrawLogo(p, 400, 160, t));
             Add(o, "brand", "app icon", 192, 192, 70, p => BrandArt.DrawAppIcon(p, 192, 192));
+            Add(o, "brand", "app icon back", 216, 216, 70, p => BrandArt.DrawAppIconLayer(p, 216, 216, true));
+            Add(o, "brand", "app icon fore", 216, 216, 70, p => BrandArt.DrawAppIconLayer(p, 216, 216, false));
+            // the boot card is redrawn every frame for a couple of seconds, so it gets a budget like everything else
+            foreach (float bt in new[] { 0.06f, 0.3f, 0.6f, 1.4f, BrandArt.SplashSettled })
+            {
+                float tt = bt;
+                Add(o, "brand", "boot t=" + tt, 1280, 720, 140, p => BrandArt.DrawSplash(p, 1280, 720, tt, true));
+            }
+            Add(o, "brand", "boot backdrop", 1920, 1080, 40, p => BrandArt.DrawSplash(p, 1920, 1080, BrandArt.SplashSettled, false));
             foreach (var f in WorldData.Factions) { string id = f.id; Add(o, "brand", "faction " + id, 64, 64, 30, p => BrandArt.DrawFaction(p, 64, 64, id)); }
             Add(o, "brand", "faction wild", 64, 64, 30, p => BrandArt.DrawFaction(p, 64, 64, "wild"));
             Add(o, "brand", "stamp", 220, 110, 20, p => BrandArt.DrawStamp(p, 220, 110, Col.Hex(0xc8352b)));
@@ -230,6 +250,12 @@ namespace Area69.Tests
                 { "rock unknown", p => RoomArt.DrawRock(p, 110, 110, 1, "treasure_map", theme) },
                 { "cavity null theme", p => RoomArt.DrawCavity(p, 110, 110, 0, null) },
                 { "lift null theme", p => RoomArt.DrawLift(p, 110, 110, null) },
+                { "rock deep null theme", p => RoomArt.DrawRock(p, 110, 110, 1, "pipe", null, 40) },
+                { "rock depth max", p => RoomArt.DrawRock(p, 110, 110, 1, "ore", theme, int.MaxValue) },
+                { "rock depth min", p => RoomArt.DrawRock(p, 110, 110, 1, "", theme, int.MinValue) },
+                { "cavity depth max", p => RoomArt.DrawCavity(p, 110, 110, 1, null, int.MaxValue) },
+                { "lift depth 120", p => RoomArt.DrawLift(p, 110, 110, theme, 120) },
+                { "lift depth max", p => RoomArt.DrawLift(p, 110, 110, null, int.MaxValue) },
                 { "surface odd phase", p => RoomArt.DrawSurface(p, 600, 120, -3.4f, 0, true) },
                 { "icon null", p => IconArt.Draw(p, 24, 24, null, Col.White) },
                 { "icon unknown", p => IconArt.Draw(p, 24, 24, "definitely_not_an_icon", Col.White) },
@@ -289,6 +315,9 @@ namespace Area69.Tests
                     Assert.DoesNotThrow(() => MapArt.DrawBattleBackdrop(p, w, h, "boss", t), "backdrop" + at);
                     Assert.DoesNotThrow(() => BrandArt.DrawLogo(p, w, h, t), "logo" + at);
                     Assert.DoesNotThrow(() => BrandArt.DrawAppIcon(p, w, h), "app icon" + at);
+                    Assert.DoesNotThrow(() => BrandArt.DrawAppIconLayer(p, w, h, true), "app icon back" + at);
+                    Assert.DoesNotThrow(() => BrandArt.DrawAppIconLayer(p, w, h, false), "app icon fore" + at);
+                    Assert.DoesNotThrow(() => BrandArt.DrawSplash(p, w, h, t, true), "boot card" + at);
                     Assert.DoesNotThrow(() => BrandArt.DrawFaction(p, w, h, "ai"), "faction" + at);
                     Assert.DoesNotThrow(() => BrandArt.DrawStamp(p, w, h, Col.Black), "stamp" + at);
                     Assert.DoesNotThrow(() => BrandArt.DrawCardFrame(p, w, h, "gold"), "card" + at);
@@ -413,6 +442,52 @@ namespace Area69.Tests
             rocks["cavity"] = Svg(p => RoomArt.DrawCavity(p, 110, 110, 11, theme), 110, 110);
             rocks["lift"] = Svg(p => RoomArt.DrawLift(p, 110, 110, theme), 110, 110);
             AssertAllDiffer(rocks, "cells");
+        }
+
+        [Test]
+        public void TheGroundChangesWithDepthAndJoinsBetweenRows()
+        {
+            var theme = MetaData.Theme("default");
+            // one sample from each stratum (Game.StratumName): all different, for the rock and for a cavity dug in it
+            var rocks = new Dictionary<string, string>();
+            foreach (int d in new[] { 0, 3, 6, 10, 14 })
+            {
+                int dd = d;
+                rocks["rock " + d] = Svg(p => RoomArt.DrawRock(p, 140, 124, 5, "", theme, dd), 140, 124);
+                rocks["cavity " + d] = Svg(p => RoomArt.DrawCavity(p, 140, 124, 5, theme, dd), 140, 124);
+            }
+            AssertAllDiffer(rocks, "strata");
+            // stacked rows meet without a visible seam: the colour just above the bottom of one row is close to the
+            // colour just below the top of the next (averaged across the width, so a stone here or there does not count)
+            var fails = new List<string>();
+            for (int d = 0; d < 16; d++)
+            {
+                float[] lo = RowMean(RenderRock(d), 112, 120), hi = RowMean(RenderRock(d + 1), 5, 13);
+                float diff = (Math.Abs(lo[0] - hi[0]) + Math.Abs(lo[1] - hi[1]) + Math.Abs(lo[2] - hi[2])) / 3f;
+                if (diff > 0.06f) fails.Add("rows " + d + "/" + (d + 1) + " differ by " + diff.ToString("0.000"));
+            }
+            Assert.IsEmpty(fails);
+            // and the lift counts the levels: every landing is drawn differently
+            var lifts = new Dictionary<string, string>();
+            for (int d = 0; d < 12; d++) { int dd = d; lifts["lift " + d] = Svg(p => RoomArt.DrawLift(p, 140, 124, theme, dd), 140, 124); }
+            AssertAllDiffer(lifts, "lift landings");
+        }
+
+        static RasterBackend RenderRock(int depth)
+        {
+            var rb = new RasterBackend(140, 124);
+            RoomArt.DrawRock(new Painter(rb), 140, 124, (uint)(depth * 977 + 3), "", MetaData.Theme("default"), depth);
+            return rb;
+        }
+
+        /// <summary>Mean straight colour (r, g, b in 0..1) of pixel rows y0..y1-1.</summary>
+        static float[] RowMean(RasterBackend rb, int y0, int y1)
+        {
+            var px = rb.ToRgba();
+            double r = 0, g = 0, b = 0; int n = 0;
+            for (int y = y0; y < y1; y++)
+                for (int x = 0; x < rb.Width; x++) { int i = (y * rb.Width + x) * 4; r += px[i]; g += px[i + 1]; b += px[i + 2]; n++; }
+            return new[] { (float)(r / n / 255), (float)(g / n / 255), (float)(b / n / 255) };
         }
 
         [Test]

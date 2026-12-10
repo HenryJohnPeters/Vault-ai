@@ -225,16 +225,17 @@ namespace Area69.UI
         public static VNode Header(string title, string subtitle, params VNode[] right)
         {
             var app = App;
-            var titles = V.Box(null, V.Text(title, "t-h2 t-cut"));
+            var titles = V.Box(null, Shadowed(title, "t-h2 t-cut"));
             if (!string.IsNullOrEmpty(subtitle)) titles.Add(V.Text(subtitle, "t-sm c-dim t-cut"));
             titles.St(S().Grow(1).Shrink(1).Basis(0).Margin(12, 0, 12, 0).J(Justify.Center));
+            float sl = app != null ? app.SafeLeft : 0, sr = app != null ? app.SafeRight : 0, st = app != null ? app.SafeTop : 0;
             var bar = V.Row("header",
+                ConsoleBack(Theme.HudH + st),
                 IconBtn("btn.back", "back", () => { if (app != null) app.OnBack(); }),
                 titles);
             bar.Add(right);
-            float sl = app != null ? app.SafeLeft : 0, sr = app != null ? app.SafeRight : 0, st = app != null ? app.SafeTop : 0;
             bar.St(S().Pad(8 + sl, 4 + st, 8 + sr, 4).H(Theme.HudH + st));
-            return V.Box(null, bar, V.Box("hud-edge"));
+            return V.Box(null, bar, HazardEdge());
         }
 
         /// <summary>Standard screen: header + padded body that fills the rest.</summary>
@@ -243,6 +244,7 @@ namespace Area69.UI
             var app = App;
             float sl = app != null ? app.SafeLeft : 0, sr = app != null ? app.SafeRight : 0, sb = app != null ? app.SafeBottom : 0;
             return V.Box("screen",
+                Backdrop(),
                 Header(title, subtitle, headerRight),
                 V.Box(null, body).St(S().Grow(1).Shrink(1).Basis(0).Pad(Theme.Pad + sl, Theme.Pad, Theme.Pad + sr, Theme.Pad + sb)));
         }
@@ -252,7 +254,7 @@ namespace Area69.UI
         {
             var app = App;
             float sr = app != null ? app.SafeRight : 0, st = app != null ? app.SafeTop : 0, sb = app != null ? app.SafeBottom : 0;
-            var titles = V.Box(null, V.Text(title, "t-h2 t-wrap"));
+            var titles = V.Box(null, Shadowed(title, "t-h2 t-wrap"));
             if (!string.IsNullOrEmpty(subtitle)) titles.Add(V.Text(subtitle, "t-sm c-dim t-wrap"));
             titles.St(S().Grow(1).Shrink(1).Basis(0).Margin(0, 0, 8, 0));
             var sheet = V.Box("sheet",
@@ -269,7 +271,7 @@ namespace Area69.UI
         public static VNode Dialog(string title, VNode body, params VNode[] buttons)
         {
             var d = V.Box("dialog");
-            if (!string.IsNullOrEmpty(title)) d.Add(V.Text(title, "t-h2 t-wrap").St(S().Margin(0, 0, 0, 10)));
+            if (!string.IsNullOrEmpty(title)) d.Add(Shadowed(title, "t-h2 t-wrap").St(S().Margin(0, 0, 0, 10)));
             if (body != null) d.Add(body.St(S().Shrink(1)));
             if (buttons != null && buttons.Length > 0)
             {

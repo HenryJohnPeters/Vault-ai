@@ -64,7 +64,8 @@ Assets/Area69/
   Editor/    project setup, validation and build menu items
   Tests/     NUnit tests (run by dotnet here; by the Unity Test Runner in the Editor)
   Resources/ fonts, UI theme stylesheet, config with placeholder store/ad ids
-  Branding/  generated app icon and store feature graphic
+  Branding/  generated launcher icons (legacy, round, adaptive layers), Unity splash images and store feature graphic
+             (regenerate: dotnet run --project dotnet/Area69.ArtDump -- --icons, from the repository root)
 dotnet/      headless verification projects that compile the same sources
   Area69.Tests       the test suite          Area69.Preview   browser preview host (HTML/SVG)
   Area69.Tools       balance console (a69)   Area69.ArtDump / Area69.AudioDump   asset galleries

@@ -348,7 +348,9 @@ namespace Area69.Preview
                     // clock=2026-03-02T08:30:00 pins the fake device clock for this and later resets; clock=real unpins it
                     if (q["clock"] != null) clockBase = q["clock"] == "real" ? (DateTime?)null : DateTime.Parse(q["clock"], CultureInfo.InvariantCulture);
                     errors.Clear(); artErrors.Clear();
-                    NewApp(); Reply(ctx, -2); return;
+                    NewApp();
+                    if (q["boot"] != "1") app.SkipBoot();      // scripted resets go straight to the title; boot=1 keeps the boot card
+                    Reply(ctx, -2); return;
                 }
                 case "/api/staffstate": Send(ctx, 200, "application/json", CheatsStaff.StateJson(app)); return;
                 case "/api/state": EnsureRendered(); Send(ctx, 200, "application/json", StateJson()); return;
