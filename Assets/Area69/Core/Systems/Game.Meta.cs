@@ -500,7 +500,7 @@ namespace Area69
         {
             name = (name ?? "").Trim();
             if (name.Length == 0) return;
-            if (name.Length > 24) name = name.Substring(0, 24);
+            name = Fmt.ClipName(name, 24);
             S.facilityName = name;
             Touch();
         }

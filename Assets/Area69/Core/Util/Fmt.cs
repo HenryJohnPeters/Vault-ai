@@ -85,6 +85,19 @@ namespace Area69
             return char.ToUpperInvariant(s[0]) + s.Substring(1);
         }
 
+        /// <summary>
+        /// Cuts a player-typed name to at most <paramref name="max"/> UTF-16 units without splitting an emoji or
+        /// other surrogate pair (half a pair shows as a broken glyph and has no UTF-8 form). Trailing spaces left by
+        /// the cut are trimmed.
+        /// </summary>
+        public static string ClipName(string name, int max)
+        {
+            if (name == null || name.Length <= max) return name;
+            int n = max;
+            if (n > 0 && char.IsHighSurrogate(name[n - 1])) n--;
+            return name.Substring(0, n).TrimEnd();
+        }
+
         public static string Plural(int n, string singular, string plural = null)
         {
             return n + " " + (n == 1 ? singular : (plural ?? singular + "s"));

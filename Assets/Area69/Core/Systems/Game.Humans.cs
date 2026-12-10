@@ -73,7 +73,7 @@ namespace Area69
         {
             if (RenameHumanBlocker(h, name) != null) return false;
             name = name.Trim();
-            if (name.Length > 24) name = name.Substring(0, 24);
+            name = Fmt.ClipName(name, 24);
             h.name = name;
             Touch();
             return true;

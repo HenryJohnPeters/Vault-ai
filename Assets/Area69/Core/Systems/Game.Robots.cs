@@ -136,7 +136,7 @@ namespace Area69
         {
             name = (name ?? "").Trim();
             if (r == null || name.Length == 0) return;
-            if (name.Length > 18) name = name.Substring(0, 18);
+            name = Fmt.ClipName(name, 18);
             r.name = name;
             Touch();
         }
