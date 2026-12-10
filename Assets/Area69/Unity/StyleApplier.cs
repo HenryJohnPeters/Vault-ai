@@ -97,10 +97,15 @@ namespace Area69.Unity
                 st.borderRightWidth = s.borderR ?? b;
                 st.borderBottomWidth = s.borderB ?? b;
             }
-            if (all || !Same(s.borderCol, p.borderCol))
+            if (all || !Same(s.borderCol, p.borderCol) || !Same(s.borderColT, p.borderColT) || !Same(s.borderColR, p.borderColR)
+                || !Same(s.borderColB, p.borderColB) || !Same(s.borderColL, p.borderColL))
             {
                 Color c = s.borderCol.HasValue ? UnityPainterBackend.ToColor(s.borderCol.Value) : Color.clear;
-                st.borderLeftColor = c; st.borderTopColor = c; st.borderRightColor = c; st.borderBottomColor = c;
+                // per-side colours (bevels, keycap skirts) override the uniform colour side by side, as in the HTML host
+                st.borderLeftColor = s.borderColL.HasValue ? UnityPainterBackend.ToColor(s.borderColL.Value) : c;
+                st.borderTopColor = s.borderColT.HasValue ? UnityPainterBackend.ToColor(s.borderColT.Value) : c;
+                st.borderRightColor = s.borderColR.HasValue ? UnityPainterBackend.ToColor(s.borderColR.Value) : c;
+                st.borderBottomColor = s.borderColB.HasValue ? UnityPainterBackend.ToColor(s.borderColB.Value) : c;
             }
             if (all || s.radius != p.radius)
             {

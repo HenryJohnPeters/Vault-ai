@@ -317,7 +317,7 @@ namespace Area69.UI
             Live();
             var right = V.Box("panel",
                 V.Row("row",
-                    Kit.Cut("DIRECTOR'S DECISION", "t-cap c-hazard"),
+                    Kit.Label("DIRECTOR'S DECISION", true),
                     V.Text("Tick one. Odds shown are the real odds.", "t-sm c-dim")),
                 V.Box(null).St(new Style().H(2).Bg(Theme.LineSoft).Margin(0, 6, 0, 6)),
                 Kit.ScrollY("inc.choices." + inc.id, options),
@@ -408,7 +408,7 @@ namespace Area69.UI
             buttons.Add(Kit.Primary("btn.inc.file", "File It Away", () => { G.DismissIncident(inc); incOpen = -1; }, "check").St(new Style().Margin(0, 4, 0, 0)));
 
             var right = V.Box("panel",
-                V.Row("row", Kit.Cut("CONSEQUENCES", "t-cap c-hazard"), V.Text("itemised, as required by nobody", "t-sm c-dim")),
+                V.Row("row", Kit.Label("CONSEQUENCES", true), V.Text("itemised, as required by nobody", "t-sm c-dim")),
                 V.Box(null).St(new Style().H(2).Bg(Theme.LineSoft).Margin(0, 6, 0, 6)),
                 Kit.ScrollY("inc.fx." + inc.id, effects),
                 Kit.DaveQuip(remark, check ? (inc.passed ? "proud" : "sad") : "smug", 48).St(new Style().Margin(0, 8, 0, 0)),

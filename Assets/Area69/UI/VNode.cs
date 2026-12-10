@@ -62,6 +62,7 @@ namespace Area69.UI
         public Col? bg, borderCol;
         public float? border, radius;             // uniform border width / corner radius
         public float? borderB, borderT, borderL, borderR;  // per-side widths override 'border'
+        public Col? borderColT, borderColR, borderColB, borderColL;  // per-side colours override 'borderCol' (bevels, keycaps)
         public float? opacity;
         // text (inherited by descendants in both hosts)
         public Col? col;
@@ -85,6 +86,12 @@ namespace Area69.UI
             clip = o.clip ?? clip; hidden = o.hidden ?? hidden;
             bg = o.bg ?? bg; borderCol = o.borderCol ?? borderCol; border = o.border ?? border; radius = o.radius ?? radius;
             borderB = o.borderB ?? borderB; borderT = o.borderT ?? borderT; borderL = o.borderL ?? borderL; borderR = o.borderR ?? borderR;
+            // a uniform border colour set later in the merge order clears earlier per-side colours, so "Border(w, c)" always wins
+            if (o.borderCol.HasValue && !o.borderColT.HasValue) borderColT = null;
+            if (o.borderCol.HasValue && !o.borderColR.HasValue) borderColR = null;
+            if (o.borderCol.HasValue && !o.borderColB.HasValue) borderColB = null;
+            if (o.borderCol.HasValue && !o.borderColL.HasValue) borderColL = null;
+            borderColT = o.borderColT ?? borderColT; borderColR = o.borderColR ?? borderColR; borderColB = o.borderColB ?? borderColB; borderColL = o.borderColL ?? borderColL;
             opacity = o.opacity ?? opacity;
             col = o.col ?? col; size = o.size ?? size; font = o.font ?? font; textAlign = o.textAlign ?? textAlign; wrap = o.wrap ?? wrap; ellipsis = o.ellipsis ?? ellipsis; spacing = o.spacing ?? spacing;
             rotate = o.rotate ?? rotate; scale = o.scale ?? scale; tx = o.tx ?? tx; ty = o.ty ?? ty;
@@ -122,6 +129,14 @@ namespace Area69.UI
         public Style Hide(bool hide = true) { hidden = hide; return this; }
         public Style Bg(Col c) { bg = c; return this; }
         public Style Border(float width, Col c) { border = width; borderCol = c; return this; }
+        /// <summary>Bevel: a lit top edge and a shadowed bottom edge over the base border colour (steel plates, keycaps).</summary>
+        public Style Bevel(Col top, Col bottom, float? topW = null, float? bottomW = null)
+        {
+            borderColT = top; borderColB = bottom;
+            if (topW.HasValue) borderT = topW; if (bottomW.HasValue) borderB = bottomW;
+            return this;
+        }
+        public Style EdgeCols(Col? t, Col? r, Col? b, Col? l) { borderColT = t; borderColR = r; borderColB = b; borderColL = l; return this; }
         public Style Radius(float r) { radius = r; return this; }
         public Style Opacity(float o) { opacity = o; return this; }
         public Style Color(Col c) { col = c; return this; }
@@ -175,6 +190,8 @@ namespace Area69.UI
         public string anim;
         /// <summary>One-shot entrance animation when the node first appears: "" | "pop" | "fade" | "slideup" | "slidedown" | "slideleft" | "stamp".</summary>
         public string enter;
+        /// <summary>Seconds to hold the entrance's start pose before it plays (cascades: reward chips, list rows). Clamped to 0..1.5.</summary>
+        public float enterDelay;
         /// <summary>Click sound override ("" = silent, null = default ui_tap).</summary>
         public string sfx;
 
@@ -187,7 +204,7 @@ namespace Area69.UI
         public VNode On(Action click) { onClick = click; return this; }
         public VNode Off(bool isDisabled = true) { disabled = isDisabled; return this; }
         public VNode Anim(string a) { anim = a; return this; }
-        public VNode Enter(string e) { enter = e; return this; }
+        public VNode Enter(string e, float delay = 0f) { enter = e; enterDelay = delay > 0f ? Math.Min(delay, 1.5f) : 0f; return this; }
         public VNode Sound(string s) { sfx = s; return this; }
     }
 

@@ -17,7 +17,7 @@ namespace Area69.UI
         string exObjective = "scavenge", exRisk = "balanced", exDoctrine = "balanced";
 
         float ExBodyW { get { return CanvasWidth - 2 * Theme.Pad - SafeLeft - SafeRight; } }
-        float ExBodyH { get { return CanvasHeight - (Theme.HudH + SafeTop + 4) - 2 * Theme.Pad - SafeBottom; } }
+        float ExBodyH { get { return CanvasHeight - (Theme.HudH + SafeTop + Kit.EdgeH) - 2 * Theme.Pad - SafeBottom; } }
 
         /// <summary>Room to leave clear at the bottom-left of a screen while the orientation coach is docked there.</summary>
         float CoachPad() { return G != null && !G.TutorialDone && !G.S.runOver ? Theme.Touch + 14 : 0; }
@@ -97,8 +97,9 @@ namespace Area69.UI
 
             map.Add(V.Row(null,
                 Kit.Icon("map", 20, Theme.Hazard).St(new Style().Margin(0, 0, 8, 0)),
-                V.Text("OPERATIONS MAP", "t-cap c-hazard"),
-                V.Text("TAP A LOCATION FOR ITS FILE", "t-cap").St(new Style().Margin(12, 0, 0, 0)))
+                Kit.Label("OPERATIONS MAP"),
+                // the hint shares the top band with the legend: only where both fit side by side
+                mapW >= 1040 * Theme.TextScale ? V.Text("TAP A LOCATION FOR ITS FILE", "t-cap").St(new Style().Margin(12, 0, 0, 0)) : null)
                 .Key("map.title").St(new Style().Abs(12, 10, null, null).Al(Align.Center).Bg(Theme.Bg0.A(0.86f)).Radius(8).Pad(10, 5)));
 
             var legend = V.Row(null).Key("map.legend").St(new Style().Abs(null, 10, 12, null).Al(Align.Center).Bg(Theme.Bg0.A(0.86f)).Radius(8).Pad(10, 5));
@@ -329,7 +330,7 @@ namespace Area69.UI
                     top,
                     V.Row("row",
                         Kit.Icon("report", 20, Theme.Hazard).St(new Style().Margin(0, 0, 8, 0)),
-                        V.Text(claimed ? "DECISION REQUIRED" : "REPORT READY", "t-cap c-hazard"),
+                        Kit.Label(claimed ? "DECISION REQUIRED" : "REPORT READY"),
                         V.Spacer(),
                         Kit.SquadFaces(G, e.squad, 30, 4)).St(new Style().Margin(0, 8, 0, 2)),
                     V.Text(e.report != null && e.report.headline != "" ? e.report.headline : "They are back, and they have opinions.", "t-wrap c-text").St(new Style().Font(FontId.Typewriter, Theme.Fs(15))),
@@ -492,7 +493,7 @@ namespace Area69.UI
                 V.Row("row",
                     V.Art((p, w, h, t) => MissionArt.Location(p, w, h, loc, true), "pin:" + loc.id + ":True:" + MissionArt.LocationIsReal, 48, 48).St(new Style().Margin(0, 0, 12, 0)),
                     V.Box(null,
-                        V.Text("ORDERS", "t-cap c-hazard"),
+                        Kit.Label("ORDERS"),
                         V.Text(hn != null ? "Hazard: " + hn : "No hazard on record", "t-sm t-cut").St(new Style().Color(hn != null ? MissionArt.HazardColour(loc.hazard) : Theme.Dim))).St(new Style().Grow(1).Shrink(1).Basis(0))).St(new Style().Margin(0, 0, 0, 8)),
                 V.Scroll(null, orders).Key("exp.orders").St(new Style().Grow(1).Shrink(1).Basis(0)));
             left.St(new Style().W(Math.Max(380, Math.Min(440, ExBodyW * 0.33f))).Pad(14).Margin(0, 0, 16, 0));

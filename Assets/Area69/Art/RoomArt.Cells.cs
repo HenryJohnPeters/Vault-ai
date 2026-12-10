@@ -331,7 +331,7 @@ namespace Area69.Art
             return Col.Lerp(k, dawn, edge * 0.35f);
         }
 
-        internal static void SurfaceImpl(Painter p, float w, float h, float dayPhase, float t, bool siege)
+        internal static void SurfaceImpl(Painter p, float w, float h, float dayPhase, float t, bool siege, float entrance = 0.5f)
         {
             if (BadBox(p, w, h)) return;
             t = Ak.Safe(t, 0); dayPhase = Ak.Safe(dayPhase, 0.5f); dayPhase -= (float)Math.Floor(dayPhase);
@@ -420,7 +420,7 @@ namespace Area69.Art
 
             Col ink = Col.Lerp(Col.Hex(0x2a2520), Col.Hex(0x05060c), dark);
             // scenery repeats along the strip so any width is furnished; the entrance sits in the middle
-            float ex = W * 0.5f;
+            float ex = W * Ak.Clamp(Ak.Safe(entrance, 0.5f), 0.08f, 0.92f);
             {
                 var r = new Rng(0x5ce0e1u);
                 int k = 0;

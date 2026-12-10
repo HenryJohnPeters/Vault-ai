@@ -108,7 +108,7 @@ namespace Area69.UI
 
             var bar = V.Row("hud", dayBlock, V.Box(null).St(new Style().W(2).H(44).Bg(Theme.LineSoft).Margin(4, 0, 6, 0)), res, right);
             bar.St(new Style().Pad(8 + SafeLeft, 4 + SafeTop, 8 + SafeRight, 4).H(Theme.HudH + SafeTop));
-            return V.Box(null, bar, V.Box("hud-edge")).Key("hud");
+            return V.Box(null, bar, Kit.HazardEdge(CanvasWidth)).Key("hud");
         }
 
         // ------------------------------------------------------------------ navigation rail

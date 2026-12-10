@@ -392,7 +392,7 @@ namespace Area69.UI
             var pop = Kit.Panel(
                 V.Row("row",
                     V.Box(null,
-                        V.Text("CONSTRUCTION CREWS", "t-cap c-hazard"),
+                        Kit.Label("CONSTRUCTION CREWS"),
                         V.Text(G.BusyCrews + " of " + G.BuildCrews + " busy", "t-h3")).St(new Style().Grow(1).Shrink(1).Basis(0)),
                     Kit.IconBtn("btn.crews.close", "close", () => CloseModal("crews"), 0, null, null, true)),
                 Kit.Para("Each dig, build, upgrade and repair needs a free crew. A higher Command Centre brings more of them.", "t-sm c-dim"),
@@ -428,7 +428,7 @@ namespace Area69.UI
                 bool busy = G.BusyCrews >= G.BuildCrews;
                 banner.Add(Kit.Icon("dig", 34, Theme.Hazard).St(new Style().Margin(0, 0, 12, 0)));
                 banner.Add(V.Box(null,
-                    V.Text("EXCAVATION", "t-cap c-hazard"),
+                    Kit.Label("EXCAVATION"),
                     V.Text(busy ? "Every crew is busy. Wait for one to finish." : "Tap highlighted rubble. Deeper rock costs more.", "t-bold t-wrap")).St(new Style().Shrink(1).Margin(0, 0, 14, 0).Max(360, null)));
                 banner.Add(Crews());
                 banner.Add(Kit.Primary("btn.mode.done", "Done", () => SetMode(""), "check").St(new Style().Margin(10, 0, 0, 0)));
@@ -444,7 +444,7 @@ namespace Area69.UI
                 string pid = placing.id; var theme = Theme.Facility;
                 banner.Add(V.Art((p, w, h, t) => UiArt.Room(p, w, h, pid, 1, theme, t, "ok"), "thumb:" + pid + ":" + theme.id, 92, 52).St(new Style().Margin(0, 0, 12, 0)));
                 banner.Add(V.Box(null,
-                    V.Text("PLACING  ·  " + placing.w + (placing.w == 1 ? " CELL" : " CELLS") + " WIDE", "t-cap c-hazard"),
+                    Kit.Label("PLACING  ·  " + placing.w + (placing.w == 1 ? " CELL" : " CELLS") + " WIDE"),
                     V.Text(placing.name, "t-bold t-wrap"),
                     Kit.CostRow(G, placing.cost, why, G.Duration(placing.buildSec, "build.speed") / 1000.0)).St(new Style().Shrink(1).Margin(0, 0, 14, 0).Max(430, null)));
                 banner.Add(Kit.Secondary("btn.build.change", "Change", () => { buildDef = null; }, "swap"));

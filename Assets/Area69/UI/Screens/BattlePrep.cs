@@ -246,7 +246,7 @@ namespace Area69.UI
                 V.Row(null,
                     emblem != null ? emblem.St(new Style().Margin(0, 0, 12, 0)) : null,
                     V.Box(null,
-                        V.Text(caption.ToUpperInvariant(), "t-cap c-hazard"),
+                        Kit.Label(caption),
                         V.Text(title, "t-h3 t-wrap")).St(new Style().Grow(1).Shrink(1).Basis(0))).St(new Style().Al(Align.Center).Margin(0, 0, 0, 8)),
                 V.Scroll(null, body).Key("war.scroll." + key).St(new Style().Grow(1).Shrink(1).Basis(0)),
                 action != null ? action.St(new Style().Margin(0, 10, 0, 0)) : null).Key("war." + key);

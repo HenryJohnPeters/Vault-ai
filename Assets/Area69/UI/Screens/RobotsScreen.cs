@@ -43,7 +43,7 @@ namespace Area69.UI
             // ---- left: the bay
             var left = V.Box(null);
             left.Add(V.Row("row",
-                Kit.Cut("THE BAY", "t-cap c-hazard"),
+                Kit.Label("THE BAY", true),
                 V.Text(S.robots.Count + " of " + cap + " bays occupied" + (jobs.Count > 0 ? "  ·  " + jobs.Count + " on the line" : ""), "t-sm c-dim")).St(Ps().Min(null, 28)));
             left.Add(V.Box(null).St(Ps().H(2).Bg(Theme.LineSoft).Margin(0, 6, 0, 10)));
             if (S.robots.Count == 0)
@@ -54,24 +54,26 @@ namespace Area69.UI
                                 : "No bays and no robots. Somewhere in the Workshop a toaster is watching you read this."),
                     V.Spacer()).St(Ps().Grow(1).Shrink(1).Basis(0)));
             }
+            else if (cap <= 4 && S.robots.Count <= 4)
+            {
+                // a small bay is a showroom: one tall, spot-lit bay per slot, filling the column
+                int n = Math.Max(1, Math.Max(cap, S.robots.Count));
+                float bw = (float)Math.Floor((leftW + 8) / n) - 8;
+                var bay = V.Row(null).St(Ps().Grow(1).Shrink(1).Basis(0).Margin(0, 0, 0, G.TutorialDone ? 8 : 84));
+                var bots = SortedBots(S.robots);
+                for (int i = 0; i < bots.Count; i++) bay.Add(RobotTile(bots[i], bw, true).St(Ps().Margin(0, 0, i < n - 1 ? 8 : 0, 0)));
+                for (int i = bots.Count; i < n; i++) bay.Add(VacantBay(i, i - bots.Count < jobs.Count, bw, true).St(Ps().Margin(0, 0, i < n - 1 ? 8 : 0, 0)));
+                left.Add(bay);
+            }
             else
             {
                 int cols = Math.Max(2, (int)Math.Floor((leftW + 8) / 186f));
                 float tileW = (float)Math.Floor((leftW - 2) / cols) - 8;
                 var grid = V.Row(null).St(Ps().Wrap());
-                var bots = new List<Robot>(S.robots);
-                bots.Sort((a, b) => { if (a.favourite != b.favourite) return a.favourite ? -1 : 1; int c = b.level.CompareTo(a.level); return c != 0 ? c : a.id.CompareTo(b.id); });
+                var bots = SortedBots(S.robots);
                 for (int i = 0; i < bots.Count; i++) grid.Add(RobotTile(bots[i], tileW));
                 // the bays nobody is parked in yet
-                for (int i = bots.Count; i < cap && i < bots.Count + 12; i++)
-                {
-                    bool reserved = i - bots.Count < jobs.Count;
-                    grid.Add(V.Box(null,
-                        Kit.Icon(reserved ? "clock" : "plus", 30, reserved ? Theme.Hazard : Theme.Faint),
-                        V.Text("BAY " + (i + 1), "t-cap").St(Ps().Margin(0, 8, 0, 2)),
-                        V.Text(reserved ? "Reserved for the one on the line" : "Vacant. Slight smell of oil.", "t-sm c-faint t-wrap t-center"))
-                        .Key("bay" + i).St(Ps().W(tileW).Min(null, 196).Center().Pad(12).Radius(12).Border(2, Theme.LineSoft).Margin(0, 0, 8, 8)));
-                }
+                for (int i = bots.Count; i < cap && i < bots.Count + 12; i++) grid.Add(VacantBay(i, i - bots.Count < jobs.Count, tileW, false));
                 left.Add(Kit.ScrollY("robots.grid", grid, V.Gap(8, G.TutorialDone ? 8 : 84)));
             }
 
@@ -79,7 +81,7 @@ namespace Area69.UI
             var line = V.Box("panel").St(Ps().Pad(14, 10, 14, 12));
             int lineSlots = G.RobotBuildSlots();
             line.Add(V.Row("row",
-                Kit.Cut("ASSEMBLY LINE", "t-cap c-hazard"),
+                Kit.Label("ASSEMBLY LINE", true),
                 V.Text(jobs.Count + " / " + lineSlots + " in build", "t-num")).St(Ps().Min(null, 28)));
             line.Add(V.Box(null).St(Ps().H(2).Bg(Theme.LineSoft).Margin(0, 6, 0, 8)));
             for (int i = 0; i < jobs.Count; i++)
@@ -97,7 +99,54 @@ namespace Area69.UI
                 HeaderChip("robots", S.robots.Count + " / " + cap + " bays", S.robots.Count + jobs.Count >= cap ? Theme.Hazard : Theme.Dim));
         }
 
-        VNode RobotTile(Robot r, float w)
+        static List<Robot> SortedBots(List<Robot> all)
+        {
+            var bots = new List<Robot>(all);
+            bots.Sort((a, b) => { if (a.favourite != b.favourite) return a.favourite ? -1 : 1; int c = b.level.CompareTo(a.level); return c != 0 ? c : a.id.CompareTo(b.id); });
+            return bots;
+        }
+
+        /// <summary>An empty bay: a recessed well with a dashed parking outline. tall = showroom size (stretches to the row).</summary>
+        static VNode VacantBay(int i, bool reserved, float w, bool tall)
+        {
+            var bay = V.Box("panel-inset",
+                Kit.Icon(reserved ? "clock" : "plus", tall ? 40 : 30, reserved ? Theme.Hazard : Theme.Faint),
+                V.Text("BAY " + (i + 1), "t-cap").St(Ps().Margin(0, 8, 0, 2)),
+                V.Text(reserved ? "Reserved for the one on the line" : "Vacant. Slight smell of oil.", "t-sm c-faint t-wrap t-center"))
+                .Key("bay" + i).St(Ps().W(w).Center().Pad(12));
+            if (tall) bay.Add(BayPad(Math.Min(w - 40, 190), reserved).Key("pad").St(Ps().Margin(0, 18, 0, 0).Opacity(0.55f)));
+            else bay.St(Ps().Min(null, 196).Margin(0, 0, 8, 8));
+            return bay;
+        }
+
+        /// <summary>The hazard-ringed parking pad a robot stands on in the showroom bay.</summary>
+        static VNode BayPad(float w, bool lit)
+        {
+            float h = Math.Max(14f, w * 0.16f);
+            return V.Art((p, ww, hh, t) =>
+            {
+                float cx = ww * 0.5f, cy = hh * 0.5f, rx = ww * 0.5f - 2, ry = hh * 0.5f - 2;
+                p.Ellipse(cx, cy, rx, ry, Theme.Shade);
+                p.Ellipse(cx, cy, rx, ry, Col.Clear, (lit ? Theme.Hazard : Theme.HazardSkirt), 3f);
+                p.Ellipse(cx, cy - 1, rx * 0.72f, ry * 0.6f, Theme.Bg2);
+                p.Ellipse(cx, cy - 1, rx * 0.72f, ry * 0.6f, Col.Clear, Theme.LitSoft, 1.5f);
+            }, "baypad:" + (int)w + ":" + lit, w, h);
+        }
+
+        /// <summary>A cone of light from the bay's ceiling lamp (alpha only, so it works over any card colour).</summary>
+        static VNode BaySpot(float w, float h)
+        {
+            return V.Art((p, ww, hh, t) =>
+            {
+                float cx = ww * 0.5f;
+                p.Begin(); p.AddPoly(cx - ww * 0.12f, 0, cx + ww * 0.12f, 0, cx + ww * 0.46f, hh, cx - ww * 0.46f, hh); p.Fill(Theme.Cyan.A(0.06f));
+                p.Begin(); p.AddPoly(cx - ww * 0.06f, 0, cx + ww * 0.06f, 0, cx + ww * 0.28f, hh, cx - ww * 0.28f, hh); p.Fill(Theme.Cyan.A(0.05f));
+                p.Rect(cx - ww * 0.14f, 0, ww * 0.28f, 5, Theme.Lit, 2f);
+                p.Rect(cx - ww * 0.12f, 5, ww * 0.24f, 2, Theme.Cyan.A(0.7f));
+            }, "bayspot:" + (int)w + ":" + (int)h, w, h);
+        }
+
+        VNode RobotTile(Robot r, float w, bool tall = false)
         {
             string rf = Game.Ref(r);
             var def = ItemData.Robot(r.model);
@@ -105,14 +154,18 @@ namespace Area69.UI
             if (r.injuredUntil > G.Now) status = "Rebooting " + Fmt.Time((r.injuredUntil - G.Now) / 1000.0);
             if (r.injuredUntil > G.Now) Live();
             Col gc = r.glitch >= 75 ? Theme.Bad : r.glitch >= 40 ? Theme.Hazard : Theme.Cyan;
+            float picW = tall ? Math.Min(w - 24, 220) : w - 24, picH = tall ? Math.Min(w - 24, 220) * 0.9f : 104;
             var pic = V.Box(null,
-                Kit.Portrait(G, rf, w - 24, 104).St(Ps().Self(Align.Center)),
+                tall ? BaySpot(w - 20, 300).Key("spot").St(Ps().Abs(0, 0, null, null)) : null,
+                Kit.Portrait(G, rf, picW, picH).St(Ps().Self(Align.Center)),
+                tall ? BayPad(Math.Min(w - 40, 190), true).Key("pad").St(Ps().Self(Align.Center).Margin(0, -10, 0, 0)) : null,
                 V.Row("badge badge-hazard", V.Text("L" + r.level)).Key("lv" + r.level).St(Ps().Abs(0, 0, null, null)),
                 r.favourite ? Kit.Icon("star", 22, Theme.Hazard).St(Ps().Abs(null, 3, 4, null)) : null,
                 r.glitch >= 75 ? V.Row(null,
                     Kit.Icon("warn", 14, Col.White).St(Ps().Margin(0, 0, 4, 0)),
                     V.Text("GLITCHING", "t-cap").St(Ps().Color(Col.White).Font(FontId.Bold, Theme.Fs(12)))).St(Ps().Abs(0, null, null, 0).Bg(Theme.Bad).Pad(6, 1).Radius(4).Al(Align.Center)) : null)
-                .St(Ps().H(104).Bg(Theme.Bg0).Radius(8).Clip());
+                .St(tall ? Ps().Grow(1).Shrink(1).Basis(0).Min(null, 150).Bg(Theme.Bg0).Radius(8).Clip().J(Justify.Center)
+                         : Ps().H(104).Bg(Theme.Bg0).Radius(8).Clip());
             var tile = V.Button("card", () => PushScreen("robots", rf),
                 pic,
                 V.Text(r.name, "t-bold t-cut t-center").St(Ps().Margin(0, 6, 0, 0)),
@@ -124,7 +177,7 @@ namespace Area69.UI
                     Kit.Icon("warn", 14, gc).St(Ps().Margin(0, 0, 5, 0)),
                     Kit.Bar(r.glitch / 100f, gc, null, 8).St(Ps().Grow(1).Shrink(1).Basis(0))).St(Ps().Margin(0, 4, 0, 0)))
                 .Id("robot." + r.id);
-            tile.St(Ps().W(w).Pad(10).Margin(0, 0, 8, 8));
+            tile.St(tall ? Ps().W(w).Pad(10) : Ps().W(w).Pad(10).Margin(0, 0, 8, 8));
             return tile;
         }
 

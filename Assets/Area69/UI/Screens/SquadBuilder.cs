@@ -127,7 +127,7 @@ namespace Area69.UI
 
             float total = G.SquadPower(sqPick);
             var head = V.Row("row",
-                V.Text(title.ToUpperInvariant(), "t-cap c-hazard"),
+                Kit.Label(title),
                 V.Text(sqPick.Count + " / " + max, "t-bold").St(new Style().Margin(10, 0, 0, 0)),
                 V.Text("PWR " + Fmt.Num(total), "t-sm c-dim").St(new Style().Margin(12, 0, 0, 0)),
                 V.Spacer(),

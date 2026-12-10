@@ -138,7 +138,11 @@ namespace Area69.Preview
             {
                 float b = s.border ?? 0;
                 sb.Append("border-style:solid;border-width:").Append(Px(s.borderT ?? b)).Append(' ').Append(Px(s.borderR ?? b)).Append(' ').Append(Px(s.borderB ?? b)).Append(' ').Append(Px(s.borderL ?? b)).Append(';');
-                sb.Append("border-color:").Append((s.borderCol ?? Col.Clear).Css()).Append(';');
+                Col bc = s.borderCol ?? Col.Clear;
+                if (s.borderColT.HasValue || s.borderColR.HasValue || s.borderColB.HasValue || s.borderColL.HasValue)
+                    sb.Append("border-color:").Append((s.borderColT ?? bc).Css()).Append(' ').Append((s.borderColR ?? bc).Css()).Append(' ')
+                      .Append((s.borderColB ?? bc).Css()).Append(' ').Append((s.borderColL ?? bc).Css()).Append(';');
+                else sb.Append("border-color:").Append(bc.Css()).Append(';');
             }
             if (s.radius.HasValue) sb.Append("border-radius:").Append(Px(s.radius.Value)).Append(';');
             if (s.opacity.HasValue) sb.Append("opacity:").Append(Num(s.opacity.Value)).Append(';');
@@ -191,6 +195,8 @@ namespace Area69.Preview
             if (n.id != null) r.ids.Add(new[] { n.id, n.kind.ToString(), n.disabled ? "1" : "0", input ? "i" + clickIndex : clickIndex.ToString(Inv) });
             sb.Append(" style=\"");
             Css(sb, s, n);
+            // a delayed entrance holds its first keyframe until it plays (the class is only added on first sight)
+            if (!string.IsNullOrEmpty(n.enter) && n.enterDelay > 0f) sb.Append("animation-delay:").Append(Num(n.enterDelay)).Append("s;animation-fill-mode:backwards;");
             sb.Append('"');
             if (input) { sb.Append("/>"); return; }
             sb.Append('>');
@@ -241,8 +247,8 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
 .sc::-webkit-scrollbar{display:none}
 .b{pointer-events:auto;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .bt{cursor:pointer}
-.bt:active{filter:brightness(1.25)}
-.off{opacity:.45}
+.bt:active{filter:brightness(1.1);scale:.96;translate:0 2px}
+.off{opacity:.62}
 input.n{display:block;font:inherit;outline:none;pointer-events:auto;white-space:pre}
 input.n::placeholder{color:inherit;opacity:.4}
 @keyframes a-bob{0%,100%{translate:0 0}50%{translate:0 -6px}}

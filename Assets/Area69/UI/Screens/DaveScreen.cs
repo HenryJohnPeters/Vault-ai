@@ -165,7 +165,7 @@ namespace Area69.UI
                     text, action).Key("mod." + def.id).St(new Style().Margin(0, 0, 0, 8).Al(Align.Center).Pad(12, 8).Border(2, owned ? Theme.GoodDark : why == null ? Theme.Cyan.A(0.6f) : Theme.LineSoft)));
             }
             return V.Box("panel",
-                V.Row("row", Kit.Cut("MODULES  ·  EACH ONE IS A CHORE YOU STOP DOING", "t-cap c-hazard"), V.Text(G.S.dave.modules.Count + " of " + MetaData.DaveModules.Count + " installed", "t-sm c-dim")).St(new Style().Margin(0, 0, 0, 8)),
+                V.Row("row", Kit.Label("MODULES  ·  EACH ONE IS A CHORE YOU STOP DOING", true), V.Text(G.S.dave.modules.Count + " of " + MetaData.DaveModules.Count + " installed", "t-sm c-dim")).St(new Style().Margin(0, 0, 0, 8)),
                 Kit.ScrollY("dave.modules", col)).St(new Style().Grow(1).Shrink(1).Basis(0).Pad(16, 12, 8, 8));
         }
 

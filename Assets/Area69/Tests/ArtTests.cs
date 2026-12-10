@@ -792,10 +792,15 @@ namespace Area69.Tests
                 colours.Add((px[i] >> 4 << 8) | (px[i + 1] >> 4 << 4) | (px[i + 2] >> 4));
             }
             Assert.Greater(colours.Count, 12, "the icon is not a flat fill");
-            // the mark is hazard yellow: a decent share of the icon should be
-            int yellow = 0;
-            for (int i = 0; i < px.Length; i += 4) if (px[i] > 200 && px[i + 1] > 150 && px[i + 2] < 90) yellow++;
-            Assert.Greater(yellow, 96 * 96 / 10);
+            // the mark is the alien's green, ringed in hazard yellow: both should be plainly there
+            int green = 0, yellow = 0;
+            for (int i = 0; i < px.Length; i += 4)
+            {
+                if (px[i + 1] > 180 && px[i] < 190 && px[i + 2] < 130 && px[i + 1] > px[i] + 40) green++;
+                else if (px[i] > 200 && px[i + 1] > 150 && px[i + 2] < 90) yellow++;
+            }
+            Assert.Greater(green, 96 * 96 / 12, "the alien is the focal point");
+            Assert.Greater(yellow, 96 * 96 / 200, "the hazard ring and lamp still read at launcher size");
         }
     }
 }

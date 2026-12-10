@@ -154,28 +154,185 @@ namespace Area69.Art
         {
             if (Bad(p, w, h)) return;
             float s = Math.Min(w, h) / 100f;
-            p.Rect(0, 0, w, h, Col.Hex(0x163238));
             p.Save(); p.Translate((w - 100 * s) * 0.5f, (h - 100 * s) * 0.5f); p.Scale(s);
-            p.Circle(50, 50, 52, Col.Hex(0x1e464d)); p.Circle(50, 52, 38, Col.Hex(0x286068));
-            p.Begin(); float[] st = { 12, 14, 1.2f, 88, 20, 1.4f, 80, 8, 0.9f, 20, 36, 0.9f, 92, 46, 1 };
-            for (int i = 0; i < st.Length; i += 3) p.AddCircle(st[i], st[i + 1], st[i + 2]);
-            p.Fill(Col.Hex(0xe8fff0, 0.8f));
-            // beam
-            p.Begin(); p.AddPoly(42, 20, 58, 20, 92, 84, 8, 84); p.Fill(Ak.Glow.A(0.2f));
-            p.Begin(); p.AddPoly(45, 20, 55, 20, 72, 84, 28, 84); p.Fill(Ak.Glow.A(0.16f));
-            // hazard strip
-            Stripes(p, -8, 84, 116, 16, Ak.Hazard, Ak.HazardDark, 13);
-            p.Rect(-8, 82.6f, 116, 2.8f, Ink);
-            // the mark
-            for (int pass = 0; pass < 2; pass++)
-            {
-                p.Save(); if (pass == 0) p.Translate(2.2f, 2.6f);
-                Letter(p, '6', 9, 30.5f, 52, -4, Ak.Hazard, PlateD, 2.3f, pass, 0.35f, -0.85f, 0);
-                Letter(p, '9', 53, 31.5f, 52, 4, Ak.Hazard, PlateD, 2.3f, pass, -0.35f, -0.85f, 0.4f);
-                p.Restore();
-            }
-            Saucer(p, 50, 16.5f, 21, -6, 0);
+            IconBackground(p);
+            IconMark(p, false);
             p.Restore();
+        }
+
+        /// <summary>
+        /// One layer of the Android adaptive icon, in a square w x h (export at 432 for xxxhdpi).
+        /// layer: "background" (full bleed) | "foreground" (transparent, the mark inside the 66% safe circle) |
+        /// "monochrome" (white line art on transparent, for themed icons on Android 13+).
+        /// </summary>
+        public static void DrawIconLayer(Painter p, float w, float h, string layer)
+        {
+            if (Bad(p, w, h)) return;
+            float s = Math.Min(w, h) / 100f;
+            p.Save(); p.Translate((w - 100 * s) * 0.5f, (h - 100 * s) * 0.5f); p.Scale(s);
+            switch (layer ?? "")
+            {
+                case "background": IconBackground(p); break;
+                case "monochrome":
+                    p.Translate(50, 52); p.Scale(0.74f); p.Translate(-50, -52);
+                    IconMark(p, true);
+                    break;
+                default:
+                    // the safe zone is a circle 66% of the canvas: the mark is drawn for a 72-unit circle, so 0.8 fits
+                    p.Translate(50, 52); p.Scale(0.8f); p.Translate(-50, -52);
+                    IconMark(p, false);
+                    break;
+            }
+            p.Restore();
+        }
+
+        static readonly Col IconNight = Col.Hex(0x0c2228), IconGreen = Col.Hex(0x8fe05f), IconGreenD = Col.Hex(0x4f9e3a), IconLine = Col.Hex(0x0f2614);
+
+        /// <summary>Deep bunker teal with a pool of tractor-beam light falling on the hatch.</summary>
+        static void IconBackground(Painter p)
+        {
+            p.Rect(0, 0, 100, 100, IconNight);
+            // a soft pool of light: stacked discs (there are no gradients in the art layer), cut to the square
+            float[] rr = { 74, 62, 51, 41, 32 };
+            Col[] cc = { Col.Hex(0x12323a), Col.Hex(0x174048), Col.Hex(0x1c4d55), Col.Hex(0x225a60), Col.Hex(0x28666a) };
+            for (int i = 0; i < rr.Length; i++) { BoxedDisc(p, 50, 46, rr[i]); p.Fill(cc[i]); }
+            // the beam, from somewhere above that is definitely not a saucer
+            p.Begin(); p.AddPoly(36, 0, 64, 0, 90, 80, 10, 80); p.Fill(Ak.Glow.A(0.11f));
+            p.Begin(); p.AddPoly(43, 0, 57, 0, 74, 80, 26, 80); p.Fill(Ak.Glow.A(0.12f));
+            p.Begin(); float[] st = { 14, 16, 1.1f, 86, 22, 1.3f, 79, 9, 0.8f, 22, 34, 0.8f, 90, 46, 0.9f, 10, 58, 0.8f };
+            for (int i = 0; i < st.Length; i += 3) p.AddCircle(st[i], st[i + 1], st[i + 2]);
+            p.Fill(Col.Hex(0xe8fff0, 0.75f));
+        }
+
+        /// <summary>
+        /// A disc intersected with the 100 x 100 icon square. The art layer has no clipping, and a disc centred
+        /// inside a box is cut exactly by clamping its outline to the box.
+        /// </summary>
+        static void BoxedDisc(Painter p, float cx, float cy, float r)
+        {
+            const int n = 72;
+            p.Begin();
+            for (int i = 0; i < n; i++)
+            {
+                double a = i * 2 * Math.PI / n;
+                float x = Ak.Clamp(cx + r * (float)Math.Cos(a), 0, 100), y = Ak.Clamp(cy + r * (float)Math.Sin(a), 0, 100);
+                if (i == 0) p.MoveTo(x, y); else p.LineTo(x, y);
+            }
+            p.Close();
+        }
+
+        // the hatch: an ellipse ring, rim between the outer and inner ellipse
+        const float HcX = 50, HcY = 76, HoX = 35, HoY = 11.5f, HiX = 27.5f, HiY = 7.6f;
+
+        static void RingPath(Painter p, float a0, float a1)
+        {
+            int n = 24;
+            p.Begin();
+            for (int i = 0; i <= n; i++)
+            {
+                double a = (a0 + (a1 - a0) * i / n) * Math.PI / 180;
+                float x = HcX + HoX * (float)Math.Cos(a), y = HcY + HoY * (float)Math.Sin(a);
+                if (i == 0) p.MoveTo(x, y); else p.LineTo(x, y);
+            }
+            for (int i = n; i >= 0; i--)
+            {
+                double a = (a0 + (a1 - a0) * i / n) * Math.PI / 180;
+                p.LineTo(HcX + HiX * (float)Math.Cos(a), HcY - 0.6f + HiY * (float)Math.Sin(a));
+            }
+            p.Close();
+        }
+
+        static void EllipseArc(Painter p, float cx, float cy, float rx, float ry, float a0, float a1)
+        {
+            int n = 24;
+            p.Begin();
+            for (int i = 0; i <= n; i++)
+            {
+                double a = (a0 + (a1 - a0) * i / n) * Math.PI / 180;
+                float x = cx + rx * (float)Math.Cos(a), y = cy + ry * (float)Math.Sin(a);
+                if (i == 0) p.MoveTo(x, y); else p.LineTo(x, y);
+            }
+        }
+
+        static void RingStripes(Painter p, float a0, float a1)
+        {
+            p.Begin();
+            for (float a = a0 + 6; a < a1 - 4; a += 30)
+            {
+                double b0 = a * Math.PI / 180, b1 = (a + 13) * Math.PI / 180, k0 = (a + 7) * Math.PI / 180, k1 = (a + 20) * Math.PI / 180;
+                p.AddPoly(HcX + HoX * (float)Math.Cos(b0), HcY + HoY * (float)Math.Sin(b0), HcX + HoX * (float)Math.Cos(b1), HcY + HoY * (float)Math.Sin(b1),
+                    HcX + HiX * (float)Math.Cos(k1), HcY - 0.6f + HiY * (float)Math.Sin(k1), HcX + HiX * (float)Math.Cos(k0), HcY - 0.6f + HiY * (float)Math.Sin(k0));
+            }
+            p.Fill(Ak.HazardDark);
+        }
+
+        /// <summary>The head of the alien: one rounded dome, wider at the jaw.</summary>
+        static void HeadPath(Painter p)
+        {
+            p.Begin();
+            // the jaw runs on behind the front of the rim: the head is climbing out, not sitting on the floor
+            p.MoveTo(28, 84); p.CubicTo(25.5f, 62, 27, 44, 36, 35); p.CubicTo(41, 30, 46, 28.5f, 50, 28.5f);
+            p.CubicTo(54, 28.5f, 59, 30, 64, 35); p.CubicTo(73, 44, 74.5f, 62, 72, 84); p.Close();
+        }
+
+        /// <summary>
+        /// The mark: a worried alien peeking out of a hazard-ringed bunker hatch. The right eye has the logo's heavy
+        /// lid (the "9" is not paid enough either). mono = white line art for themed icons.
+        /// </summary>
+        static void IconMark(Painter p, bool mono)
+        {
+            Col W = Col.White;
+            if (mono)
+            {
+                const float L = 4.2f;
+                p.Begin(); p.AddEllipse(HcX, HcY, HoX, HoY); p.Stroke(W, L);
+                HeadPath(p); p.Stroke(W, L);
+                p.Circle(39.5f, 52, 10.5f, Col.Clear, W, L * 0.85f); p.Circle(41.2f, 50, 4.6f, W);
+                p.Circle(61, 51, 11.5f, Col.Clear, W, L * 0.85f); p.Circle(62.6f, 50.5f, 4.8f, W);
+                p.Begin(); p.MoveTo(49.5f, 29); p.LineTo(54.5f, 15.5f); p.Stroke(W, L * 0.8f);
+                p.Circle(55.2f, 13.6f, 4.2f, W);
+                p.Begin(); p.MoveTo(42, 66); p.QuadTo(42, 66, 50, 70, 58, 66); p.Stroke(W, L * 0.75f);
+                return;
+            }
+            // shadow the hatch casts on the bunker floor
+            p.Ellipse(HcX, HcY + 5, HoX + 4, HoY + 3, Col.Hex(0x020507, 0.45f));
+            // back of the rim, and the dark inside of the hatch
+            RingPath(p, 180, 360); p.Paint(Ak.Hazard.Dark(0.12f), Ak.Ink, 2.2f);
+            RingStripes(p, 180, 360);
+            p.Ellipse(HcX, HcY - 0.6f, HiX, HiY, Col.Hex(0x05080a));
+            p.Ellipse(HcX, HcY + 2.2f, HiX - 4, HiY - 3.4f, Ak.Glow.A(0.16f));
+            // antenna behind the head, with a lamp that has opinions
+            p.Begin(); p.MoveTo(49.5f, 30); p.LineTo(54.5f, 15.5f); p.Stroke(IconLine, 3.4f); p.Stroke(IconGreenD, 1.6f);
+            p.Circle(55.2f, 13.6f, 7.5f, Ak.Hazard.A(0.22f));
+            p.Circle(55.2f, 13.6f, 4.2f, Ak.Hazard, IconLine, 1.6f);
+            p.Circle(54, 12.4f, 1.3f, Col.White.A(0.85f));
+            // the head
+            HeadPath(p); p.Paint(IconGreen, IconLine, 2.6f);
+            // form shadow down the right side, light on the crown
+            p.Begin(); p.MoveTo(64, 35); p.CubicTo(73, 44, 74.5f, 62, 72, 84); p.LineTo(63, 84); p.CubicTo(67, 62, 67, 46, 60, 33.5f); p.Close(); p.Fill(IconGreenD.A(0.55f));
+            p.Begin(); p.AddEllipseRot(39, 37, 7, 3.2f, -32); p.Fill(Col.White.A(0.35f));
+            // eyes: the left one worried, the right one under a heavy lid
+            p.Circle(39.5f, 52, 10.5f, Col.White, IconLine, 2.2f);
+            p.Circle(41.2f, 49.6f, 5f, Ak.Ink); p.Circle(39.6f, 48, 1.8f, Col.White);
+            p.Circle(61, 51, 11.5f, Col.White, IconLine, 2.2f);
+            p.Circle(62.6f, 50.4f, 5.3f, Ak.Ink); p.Circle(61, 48.8f, 1.9f, Col.White);
+            p.Begin(); p.AddArc(61, 51, 11.5f, 196, 344); p.Close(); p.Paint(IconGreen.Dark(0.1f), IconLine, 2.2f);
+            // brows: one up, one flat. Concern, rationed.
+            p.Begin(); p.MoveTo(31.5f, 38.5f); p.QuadTo(31.5f, 38.5f, 38, 35, 45, 38); p.Stroke(IconLine, 2.4f);
+            // a nervous grin with one tooth
+            p.Begin(); p.MoveTo(42.5f, 65.5f); p.CubicTo(46, 69.5f, 54, 69.5f, 57.5f, 65); p.Stroke(IconLine, 2.2f);
+            p.Begin(); p.AddRect(48.6f, 66.6f, 3.4f, 3, 0.6f); p.Paint(Col.White, IconLine, 1f);
+            // front of the rim over the head, and the fingers gripping it
+            RingPath(p, 0, 180); p.Paint(Ak.Hazard, Ak.Ink, 2.2f);
+            RingStripes(p, 0, 180);
+            // outline and a glint along the front half only (the back half is behind the head)
+            EllipseArc(p, HcX, HcY, HoX, HoY, 0, 180); p.Stroke(Ak.Ink, 2.2f);
+            EllipseArc(p, HcX, HcY + 0.4f, HoX - 2.2f, HoY - 1.6f, 28, 152); p.Stroke(Col.White.A(0.35f), 1.1f);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float fx = 50 + side * 21, fy = 85.4f;
+                p.Begin(); for (int k = -1; k <= 1; k++) p.AddEllipse(fx + k * 3.6f, fy - Math.Abs(k) * 0.6f, 2.2f, 3); p.Paint(IconGreen, IconLine, 1.4f);
+            }
         }
 
         // ------------------------------------------------------------------ factions

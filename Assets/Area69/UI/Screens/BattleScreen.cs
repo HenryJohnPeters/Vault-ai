@@ -432,7 +432,7 @@ namespace Area69.UI
             string kind = b.kind, hazard = b.hazard ?? "";
             var root = V.Box("screen");
             root.Add(V.Art((p, w, h, t) => MissionArt.Backdrop(p, w, h, kind, hazard, t), "bd:" + kind + ":" + hazard + ":" + (int)W + ":" + MissionArt.BackdropIsReal, W, H).St(new Style().Abs(0, 0, null, null)));
-            float topH = Theme.HudH + SafeTop + 4, bottomH = BtBottomH + SafeBottom;
+            float topH = Theme.HudH + SafeTop + Kit.EdgeH, bottomH = BtBottomH + SafeBottom;
             float fieldH = H - topH - bottomH;
             root.Add(BattleTopBar(b));
             root.Add(BattleField(b, fieldH));
@@ -492,7 +492,7 @@ namespace Area69.UI
                 Kit.IconBtn("btn.back", "pause", () => OnBack()),
                 titles, strip, speed, auto, retreat);
             bar.St(new Style().Al(Align.Center).H(Theme.HudH + SafeTop).Pad(8 + SafeLeft, 4 + SafeTop, 8 + SafeRight, 4).Bg(Theme.Bg0.A(0.93f)));
-            return V.Box(null, bar, V.Box("hud-edge")).Key("bt.top");
+            return V.Box(null, bar, Kit.HazardEdge(CanvasWidth)).Key("bt.top");
         }
 
         List<Fighter> BattleUnits(Battle b, int side, int row)
@@ -872,6 +872,7 @@ namespace Area69.UI
             if (o.lines.Count == 0) left.Add(V.Text(o.won ? "It went about as well as these things can." : "It did not go to plan. There was a plan.", "t-type c-ink t-wrap"));
 
             bool spoils = false;
+            int cascade = 0;                                  // the proceeds land one after another, after the stamp
             var haul = V.Row(null).St(new Style().Wrap().Al(Align.Center));
             foreach (var kv in o.loot)
                 if (kv.Value >= 0.5)
@@ -881,14 +882,16 @@ namespace Area69.UI
                         Kit.ResIcon(kv.Key, 22).St(new Style().Margin(0, 0, 5, 0)),
                         V.Text("+" + Fmt.Num(kv.Value), "t-bold c-ink"),
                         V.Text(RoomData.ResName(kv.Key), "t-type-sm c-inkdim").St(new Style().Margin(5, 0, 0, 0)))
-                        .Key("r." + kv.Key).St(new Style().Al(Align.Center).Bg(Theme.PaperDark).Border(2, Theme.PaperLine).Radius(6).Pad(8, 3).Margin(0, 0, 6, 6)));
+                        .Key("r." + kv.Key).St(new Style().Al(Align.Center).Bg(Theme.PaperDark).Border(2, Theme.PaperLine).Radius(6).Pad(8, 3).Margin(0, 0, 6, 6))
+                        .Enter(Theme.ReducedMotion ? null : "pop", 0.3f + 0.07f * cascade++));
                 }
             foreach (var kv in o.stock)
                 if (kv.Value > 0)
                 {
                     spoils = true;
                     haul.Add(V.Row(null, Kit.Icon("gift", 20, Theme.Ink).St(new Style().Margin(0, 0, 5, 0)), V.Text("+" + kv.Value + " " + Game.StockName(kv.Key), "t-bold c-ink"))
-                        .Key("s." + kv.Key).St(new Style().Al(Align.Center).Bg(Theme.PaperDark).Border(2, Theme.PaperLine).Radius(6).Pad(8, 3).Margin(0, 0, 6, 6)));
+                        .Key("s." + kv.Key).St(new Style().Al(Align.Center).Bg(Theme.PaperDark).Border(2, Theme.PaperLine).Radius(6).Pad(8, 3).Margin(0, 0, 6, 6))
+                        .Enter(Theme.ReducedMotion ? null : "pop", 0.3f + 0.07f * cascade++));
                 }
             if (spoils || o.itemName != "")
             {
@@ -917,6 +920,7 @@ namespace Area69.UI
             var right = V.Box(null);
             right.Add(Kit.PaperHead("The squad"));
             bool anyone = false;
+            int squadRow = 0;
             foreach (var kv in o.xp)
             {
                 string r = kv.Key;
@@ -930,12 +934,14 @@ namespace Area69.UI
                     V.Box(null,
                         V.Row("row",
                             V.Text(G.UnitName(r), "t-bold c-ink t-cut").St(new Style().Shrink(1)),
-                            lvl ? V.Text("LEVEL " + G.UnitLevel(r) + "!", null).St(new Style().Font(FontId.Bold, Theme.Fs(12.5f)).Color(Theme.HazardInk).Bg(Theme.Hazard).Radius(5).Pad(6, 1).Margin(8, 0, 0, 0)) : null),
+                            lvl ? V.Text("LEVEL " + G.UnitLevel(r) + "!", null).St(new Style().Font(FontId.Bold, Theme.Fs(12.5f)).Color(Theme.HazardInk).Bg(Theme.Hazard).Radius(5).Pad(6, 1).Margin(8, 0, 0, 0))
+                                .Enter(Theme.ReducedMotion ? null : "stamp", 0.55f + 0.08f * squadRow) : null),
                         V.Text("+" + kv.Value + " XP" + (lvl ? "" : "  ·  level " + G.UnitLevel(r)), "t-type-sm c-inkdim t-cut")).St(new Style().Grow(1).Shrink(1).Basis(0)),
                     hurt
                         ? V.Row("row", Kit.Icon("medicine", 16, Theme.Bad).St(new Style().Margin(0, 0, 4, 0)), V.Text(inj > G.Now ? "Infirmary " + Fmt.Time((inj - G.Now) / 1000.0) : "Knocked out", null).St(new Style().Font(FontId.Bold, Theme.Fs(14.5f)).Color(Theme.Bad)))
                         : V.Row("row", Kit.Icon("check", 16, Theme.GoodDark).St(new Style().Margin(0, 0, 4, 0)), V.Text("On their feet", null).St(new Style().Font(FontId.Bold, Theme.Fs(14.5f)).Color(Theme.GoodDark))))
-                    .Key("u." + r).St(new Style().Margin(0, 0, 0, 6)));
+                    .Key("u." + r).St(new Style().Margin(0, 0, 0, 6))
+                    .Enter(Theme.ReducedMotion ? null : "slideleft", 0.2f + 0.06f * squadRow++));
             }
             if (!anyone) right.Add(V.Text("Nobody on the payroll was involved. Convenient.", "t-type c-inkdim t-wrap"));
             if (kind == "extinction" && !btRunOver && !G.S.runOver)

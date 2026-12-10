@@ -77,7 +77,7 @@ namespace Area69.UI
             }
             return V.Box("panel",
                 V.Row("row",
-                    Kit.Cut("COMMENDATIONS, CITATIONS AND THINGS KEITH DID", "t-cap c-hazard"),
+                    Kit.Label("COMMENDATIONS, CITATIONS AND THINGS KEITH DID", true),
                     V.Text(done + " of " + all.Count + " earned", "t-bold")).St(new Style().Margin(0, 0, 0, 6)),
                 Kit.Bar(all.Count == 0 ? 0 : done / (float)all.Count, Theme.Good, null, 10).St(new Style().Margin(0, 0, 0, 10)),
                 Kit.ScrollY("rec.ach", grid)).St(new Style().Grow(1).Shrink(1).Basis(0).Pad(16, 12, 6, 8));
@@ -127,7 +127,7 @@ namespace Area69.UI
             var rec = G.RunSummary();
             var left = V.Box("panel",
                 V.Row("row",
-                    Kit.Cut("SCORE SHEET", "t-cap c-hazard"),
+                    Kit.Label("SCORE SHEET", true),
                     Kit.Tag(ModeName(S.mode), G.Hardcore ? Theme.Bad : Theme.Dim, G.Hardcore ? "skull" : null).St(new Style().Self(Align.Center))),
                 V.Box(null).St(new Style().H(2).Bg(Theme.LineSoft).Margin(0, 6, 0, 6)),
                 Kit.ScrollY("rec.score", ScoreSheet(false))).St(new Style().Grow(1).Shrink(1).Basis(0).Margin(0, 0, 16, 0));
@@ -149,7 +149,7 @@ namespace Area69.UI
                 : Kit.Note(G.Hardcore ? "Hardcore runs accept no advert rewards, so this run can never be marked assisted." : "Not assisted so far: no advert rewards used this run.", "info", "check");
 
             var right = V.Box("panel",
-                V.Row("row", Kit.Cut("THIS RUN SO FAR", "t-cap c-hazard")),
+                V.Row("row", Kit.Label("THIS RUN SO FAR", true)),
                 V.Box(null).St(new Style().H(2).Bg(Theme.LineSoft).Margin(0, 6, 0, 8)),
                 Kit.ScrollY("rec.run", tiles, assisted),
                 V.Row(null,
@@ -200,11 +200,11 @@ namespace Area69.UI
 
             return V.Row(null,
                 V.Box("panel",
-                    V.Row("row", Kit.Cut("FINISHED RUNS  ·  NEWEST FIRST", "t-cap c-hazard"), V.Text(R.runs.Count + " on file  ·  only the most recent are kept", "t-sm c-dim")),
+                    V.Row("row", Kit.Label("FINISHED RUNS  ·  NEWEST FIRST", true), V.Text(R.runs.Count + " on file  ·  only the most recent are kept", "t-sm c-dim")),
                     V.Box(null).St(new Style().H(2).Bg(Theme.LineSoft).Margin(0, 6, 0, 8)),
                     Kit.ScrollY("rec.hall", col)).St(new Style().Grow(1.35f).Shrink(1).Basis(0).Margin(0, 0, 16, 0)),
                 V.Box("panel",
-                    V.Row("row", Kit.Cut("PERSONAL BESTS", "t-cap c-hazard")),
+                    V.Row("row", Kit.Label("PERSONAL BESTS", true)),
                     V.Box(null).St(new Style().H(2).Bg(Theme.LineSoft).Margin(0, 6, 0, 8)),
                     Kit.ScrollY("rec.best",
                         best,
@@ -245,7 +245,7 @@ namespace Area69.UI
                 {
                     lastDay = e.day;
                     col.Add(V.Row("row",
-                        V.Text("SURVIVAL DAY " + e.day, "t-cap c-hazard"),
+                        Kit.Label("SURVIVAL DAY " + e.day),
                         V.Box(null).St(new Style().H(2).Bg(Theme.LineSoft).Grow(1).Margin(10, 0, 0, 0))).Key("day" + e.day + "." + i).St(new Style().Margin(0, shown == 0 ? 0 : 10, 0, 4)));
                 }
                 string icon, word; Col c;
@@ -265,7 +265,7 @@ namespace Area69.UI
             return V.Row(null,
                 filter,
                 V.Box("panel",
-                    V.Row("row", Kit.Cut("FACILITY LOG  ·  NEWEST FIRST", "t-cap c-hazard"), V.Text(Fmt.Plural(shown, "entry", "entries") + "  ·  older pages are shredded automatically", "t-sm c-dim")),
+                    V.Row("row", Kit.Label("FACILITY LOG  ·  NEWEST FIRST", true), V.Text(Fmt.Plural(shown, "entry", "entries") + "  ·  older pages are shredded automatically", "t-sm c-dim")),
                     V.Box(null).St(new Style().H(2).Bg(Theme.LineSoft).Margin(0, 6, 0, 8)),
                     list).St(new Style().Grow(1).Shrink(1).Basis(0))).St(new Style().Grow(1).Shrink(1).Basis(0));
         }

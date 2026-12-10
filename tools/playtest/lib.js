@@ -14,7 +14,7 @@ async function open(opts) {
   const width = opts.width || 1280, height = opts.height || 720;
   fs.mkdirSync(SHOTS, { recursive: true });
   const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: opts.dpr || 1 });
   const page = await context.newPage();
   const problems = [];
   page.on('console', m => { if (m.type() === 'error') problems.push('console: ' + m.text()); });

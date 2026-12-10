@@ -56,6 +56,8 @@ namespace Area69.Art
         /// <summary>The wasteland surface strip above the facility: sky (dayPhase 0..1, 0 = midnight), ruins, the
         /// disguised entrance. siege = an Extinction Event is overdue.</summary>
         public static void DrawSurface(Painter p, float w, float h, float dayPhase, float t, bool siege) { SurfaceImpl(p, w, h, dayPhase, t, siege); }
+        /// <summary>The surface with the bunker entrance at a chosen fraction of the width (key art, title screen).</summary>
+        public static void DrawSurface(Painter p, float w, float h, float dayPhase, float t, bool siege, float entranceFrac) { SurfaceImpl(p, w, h, dayPhase, t, siege, entranceFrac); }
         /// <summary>Lift shaft segment.</summary>
         public static void DrawLift(Painter p, float w, float h, ThemeDef theme) { LiftImpl(p, w, h, theme); }
     }
