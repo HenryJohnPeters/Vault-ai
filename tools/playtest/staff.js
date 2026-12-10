@@ -40,15 +40,9 @@ async function fresh(t) {
 async function play(width, log) {
   const t = await open({ url: URL, width });
   fs.mkdirSync(path.join(SHOTS, 'g3'), { recursive: true });
-  // Toasts sit over the top of the screen for a few seconds and take taps (a tap dismisses them): do what a player
-  // does and flick them away before reaching for something underneath.
+  // Toasts never take a tap (host rule), so nothing needs flicking away before a click.
   const rawClick = t.click;
   t.click = async (id, o) => {
-    if (id.indexOf('toast.') !== 0) for (let i = 0; i < 3; i++) {
-      await t.settle();
-      if ((await t.page.locator(t.sel('toast.0')).count()) === 0) break;
-      try { await rawClick('toast.0', { timeout: 2500 }); } catch (e) { /* it expired by itself */ }
-    }
     // DAVE's remarks are put away first too: while he is talking, Back answers him instead of leaving the page.
     // (One tap finishes the sentence he is typing, the next puts it away, and he may have more than one remark.)
     if (id === 'btn.back') for (let i = 0; i < 8 && (await t.state()).dave; i++) { try { await rawClick('dave.bubble', { timeout: 2500 }); } catch (e) { /* he had finished */ } }
@@ -169,7 +163,14 @@ async function play(width, log) {
       const trained = (await staff()).humans.find(h => h.id === recruit.id);
       check(t, trained.busy === '' && (trained.level > lv0 || trained.xp > xp0), 'after the course the person is back with more experience');
       await t.click('tab.person.history'); await shot('11-file-history');
-      await refuses('btn.person.dismiss', 'dismissal');
+      // Dismissal is allowed for an idle recruit: it asks first, and "Keep" changes nothing.
+      check(t, await t.enabled('btn.person.dismiss'), 'dismissal: an idle recruit can be let go');
+      await t.click('btn.person.dismiss');
+      s = await t.state();
+      check(t, s.modal === 'confirm', 'dismissal asks for confirmation (modal "' + s.modal + '")');
+      await shot('11b-dismiss-confirm');
+      await t.click('btn.confirm.no');
+      check(t, (await staff()).humans.some(h => h.id === recruit.id), 'Keep leaves the recruit on the payroll');
       await t.click('tab.person.profile');
       if (await t.enabled('btn.person.unpost')) {
         await t.click('btn.person.unpost');

@@ -24,14 +24,10 @@ async function fresh(t) {
   await t.settle(200);
 }
 
-// Toasts sit over the top of the screen for a few seconds: tap them away like a player would.
+// Put DAVE and any dialog away. Toasts are plain boxes that never take a tap (host rule), so they are left to
+// expire by themselves: they cannot get in the way of a click.
 async function quiet(t) {
-  for (let i = 0; i < 10; i++) {
-    await t.calm();
-    const toast = (await t.tree()).find(n => n.id && n.id.indexOf('toast.') === 0);
-    if (!toast) return;
-    if (!(await t.clickIf(toast.id))) await t.page.waitForTimeout(400);
-  }
+  await t.calm();
 }
 
 async function ids(t, prefix) { return (await t.tree()).filter(n => n.id && n.id.indexOf(prefix) === 0).map(n => n.id); }
@@ -360,7 +356,10 @@ async function play(width, url, log) {
     check(t, s.screen === 'runover', 'Back cannot dismiss the final report into a dead game');
     await quiet(t);
     await t.click('btn.runover.share'); await quiet(t);
-    check(t, (await t.state()).screen === 'runover', 'sharing a fallen run copies the report and stays on it');
+    check(t, (await t.state()).screen === 'sharecard', 'sharing a fallen run opens its share card (screen ' + (await t.state()).screen + ')');
+    await shot('74b-runover-sharecard');
+    await t.back(); await quiet(t);
+    check(t, (await t.state()).screen === 'runover', 'Back from the share card returns to the final report, not into the fallen facility');
     await t.click('btn.runover.new'); await shot('75-runover-newrun');
     await t.click('btn.newrun.cancel');
     check(t, (await t.state()).screen === 'runover', 'cancelling the new run stays on the report');
