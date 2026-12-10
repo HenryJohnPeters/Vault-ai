@@ -947,6 +947,18 @@ namespace Area69.Tests
         }
 
         [Test]
+        public void Move_IsNeverFree_EvenForTheCommandCentre()
+        {
+            var g = TestKit.Open(94).g;
+            foreach (var room in g.S.facility.rooms)
+            {
+                var cost = g.MoveCost(room);
+                Assert.Greater(Sum(cost), 0, room.def + " can be relocated for nothing");
+                foreach (var kv in cost) Assert.Greater(kv.Value, 0, room.def + " quotes a zero " + kv.Key);
+            }
+        }
+
+        [Test]
         public void Move_ChargesTheQuote_KeepsTheStaff_AndRefusesBadPlots()
         {
             var sim = TestKit.Open(93);
