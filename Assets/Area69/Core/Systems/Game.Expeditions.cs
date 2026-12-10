@@ -642,6 +642,8 @@ namespace Area69
             if (e.state == "out") return "The squad isn't back yet.";     // a delayed return already has its report
             var d = e.report.decisions[idx];
             if (d.resolved) return "Already decided.";
+            // The wrestling match for this specimen is still on (the Director stepped away from it): the fight decides.
+            if (S.battle != null && S.battle.kind == "capture" && S.battle.arg == e.id + ":" + idx) return "The squad is still wrestling it. Finish the fight first.";
             if (d.kind == "capture" && option < 2)
             {
                 if (!HasAlienSpace()) return "No space in containment.";
@@ -762,7 +764,7 @@ namespace Area69
         void FinishCaptureBattle(PendingBattle pb, Battle b, BattleOutcome o)
         {
             var d = FindDecision(pb.arg);
-            if (d == null) return;
+            if (d == null || d.resolved) return;       // already settled another way: the fight pays nothing on top
             var parts = pb.arg.Split(':');
             var e = ExpeditionById(ParseInt(parts[0]));
             var loc = e != null ? WorldData.Loc(e.loc) : null;

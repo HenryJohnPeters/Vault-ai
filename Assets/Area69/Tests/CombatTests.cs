@@ -1026,6 +1026,38 @@ namespace Area69.Tests
         }
 
         [Test]
+        public void AWrestlingMatchInProgress_LocksTheOtherOptions_SoTheSpecimenIsNotPaidTwice()
+        {
+            // Regression: "Step Away" from the capture fight, take the sample (or throw a net) from the report, then go
+            // back and win the fight: the decision paid DNA (or a specimen) and then a second specimen.
+            var g = World(64).g;
+            string loc = WorldData.Locations[0].id;
+            var sp = SpeciesData.All[2];
+            var e = FakeReturn(g, loc, "capture", sp.id, 12);
+            g.S.stock["net"] = 3;
+            Assert.AreEqual("battle", g.ResolveDecision(e, 0, 1));
+            for (int opt = 0; opt < 3; opt++) Assert.IsNotNull(g.DecisionBlocker(e, 0, opt), "option " + opt + " while the fight is on");
+            double dna = g.Res("dna"); int aliens = g.S.aliens.Count;
+            Assert.IsNull(g.ResolveDecision(e, 0, 2)); Assert.IsNull(g.ResolveDecision(e, 0, 0));
+            Assert.AreEqual(dna, g.Res("dna"), 1e-9); Assert.AreEqual(3, g.Stock("net"));
+            Assert.IsFalse(e.report.decisions[0].resolved);
+            MakeEnemiesFeeble(g.ActiveBattle); g.ActiveBattle.Run(true);
+            var o = g.FinishBattle();
+            Assert.IsTrue(o.won); Assert.AreEqual(aliens + 1, g.S.aliens.Count);
+            Assert.IsTrue(e.report.decisions[0].resolved);
+
+            // A decision already settled behind the fight's back (as an older build allowed) is not paid again by it.
+            var e2 = FakeReturn(g, loc, "capture", sp.id, 13);
+            Assert.AreEqual("battle", g.ResolveDecision(e2, 0, 1));
+            e2.report.decisions[0].resolved = true; e2.report.decisions[0].outcome = "Sampled.";
+            MakeEnemiesFeeble(g.ActiveBattle); g.ActiveBattle.Run(true);
+            aliens = g.S.aliens.Count;
+            g.FinishBattle();
+            Assert.AreEqual(aliens, g.S.aliens.Count);
+            Assert.AreEqual("Sampled.", e2.report.decisions[0].outcome);
+        }
+
+        [Test]
         public void NetsLandedDuringALostFight_CanStillBringItHome()
         {
             // Regression: Battle.captureBonus was counted and never used.
