@@ -66,6 +66,10 @@ namespace Area69.EditorTools
                 var sheet = AssetDatabase.LoadAssetAtPath<StyleSheet>(ThemePath);
                 check(sheet != null && sheet.GetType().Name == "ThemeStyleSheet", "theme imports as a ThemeStyleSheet (default runtime theme)");
             }
+            // the PanelSettings asset is what carries UI Toolkit's shaders into a player build
+            var panel = AssetDatabase.LoadAssetAtPath<PanelSettings>(ProjectSetup.PanelPath);
+            check(panel != null, "UI panel settings " + ProjectSetup.PanelPath + " (created by AREA 69/Setup Project)");
+            if (panel != null) check(panel.themeStyleSheet != null, "UI panel settings has a theme");
 
             // ---- config
             bool configFile = File.Exists(ConfigPath);
