@@ -174,7 +174,7 @@ namespace Area69
 
             if (MutationSlots() == 0) p.blocker = "Build a Genetics Laboratory.";
             else if (a.busy == "loose") p.blocker = a.name + " is loose. Catch it first.";
-            else if (a.busy != "" || a.injuredUntil > S.clock) p.blocker = a.name + " isn't available.";
+            else if (a.busy != "" || a.injuredUntil > S.clock || InFight(Ref(a))) p.blocker = a.name + " isn't available.";
             else if (CountJobs("mutate") >= MutationSlots()) p.blocker = "Every laboratory is busy.";
             else if (Stock(c.id) <= 0) p.blocker = "No " + c.name + " in stock.";
             else if (Res("dna") < c.dna) p.blocker = "Needs " + c.dna + " Alien DNA.";

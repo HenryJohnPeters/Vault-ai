@@ -847,6 +847,67 @@ namespace Area69.Tests
             Assert.IsNotNull(g.AlienById(a.id));
         }
 
+        [Test]
+        public void ARecaptureWonAfterTheSpecimenWanderedHome_LeavesItsNewJobAlone()
+        {
+            // The player starts a recapture, leaves the fight pending, the specimen wanders home on its own and goes
+            // into the genetics lab; winning the old fight afterwards must not free it from the tank.
+            var sim = World(54);
+            var g = sim.g;
+            var a = g.S.aliens[g.S.aliens.Count - 1];
+            var squad = Squad(g);
+            squad.Remove(Game.Ref(a));
+            g.Breach(a);
+            Assert.IsTrue(g.RecaptureBattle(a, squad));
+            a.looseUntil = g.S.clock;
+            sim.Jump(60);
+            Assert.AreEqual("", a.busy, "it wandered home by itself");
+            CatalystDef c = null;
+            foreach (var x in GeneData.Catalysts) if (x.instab > 0) { c = x; break; }
+            g.S.stock[c.id] = 3; g.S.res["dna"] = 1000; a.instability = 0; a.injuredUntil = 0;
+            var j = g.StartMutation(a, c.id);
+            Assert.IsNotNull(j);
+            MakeEnemiesFeeble(g.ActiveBattle);
+            g.ActiveBattle.Run(true);
+            Assert.IsNotNull(g.FinishBattle());
+            Assert.AreEqual("job:" + j.id, a.busy, "still in the tank");
+            Assert.IsFalse(g.ReleaseAlien(a));
+            Assert.IsNull(g.StartMutation(a, c.id), "no second experiment on the same specimen");
+            Assert.AreEqual("", TestKit.Report(TestKit.Violations(g)));
+        }
+
+        [Test]
+        public void UnitsInAPendingFight_CannotBeReleasedScrappedOrMutated()
+        {
+            var sim = World(55);
+            var g = sim.g;
+            var a = g.S.aliens[0];
+            var r = g.S.robots[0];
+            a.busy = ""; a.injuredUntil = 0; a.favourite = false; a.instability = 0;
+            r.busy = ""; r.favourite = false;
+            var squad = new List<string> { Game.Ref(a), Game.Ref(r) };
+            Assert.IsNotNull(g.StartBattle("patrol", "", squad));
+            Assert.IsNotNull(g.ReleaseBlocker(a));
+            Assert.IsFalse(g.ReleaseAlien(a), "ReleaseBlocker says no, so ReleaseAlien must too");
+            Assert.IsNotNull(g.AlienById(a.id));
+            Assert.IsNotNull(g.ScrapBlocker(r));
+            Assert.IsFalse(g.ScrapRobot(r), "ScrapBlocker says no, so ScrapRobot must too");
+            Assert.IsTrue(g.S.robots.Contains(r));
+            CatalystDef c = null;
+            foreach (var x in GeneData.Catalysts) if (x.instab > 0) { c = x; break; }
+            g.S.stock[c.id] = 3; g.S.res["dna"] = 1000;
+            StringAssert.Contains("isn't available", g.PreviewMutation(a, c.id).blocker);
+            Assert.IsNull(g.StartMutation(a, c.id));
+            Assert.AreEqual("", TestKit.Report(TestKit.Violations(g)));
+            g.AutoResolve();
+            Assert.IsNull(g.S.battle);
+            a.injuredUntil = 0;
+            Assert.IsNull(g.ReleaseBlocker(a));
+            Assert.IsTrue(g.ReleaseAlien(a), "free to go once the fight is over");
+            Assert.IsNull(g.ScrapBlocker(r));
+            Assert.IsTrue(g.ScrapRobot(r));
+        }
+
         // ------------------------------------------------------------------ capture rules
 
         /// <summary>A returned expedition with a single decision waiting, as the expedition system would leave it.</summary>
