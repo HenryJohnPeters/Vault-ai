@@ -255,6 +255,40 @@ namespace Area69.Tests
             Assert.AreEqual("", TestKit.Report(TestKit.Violations(g)));
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void SkippingDuringTheGoblinFight_LeavesExactlyOneGoblin(bool win)
+        {
+            // Regression: skipping the orientation while the goblin fight was pending owed the goblin (it moved straight
+            // into the cell), and winning the fight afterwards caught a second one.
+            var bot = new SimBot(41);
+            var g = bot.g;
+            bot.g.BeginSession(); bot.Advance(1);
+            double t = 0;
+            while (g.TutorialStep != null && g.TutorialStep.id != "capture" && t < 900)
+            {
+                if (Tutorial.Steps[g.S.tutorial].id == "contain" && g.RoomOfDef("contain") != null && g.RoomOfDef("contain").state == "active") break;
+                bot.Act(); bot.Advance(5); t += 5;
+            }
+            bot.Advance(5);
+            Assert.AreEqual("capture", g.TutorialStep.id, "could not reach the goblin. " + bot.Summary());
+            var b = g.StartBattle("tutorial", "", g.BestSquad(2));
+            Assert.IsNotNull(b);
+            g.SkipTutorial();
+            Assert.IsTrue(g.TutorialDone);
+            if (win) { foreach (var u in b.units) if (u.side == 1) { u.maxHp = 1; u.hp = 1; } }
+            else { foreach (var u in b.units) if (u.side == 0) { u.maxHp = 1; u.hp = 1; u.atk = 0.01f; } else u.atk = 999; }
+            b.Run(true);
+            var o = g.FinishBattle();
+            Assert.AreEqual(win, o.won);
+            bot.Advance(5);
+            Assert.AreEqual(1, g.S.aliens.Count, "one goblin, whichever way the fight went");
+            Assert.AreEqual("goblin", g.S.aliens[0].species);
+            Assert.AreEqual(0, g.ArrivalsWaiting);
+            Assert.AreEqual(1, g.Stat("captures"), 1e-9);
+            Assert.AreEqual("", TestKit.Report(TestKit.Violations(g)));
+        }
+
         [Test]
         public void DuringTheTutorial_TimersAreShort_AndNothingNastyHappens()
         {
