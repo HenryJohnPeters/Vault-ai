@@ -198,7 +198,7 @@ namespace Area69.UI
             g.Tick(Wall(), Local());
             lastStateVer = g.StateVersion;
             musicOverride = null;
-            ResetFacilityView();
+            ResetGameViews();
             tutCollapsed = false; tutPeek = false;
             ResetDave();
             Reset("facility");
@@ -212,6 +212,23 @@ namespace Area69.UI
             else if (!isNew && g.TutorialDone) Say(g.DaveGreeting(Local()), "greet");
             if (g.S.battle != null && !g.S.runOver) Go("battle");
             OfferDailyReport();                    // the morning briefing, once per new survival day (Screens/DailyScreen.cs)
+        }
+
+        /// <summary>
+        /// Forgets the selections, picks and half-finished flows the screens keep for the game being left. Ids are only
+        /// unique within one save, so anything carried over would open on whatever the next game has under that id.
+        /// </summary>
+        void ResetGameViews()
+        {
+            ResetFacilityView();
+            specSel = -1; specArgSeen = ""; specRenaming = false; specNameDraft = "";
+            genSel = -1; stabJob = -1; CloseReveal();
+            breedA = -1; breedB = -1; hatchId = -1;
+            exPlanning = false; exLoc = ""; SquadForget();
+            invSel = -1;
+            incOpen = -1;
+            shareId = -1; shareArgSeen = null;
+            calPick = -1;
         }
 
         /// <summary>Saves and returns to the title screen.</summary>
