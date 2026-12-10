@@ -682,5 +682,32 @@ namespace Area69.Tests
             Assert.IsTrue(Tap(app, p, "btn.delete.yes"));
             Assert.IsFalse(SaveSystem.SlotExists(p.store, UiApp.Slots[0]));
         }
+
+        [Test]
+        public void TheRenameBoxBelongsToTheFacilityThatIsOpen()
+        {
+            var p = new Plat();
+            var app = NewGame(p, true);
+            string first = app.G.S.facilityName;
+            app.Reset("settings"); Step(app, p);
+            Assert.IsTrue(Tap(app, p, "tab.settings.files"));
+            Assert.AreEqual(first, Find(app, "input.rename").text);
+            app.SaveNow();
+            app.LeaveGame();
+            Step(app, p);
+
+            // another file: its own name in the box, and nothing to rename until something is typed
+            app.StartNewGame(UiApp.Slots[1], "Second Site", "standard");
+            app.G.SkipTutorial();
+            Step(app, p);
+            string second = app.G.S.facilityName;
+            Assert.AreNotEqual(first, second);
+            app.Reset("settings"); Step(app, p);
+            Assert.IsTrue(Tap(app, p, "tab.settings.files"));
+            Assert.AreEqual(second, Find(app, "input.rename").text, "not the previous facility's name");
+            Assert.IsTrue(Find(app, "btn.rename").disabled);
+            Tap(app, p, "btn.rename");
+            Assert.AreEqual(second, app.G.S.facilityName);
+        }
     }
 }
