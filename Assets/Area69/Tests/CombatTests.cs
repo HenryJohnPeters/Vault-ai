@@ -874,6 +874,39 @@ namespace Area69.Tests
             Assert.IsNotNull(g.AlienById(a.id));
         }
 
+        [Test]
+        public void ARecaptureFightLeftPaused_DoesNotPullTheSpecimenOffAnExpedition()
+        {
+            // Regression: the Director steps away from a recapture fight, the specimen wanders home on its own and is
+            // sent on an expedition; winning the paused fight then "returned it home" and wiped its expedition marker,
+            // so it looked free (could be sent out twice, released or posted) while still in the expedition's squad.
+            var sim = World(54);
+            var g = sim.g;
+            var a = g.S.aliens[g.S.aliens.Count - 1];
+            var squad = Squad(g);
+            squad.Remove(Game.Ref(a));
+            g.Breach(a);
+            Assert.AreEqual("loose", a.busy);
+            Assert.IsTrue(g.RecaptureBattle(a, squad));
+            var b = g.ActiveBattle;                                  // ...and the Director steps away from it
+            a.looseUntil = g.S.clock;
+            sim.Run(60, 10);
+            Assert.AreEqual("", a.busy, "it came home by itself");
+            Assert.IsNotNull(g.S.battle, "the fight is still waiting");
+            LocDef easy = null; foreach (var l in WorldData.Locations) if (easy == null || l.danger < easy.danger) easy = l;
+            g.HealUnit(Game.Ref(a));
+            var e = g.SendExpedition(easy.id, new List<string> { Game.Ref(a) }, 0, "scavenge", "balanced");
+            Assert.IsNotNull(e, "the specimen is home and free to go out");
+            Assert.AreEqual("exp:" + e.id, a.busy);
+
+            MakeEnemiesFeeble(b);
+            b.Run(true);
+            var o = g.FinishBattle();
+            Assert.IsTrue(o.won);
+            Assert.AreEqual("exp:" + e.id, a.busy, "still out on the expedition");
+            Assert.AreEqual("", TestKit.Report(TestKit.Violations(g)));
+        }
+
         // ------------------------------------------------------------------ capture rules
 
         /// <summary>A returned expedition with a single decision waiting, as the expedition system would leave it.</summary>

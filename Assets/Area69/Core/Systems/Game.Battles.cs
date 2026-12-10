@@ -621,6 +621,13 @@ namespace Area69
         {
             var a = AlienById(ParseInt(pb.arg));
             if (a == null) return;
+            if (a.busy != "loose")
+            {
+                // It wandered home by itself while the fight was paused, and may have been sent out or put to work
+                // since: "recapturing" it now would wipe that (an expedition member nobody thinks is away).
+                o.lines.Add(a.name + " had already wandered back to containment on its own.");
+                return;
+            }
             if (o.won)
             {
                 ReturnHome(a, a.name + " has been recaptured and returned to containment. It is sulking.");
