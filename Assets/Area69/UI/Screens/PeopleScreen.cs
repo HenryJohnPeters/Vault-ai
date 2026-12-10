@@ -39,7 +39,7 @@ namespace Area69.UI
             if (G == null || unitRef == null) return;
             if (G.HumanRef(unitRef) != null) PushScreen("people", unitRef);
             else if (G.RobotRef(unitRef) != null) PushScreen("robots", unitRef);
-            else if (G.AlienRef(unitRef) != null) Go("specimens", unitRef);
+            else if (G.AlienRef(unitRef) != null) OpenSpecimen(G.AlienRef(unitRef).id);   // the specimens screen takes a bare id, not "a5"
         }
 
         /// <summary>One running job as a card: what it is, how far along, and the optional advert trim when the Game allows it.</summary>
@@ -980,7 +980,15 @@ namespace Area69.UI
             col.Add(V.Row("row",
                 Kit.Grow(Kit.Dim(noDismiss ?? "Dismissal is permanent. Equipment is handed back at the door.")),
                 Kit.Btn("btn.person.dismiss", "Dismiss", () => Confirm("Dismiss " + Game.First(h.name) + "?", G.DismissNote(h), "Dismiss",
-                    () => { string name = h.name; if (G.DismissHuman(h)) { Toast(name + " has left the building.", "info"); Go("people"); } }, true, "Keep"),
+                    () =>
+                    {
+                        string name = h.name;
+                        if (!G.DismissHuman(h)) return;
+                        Toast(name + " has left the building.", "info");
+                        // back to the roster the file was opened from, rather than a second copy of it on the stack
+                        if (stack.Count > 1 && stack[stack.Count - 2].id == "people") { stack.RemoveAt(stack.Count - 1); OnNavigated(); }
+                        else Go("people");
+                    }, true, "Keep"),
                     "ghost", "trash", noDismiss).St(Ps().Margin(10, 0, 0, 0))));
             return col;
         }
