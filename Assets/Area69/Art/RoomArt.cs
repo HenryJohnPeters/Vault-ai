@@ -40,6 +40,79 @@ namespace Area69.Art
             }
         }
 
+        /// <summary>
+        /// A room's materials. wallKind: 0 steel panels, 1 lab (plain over tiles), 2 plaster over wood panelling,
+        /// 3 wallpaper over wood, 4 block-work, 5 corrugated sheet. floorKind: 0 sealed concrete with a walkway line,
+        /// 1 lab tiles, 2 boards, 3 tread plate, 4 carpet, 5 black-and-white check, 6 light-up dance floor.
+        /// dado: 0 trim rail, 1 hazard band, 2 wooden cap rail, 3 none.
+        /// </summary>
+        internal struct Look
+        {
+            public int wall, low, floor, lamp, wallKind, floorKind, dado;
+            public Look(int wall, int low, int floor, int lamp, int wallKind, int floorKind, int dado)
+            { this.wall = wall; this.low = low; this.floor = floor; this.lamp = lamp; this.wallKind = wallKind; this.floorKind = floorKind; this.dado = dado; }
+        }
+
+        internal static Look LookOf(string id, string cat)
+        {
+            switch (id)
+            {
+                // ---- plant and services
+                case "command":    return new Look(0x34485a, 0x283746, 0x2b343b, 0xdcecff, 0, 3, 0);
+                case "comms":      return new Look(0x2f5658, 0x234244, 0x2a3436, 0xd6fff0, 0, 0, 0);
+                case "corridor":   return new Look(0x5d6264, 0x4b5052, 0x3c4144, 0xffe4b0, 4, 0, 3);
+                case "foodproc":   return new Look(0x8a979c, 0xcdd6d4, 0x7f8a8c, 0xfff2da, 1, 1, 0);
+                case "hydro":      return new Look(0x3d5a3c, 0x5a4532, 0x3a2e24, 0xf2b6ff, 0, 2, 2);
+                case "medbay":     return new Look(0xbdd3cf, 0xe6efed, 0x9fb3b2, 0xf0fbff, 1, 1, 0);
+                case "quarters":   return new Look(0x6f6684, 0x7d5636, 0x5e3436, 0xffd49a, 3, 4, 2);
+                case "reactor":    return new Look(0x3b4a44, 0x2e3a35, 0x2c3330, 0xd2ffba, 0, 3, 1);
+                case "shelter":    return new Look(0x6a6656, 0x55513f, 0x45433a, 0xffd9a0, 4, 0, 3);
+                case "warehouse":  return new Look(0x6a6152, 0x574e41, 0x48443e, 0xffc274, 5, 0, 1);
+                case "waste":      return new Look(0x4f5638, 0x3f4430, 0x35382b, 0xe6ff9a, 5, 3, 1);
+                case "water":      return new Look(0x4a7a92, 0x8cc0d4, 0x5f8796, 0xdff4ff, 1, 1, 0);
+                case "workshop":   return new Look(0x5d5146, 0x4a4038, 0x3e3a36, 0xffcd88, 0, 0, 1);
+                // ---- staff life
+                case "arcade":     return new Look(0x3a2a5a, 0x2a1f44, 0x241a36, 0xff9ef0, 3, 4, 0);
+                case "canteen":    return new Look(0x9a7650, 0xd6c79e, 0xe8e2d2, 0xffdfa6, 1, 5, 0);
+                case "cinema":     return new Look(0x6a2328, 0x4a171b, 0x3a1a1e, 0xffc890, 3, 4, 2);
+                case "complaints": return new Look(0x8c876e, 0x6d6954, 0x4f5868, 0xf6f6e2, 0, 4, 0);
+                case "edu":        return new Look(0x5f7a63, 0x8a6240, 0x6a4a30, 0xfff1cf, 2, 2, 2);
+                case "giftshop":   return new Look(0x4f8a88, 0xc89aa8, 0xd8d2c4, 0xffe8c8, 3, 1, 0);
+                case "gym":        return new Look(0x4a5a7a, 0x3a4560, 0x2a2b32, 0xf2f6ff, 4, 4, 0);
+                case "nightclub":  return new Look(0x261a3a, 0x1c1430, 0x18122a, 0xb8a0ff, 0, 6, 3);
+                case "pub":        return new Look(0x3f5a44, 0x6b4527, 0x55361f, 0xffc070, 3, 2, 2);
+                case "toilet":     return new Look(0xd6bcc6, 0xeef0f0, 0xc8d4d6, 0xfff8ee, 1, 5, 0);
+                // ---- science
+                case "airesearch": return new Look(0xaec2d6, 0xd6e2ee, 0x8a9cae, 0xdeeeff, 1, 1, 0);
+                case "breeding":   return new Look(0xb88a98, 0xd8b8c0, 0x9a7a86, 0xffd6e6, 3, 4, 0);
+                case "cloning":    return new Look(0xa6c6b6, 0xd8ece2, 0x8aa89a, 0xe0fff0, 1, 1, 0);
+                case "contain":    return new Look(0x3a4a48, 0x2c3836, 0x2b3332, 0xc8ffb0, 0, 3, 1);
+                case "cyber":      return new Look(0x2a4048, 0x203238, 0x1e2a30, 0x9ff0ff, 0, 3, 0);
+                case "forbidden":  return new Look(0x3a2a44, 0x2a2034, 0x221a2a, 0xd8a0ff, 4, 0, 3);
+                case "genelab":    return new Look(0xa9bcc6, 0xd3e0e4, 0x8e9ea6, 0xe4f4ff, 1, 1, 0);
+                case "interro":    return new Look(0x4a524a, 0x3a403a, 0x343834, 0xfff6c8, 4, 0, 3);
+                case "lab":        return new Look(0xb4c4cc, 0xdbe5e8, 0x93a2a8, 0xe8f6ff, 1, 1, 0);
+                case "mutation":   return new Look(0x6a8a5a, 0xb6cea6, 0x6e8460, 0xd8ffb0, 1, 1, 0);
+                case "portal":     return new Look(0x2a2440, 0x1e1a30, 0x1a1626, 0xb0a0ff, 4, 0, 3);
+                case "radlab":     return new Look(0x9a9668, 0xd0cea6, 0x7e7c58, 0xf2ffb0, 1, 3, 1);
+                case "server":     return new Look(0x24303f, 0x1c2632, 0x1a222c, 0x9fd0ff, 0, 3, 0);
+                // ---- defence
+                case "defcon":     return new Look(0x2a3a4a, 0x22303c, 0x23292e, 0xffb4a4, 0, 3, 1);
+                case "exphq":      return new Look(0x7a6f4a, 0x5e5538, 0x4a4434, 0xffe6b4, 2, 2, 2);
+                case "garage":     return new Look(0x4a4a46, 0x3c3c38, 0x34342f, 0xffd08a, 5, 0, 1);
+                case "hacking":    return new Look(0x1e2a22, 0x18221c, 0x161c18, 0xb8ffc8, 0, 3, 0);
+                case "hangar":     return new Look(0x4a5258, 0x3c4348, 0x383d40, 0xf6f2e4, 5, 0, 1);
+                case "shieldgen":  return new Look(0x2f4a5a, 0x243a46, 0x223038, 0xa8e8ff, 0, 3, 1);
+            }
+            switch (cat)
+            {
+                case "science":  return new Look(0xa9bcc6, 0xd3e0e4, 0x8e9ea6, 0xe4f4ff, 1, 1, 0);
+                case "life":     return new Look(0x8f7f63, 0x8a6240, 0x6e4c31, 0xffd296, 2, 2, 2);
+                case "military": return new Look(0x58643f, 0x434d31, 0x41474c, 0xfff0d2, 0, 3, 1);
+                default:         return new Look(0x4f5b66, 0x3c454d, 0x3c4246, 0xffc27a, 0, 0, 0);
+            }
+        }
+
         sealed partial class Rm
         {
             const float F = 96f, LW = 1.5f;
@@ -47,11 +120,33 @@ namespace Area69.Art
             readonly Pal c; readonly Col ln;
             bool lampsOff;
 
+            // Diorama geometry. The room is a box seen through a cut in the concrete: the cut faces of the slab above
+            // (0..TOP), the slab below (BOT..110) and the pillars either side (SL wide) frame it; inside, the ceiling,
+            // side walls and floor recede to the back wall (L..R, T..F).
+            const float SL = 4f, TOP = 5f, BOT = 106f, SD = 8f, CD = 6f, T = TOP + CD, Dado = 66f;
+            float L { get { return SL + SD; } }
+            float R { get { return W - SL - SD; } }
+            /// <summary>A height on the back wall's edge carried forward along a side wall to the front opening.</summary>
+            static float FrontY(float y) { return TOP + (y - T) * (BOT - TOP) / (F - T); }
+
+            // what this room is made of and the colour of its light (see Looks)
+            readonly Col wallM, lowM, floorM, lampK, trimM;
+            readonly int wallKind, floorKind, dadoKind;
+
             public Rm(Painter painter, float width, float time, int level, ThemeDef theme, string roomId)
             {
                 p = painter; W = width; t = time; lv = level; id = roomId; c = new Pal(theme); ln = c.line;
                 var def = RoomData.Get(roomId);
                 cat = def != null ? (def.cat ?? "infra") : "infra";
+                var k = LookOf(roomId, cat);
+                // the standard theme lets every room be itself; a bought theme keeps its own character
+                float th = theme == null || theme.id == null || theme.id == "default" ? 0.16f : 0.5f;
+                wallM = Col.Lerp(Col.Hex(k.wall), c.wall, th);
+                lowM = Col.Lerp(Col.Hex(k.low), c.wallD, th * 0.8f);
+                floorM = Col.Lerp(Col.Hex(k.floor), c.floor, th);
+                lampK = Col.Lerp(Col.Hex(k.lamp), c.light, th * 0.6f);
+                trimM = k.dado == 2 ? Ak.WoodDark.Light(0.12f) : cat == "science" ? c.accent : c.trim;
+                wallKind = k.wallKind; floorKind = k.floorKind; dadoKind = k.dado;
             }
 
             public void Paint(string state)
@@ -75,79 +170,194 @@ namespace Area69.Art
 
             // ------------------------------------------------------------------ shell
 
-            void Shell()
+            void Shell(bool bare = false)
             {
-                bool sci = cat == "science", mil = cat == "military", life = cat == "life";
-                Col low = sci ? Col.Lerp(c.wall, Col.White, 0.3f) : life ? Col.Lerp(c.wall, Ak.Wood, 0.42f) : c.wall.Dark(0.14f);
-                p.Rect(0, 0, W, 110, c.wallD);
-                p.Rect(2, 3, W - 4, 93, c.wall);
-                p.Rect(2, 66, W - 4, 30, low);
-                // seams
+                Col wall = bare ? c.wallD.Light(0.08f) : wallM, low = bare ? c.wallD.Light(0.03f) : lowM;
+                int wk = bare ? 0 : wallKind;
+                // the back wall: upper and lower
+                p.Rect(L, T, R - L, F - T, wall);
+                p.Rect(L, Dado, R - L, F - Dado, low);
+                int n = Math.Max(1, (int)Math.Round((R - L) / 46f));
+                if (wk == 3)
+                {
+                    // wallpaper: a two-tone stripe with a small diamond in every other band
+                    p.Begin(); for (float x = L + 2; x < R - 2; x += 7) p.AddRect(x, T, 3.2f, Dado - T); p.Fill(wall.Light(0.08f));
+                    p.Begin(); for (float x = L + 5.5f; x < R - 4; x += 14) for (float y = T + 8; y < Dado - 4; y += 12) p.AddPoly(x, y - 2, x + 1.6f, y, x, y + 2, x - 1.6f, y); p.Fill(wall.Dark(0.22f));
+                }
+                else if (wk == 5)
+                {
+                    // corrugated sheet: ridges catching the light
+                    p.Begin(); for (float x = L + 1; x < R - 1; x += 3.6f) p.AddRect(x, T, 1.2f, Dado - T); p.Fill(Col.White.A(0.07f));
+                    p.Begin(); for (float x = L + 2.4f; x < R - 1; x += 3.6f) p.AddRect(x, T, 0.8f, Dado - T); p.Fill(Col.Black.A(0.14f));
+                }
                 p.Begin();
-                int n = Math.Max(1, (int)Math.Round(W / 55f));
-                for (int i = 1; i < n; i++) { float x = W * i / n; p.MoveTo(x, 3); p.LineTo(x, sci || life ? 66 : 96); }
-                if (sci) { for (float x = 13; x < W - 4; x += 13.6f) { p.MoveTo(x, 66); p.LineTo(x, 96); } p.MoveTo(2, 81); p.LineTo(W - 2, 81); }
-                if (life) { for (float x = 12; x < W - 4; x += 11) { p.MoveTo(x, 68); p.LineTo(x, 96); } }
-                p.Stroke(c.wallD.A(sci ? 0.3f : 0.5f), 1.1f, false);
-                // dado rail
-                if (mil)
+                if (wk == 0 || wk == 1 || wk == 2) for (int i = 1; i < n; i++) { float x = L + (R - L) * i / n; p.MoveTo(x, T); p.LineTo(x, wk == 0 ? F : Dado); }
+                if (wk == 4)
                 {
-                    p.Rect(2, 63.5f, W - 4, 4.5f, Ak.Hazard);
-                    p.Begin(); for (float x = 2; x < W - 6; x += 9) p.AddPoly(x + 1, 68, x + 5.5f, 68, x + 8.5f, 63.5f, x + 4, 63.5f); p.Fill(Ak.HazardDark);
+                    // block-work, stretcher bond
+                    int row = 0;
+                    for (float y = T + 7; y < F; y += 7, row++) { p.MoveTo(L, y); p.LineTo(R, y); for (float x = L + (row % 2 == 0 ? 7 : 14); x < R; x += 14) { p.MoveTo(x, y - 7); p.LineTo(x, y); } }
                 }
-                else p.Rect(2, 64.5f, W - 4, 2.6f, sci ? c.accent.A(0.75f) : life ? c.trim.A(0.85f) : c.trim.A(0.55f));
-                if (cat == "infra")
+                if (wk == 1) { for (float x = L + 11; x < R - 3; x += 11.5f) { p.MoveTo(x, Dado); p.LineTo(x, F); } p.MoveTo(L, Dado + 10); p.LineTo(R, Dado + 10); p.MoveTo(L, Dado + 20); p.LineTo(R, Dado + 20); }
+                if (wk == 2 || wk == 3) { for (float x = L + 9; x < R - 3; x += 9.5f) { p.MoveTo(x, Dado + 2); p.LineTo(x, F); } }
+                p.Stroke(Col.Black.A(wk == 1 ? 0.13f : wk == 4 ? 0.2f : 0.26f), 0.9f, false);
+                if (wk == 0 && !bare)
                 {
-                    // conduit along the top with clamps, rivets on the panels
-                    p.Rect(2, 9, W - 4, 3.4f, c.wallD.Light(0.12f), ln.A(0.6f), 0.9f);
-                    p.Begin(); for (int i = 0; i < n; i++) p.AddRect(W * (i + 0.5f) / n - 2, 8, 4, 5.4f, 1); p.Fill(c.trim.A(0.7f));
-                    p.Begin(); for (int i = 0; i < n; i++) { float x = W * i / n; p.AddCircle(x + 5, 20, 0.9f); p.AddCircle(x + 5, 60, 0.9f); p.AddCircle(x + 50, 20, 0.9f); p.AddCircle(x + 50, 60, 0.9f); } p.Fill(c.wallD.A(0.7f));
+                    p.Begin(); for (int i = 0; i < n; i++) { float x = L + (R - L) * i / n; p.AddCircle(x + 4, T + 14, 0.9f); p.AddCircle(x + 4, Dado - 6, 0.9f); p.AddCircle(x + 42, T + 14, 0.9f); p.AddCircle(x + 42, Dado - 6, 0.9f); } p.Fill(Col.Black.A(0.35f));
                 }
-                // floor: lit at the back edge, falling off towards the viewer
-                p.VRamp(0, F, W, 110 - F, c.floor.Light(0.06f), c.floor.Dark(0.32f), 3);
-                p.Rect(0, F, W, 2.2f, c.floor.Light(0.24f));
-                p.Begin(); for (float x = 20; x < W; x += 27.5f) { p.MoveTo(x, F + 2.2f); p.LineTo(x - 5, 110); } p.Stroke(Col.Black.A(0.22f), 1f, false);
-                Lamps();
+                if (!bare)
+                {
+                    switch (dadoKind)
+                    {
+                        case 1:
+                            p.Rect(L, Dado - 2.5f, R - L, 4.5f, Ak.Hazard);
+                            p.Begin(); for (float x = L; x < R - 6; x += 9) p.AddPoly(x + 1, Dado + 2, x + 5.5f, Dado + 2, x + 8.5f, Dado - 2.5f, x + 4, Dado - 2.5f); p.Fill(Ak.HazardDark);
+                            break;
+                        case 2:
+                            p.Rect(L, Dado - 2.2f, R - L, 3.4f, trimM, Line(trimM), 0.8f, 0.6f);
+                            p.Rect(L, Dado - 2.2f, R - L, 0.8f, Col.White.A(0.22f));
+                            break;
+                        case 3: break;
+                        default: p.Rect(L, Dado - 1.5f, R - L, 2.6f, trimM.A(0.75f)); break;
+                    }
+                }
+                SideWalls(wall, low, !bare && dadoKind != 3);
+                Ceiling(wall);
+                Floor(bare);
+                if (!bare) Lamps();
+            }
+
+            /// <summary>The side walls in perspective, the dado carried round them, and the corners where they meet the back.</summary>
+            void SideWalls(Col wall, Col low, bool trim)
+            {
+                float fd = FrontY(Dado);
+                for (int s = 0; s < 2; s++)
+                {
+                    float xb = s == 0 ? L : R, xf = s == 0 ? SL : W - SL, k = s == 0 ? 0.2f : 0.34f;
+                    p.Begin(); p.AddPoly(xf, TOP, xb, T, xb, Dado, xf, fd); p.Fill(wall.Dark(k));
+                    p.Begin(); p.AddPoly(xf, fd, xb, Dado, xb, F, xf, BOT); p.Fill(low.Dark(k + 0.05f));
+                }
+                p.Begin();
+                if (trim) { p.MoveTo(SL, fd); p.LineTo(L, Dado); p.MoveTo(W - SL, fd); p.LineTo(R, Dado); }
+                p.Stroke(trimM.A(0.45f), 1.6f, false);
+                p.Begin(); p.MoveTo(L, T); p.LineTo(L, F); p.MoveTo(R, T); p.LineTo(R, F); p.Stroke(Col.Black.A(0.32f), 0.9f, false);
+            }
+
+            void Ceiling(Col wall)
+            {
+                p.Begin(); p.AddPoly(SL, TOP, W - SL, TOP, R, T, L, T); p.Fill(Col.Lerp(wall, Col.Hex(0x080b10), 0.66f));
+                p.Begin();
+                int n = Math.Max(2, (int)Math.Round((R - L) / 28f));
+                for (int i = 1; i < n; i++) { float u = (float)i / n; p.MoveTo(SL + (W - 2 * SL) * u, TOP); p.LineTo(L + (R - L) * u, T); }
+                p.Stroke(Col.Black.A(0.35f), 1f, false);
+            }
+
+            /// <summary>A point on the floor: u across (0 left, 1 right), v from the back edge (0) to the front (1).</summary>
+            float FloorX(float u, float v) { return Ak.Lerp(L + (R - L) * u, SL + (W - 2 * SL) * u, v); }
+            static float FloorY(float v) { return F + (BOT - F) * v; }
+
+            void Floor(bool bare)
+            {
+                Col fl = bare ? c.floor.Light(0.05f) : floorM;
+                p.Begin(); p.AddPoly(L, F, R, F, W - SL, BOT, SL, BOT); p.Fill(fl);
+                int kind = bare ? 0 : floorKind;
+                float pitch = kind == 2 ? 8.5f : kind == 1 ? 11.5f : 23f;
+                int n = Math.Max(2, (int)Math.Round((R - L) / pitch));
+                float[] rows = { 0f, 0.27f, 0.6f, 1f };   // further apart towards the viewer
+                if (kind == 4)
+                {
+                    // carpet: no joints, a woven border at the back and a little sheen
+                    p.Begin(); p.AddPoly(FloorX(0, 0.1f), FloorY(0.1f), FloorX(1, 0.1f), FloorY(0.1f), FloorX(1, 0.22f), FloorY(0.22f), FloorX(0, 0.22f), FloorY(0.22f)); p.Fill(fl.Dark(0.22f));
+                    p.Begin(); for (int i = 0; i < n * 2; i++) { float u = (i + 0.5f) / (n * 2); p.AddCircle(FloorX(u, 0.6f), FloorY(0.6f), 0.7f); } p.Fill(fl.Light(0.18f));
+                }
+                else if (kind == 5 || kind == 6)
+                {
+                    // a proper check, or squares that light up
+                    int cols = Math.Max(4, (int)Math.Round((R - L) / 10f));
+                    float[] rr = { 0f, 0.22f, 0.5f, 1f };
+                    for (int pass = 0; pass < (kind == 6 ? 3 : 1); pass++)
+                    {
+                        p.Begin();
+                        for (int j = 0; j < 3; j++)
+                            for (int i = 0; i < cols; i++)
+                            {
+                                bool on = kind == 5 ? ((i + j) & 1) == 0 : ((i * 7 + j * 3 + (int)Math.Floor(t * 2.5f)) % 3) == pass;
+                                if (!on) continue;
+                                float u0 = (float)i / cols, u1 = (float)(i + 1) / cols, v0 = rr[j], v1 = rr[j + 1];
+                                p.AddPoly(FloorX(u0, v0), FloorY(v0), FloorX(u1, v0), FloorY(v0), FloorX(u1, v1), FloorY(v1), FloorX(u0, v1), FloorY(v1));
+                            }
+                        Col tile = kind == 5 ? Col.Hex(0x1e2226) : (pass == 0 ? Col.Hex(0xff5fd2) : pass == 1 ? Col.Hex(0x5fe0ff) : Col.Hex(0xffd23f)).A(lampsOff ? 0.15f : 0.75f);
+                        p.Fill(tile);
+                    }
+                }
+                else if (kind == 1)
+                {
+                    // lab tiles: a soft checker
+                    p.Begin();
+                    for (int j = 0; j < 3; j++)
+                        for (int i = (j & 1); i < n; i += 2)
+                        {
+                            float u0 = (float)i / n, u1 = (float)(i + 1) / n, v0 = rows[j], v1 = rows[j + 1];
+                            p.AddPoly(FloorX(u0, v0), FloorY(v0), FloorX(u1, v0), FloorY(v0), FloorX(u1, v1), FloorY(v1), FloorX(u0, v1), FloorY(v1));
+                        }
+                    p.Fill(Col.White.A(0.07f));
+                }
+                p.Begin();
+                for (int i = 1; i < n; i++) { float u = (float)i / n; p.MoveTo(FloorX(u, 0), F); p.LineTo(FloorX(u, 1), BOT); }
+                if (kind == 0 || kind == 1 || kind == 3) for (int j = 1; j < 3; j++) { float v = rows[j]; p.MoveTo(FloorX(0, v), FloorY(v)); p.LineTo(FloorX(1, v), FloorY(v)); }
+                if (kind != 4 && kind != 5 && kind != 6) p.Stroke(Col.Black.A(kind == 1 ? 0.16f : 0.26f), 0.8f, false);
+                if (kind == 3)
+                {
+                    // tread plate and a hazard edge where the floor meets the cut
+                    p.Begin();
+                    for (int j = 0; j < 3; j++) for (int i = 0; i < n * 2; i++) { float u = (i + 0.5f) / (n * 2), v = (j + 0.5f) / 3f; p.AddEllipseRot(FloorX(u, v), FloorY(v), 1.4f, 0.45f, (i + j) % 2 == 0 ? 35 : -35); }
+                    p.Fill(Col.White.A(0.08f));
+                }
+                else if (kind == 0 && !bare)
+                {
+                    // a painted walkway line
+                    p.Begin(); p.AddPoly(FloorX(0, 0.68f), FloorY(0.68f), FloorX(1, 0.68f), FloorY(0.68f), FloorX(1, 0.8f), FloorY(0.8f), FloorX(0, 0.8f), FloorY(0.8f)); p.Fill(trimM.A(0.42f));
+                }
+                // the floor darkens towards the viewer, the skirting throws a line of shadow
+                p.Begin(); p.AddPoly(FloorX(0, 0.45f), FloorY(0.45f), FloorX(1, 0.45f), FloorY(0.45f), W - SL, BOT, SL, BOT); p.Fill(Col.Black.A(0.16f));
+                p.Rect(L, F - 2.2f, R - L, 2.2f, Col.Lerp(bare ? fl : lowM, Col.Black, 0.5f));
+                p.Rect(L, F, R - L, 0.9f, Col.White.A(0.1f));
             }
 
             void Lamps()
             {
-                int n = Math.Max(1, (int)Math.Round(W / 110f));
                 bool flicker = id == "corridor" && t > 0 && ((int)Math.Floor(t * 7) % 9 == 3 || (int)Math.Floor(t * 7) % 9 == 5);
                 bool on = !lampsOff && !flicker;
-                for (int i = 0; i < n; i++)
-                {
-                    float x = W * (i + 0.5f) / n;
-                    p.Rect(x - 15, 3, 30, 3.6f, on ? c.light : c.wallD.Light(0.1f), ln, 1f, 1.4f);
-                    if (on) p.Rect(x - 12, 6.2f, 24, 1f, Col.White.A(0.75f));
-                }
+                var xs = LampXs();
+                p.Begin(); for (int i = 0; i < xs.Length; i++) p.AddRect(xs[i] - 16, T - 4.2f, 32, 4.2f, 1.2f); p.Paint(c.wallD.Dark(0.2f), ln, 0.9f);
+                p.Begin(); for (int i = 0; i < xs.Length; i++) p.AddRect(xs[i] - 13, T - 1.8f, 26, 1.8f, 0.8f); p.Fill(on ? Col.Lerp(LampColour(), Col.White, 0.55f) : c.wallD.Light(0.1f));
             }
 
             // ------------------------------------------------------------------ light
 
-            /// <summary>The colour the ceiling lamps throw: the theme's light, warmed so rooms feel lived in.</summary>
-            Col LampColour() { return Col.Lerp(c.light, Col.Hex(0xfff0c8), 0.5f); }
+            /// <summary>The colour the ceiling lamps throw: the department's light, nudged by the theme.</summary>
+            Col LampColour() { return Col.Lerp(lampK, c.light, 0.3f); }
 
             float[] LampXs()
             {
                 int n = Math.Max(1, (int)Math.Round(W / 110f));
                 var xs = new float[n];
-                for (int i = 0; i < n; i++) xs[i] = W * (i + 0.5f) / n;
+                for (int i = 0; i < n; i++) xs[i] = L + (R - L) * (i + 0.5f) / n;
                 return xs;
             }
 
-            /// <summary>Ambient occlusion on the back wall: shadow under the ceiling, in the corners and along the skirting.</summary>
+            /// <summary>Ambient occlusion: shadow under the ceiling, in the corners where the walls meet and along the skirting.</summary>
             void WallShade()
             {
                 Col shade = Col.Hex(0x05070b);
-                p.EdgeShade(2, 3, W - 4, 44, Lighting.Top, shade.A(0.5f), 4, 1.5f);
-                p.Vignette(2, 3, W - 4, F - 3, 22, shade.A(0.42f), 4, 1.7f);
-                // contact shadow where the wall meets the floor
-                p.EdgeShade(2, F - 9, W - 4, 9, Lighting.Bottom, shade.A(0.35f), 2, 1.2f);
+                p.EdgeShade(L, T, R - L, 30, Lighting.Top, shade.A(0.42f), 4, 1.5f);
+                p.EdgeShade(L, T, 16, F - T, Lighting.Left, shade.A(0.3f), 3, 1.5f);
+                p.EdgeShade(R - 16, T, 16, F - T, Lighting.Right, shade.A(0.36f), 3, 1.5f);
+                p.EdgeShade(L, F - 10, R - L, 10, Lighting.Bottom, shade.A(0.32f), 2, 1.2f);
             }
 
-            /// <summary>Volumetric beams from the ceiling lamps, a pool of light on the floor, halos round the fittings
-            /// and a soft wash on the wall behind. Painted after the props so the light falls across them.</summary>
+            /// <summary>Each lamp washes the wall below it in a soft scallop, throws a faint beam and a pool on the
+            /// floor, and glows on the ceiling round its fitting. Painted after the props so the light falls across them.</summary>
             void LightPass()
             {
                 if (lampsOff) return;
@@ -158,45 +368,54 @@ namespace Area69.Art
                 var halo = new float[xs.Length * 2];
                 for (int i = 0; i < xs.Length; i++)
                 {
-                    wall[i * 2] = xs[i]; wall[i * 2 + 1] = 46;
-                    pool[i * 2] = xs[i]; pool[i * 2 + 1] = F + 1.5f;
-                    halo[i * 2] = xs[i]; halo[i * 2 + 1] = 6;
+                    wall[i * 2] = xs[i]; wall[i * 2 + 1] = T + 20;
+                    pool[i * 2] = xs[i]; pool[i * 2 + 1] = F + 4.5f;
+                    halo[i * 2] = xs[i]; halo[i * 2 + 1] = T - 1;
                 }
-                p.Glows(wall, 58, 50, lc.A(0.1f), 3, 1.3f);
-                p.Beams(xs, 6.4f, F, 15, 50, lc.A(0.17f), 3, 1.1f);
-                p.Glows(pool, 50, 8, lc.A(0.38f), 3, 1.4f);
-                p.Glows(halo, 30, 13, lc.A(0.5f), 3, 1.8f);
+                p.Glows(wall, 40, 34, lc.A(0.2f), 5, 1.35f);
+                p.Beams(xs, T, F + 3, 13, 44, lc.A(0.08f), 3, 1.1f);
+                p.Glows(pool, 46, 6.5f, lc.A(0.42f), 4, 1.4f);
+                p.Glows(halo, 26, 6, lc.A(0.6f), 3, 1.8f);
             }
 
-            /// <summary>The room's casing: a dark concrete frame with a bevel, so every room reads as a lit box set into the rock.</summary>
+            /// <summary>The cut faces of the concrete round the opening (slab above, slab below, a pillar either side),
+            /// so neighbouring rooms read as boxes set into one poured structure.</summary>
             void Frame()
             {
-                p.Begin(); p.AddRect(0, 0, W, 3); p.AddRect(0, 0, 2, 110); p.AddRect(W - 2, 0, 2, 110); p.Fill(ln);
-                // inner bevel: light catches the top lip, the sides fall into shadow
-                p.Begin(); p.AddRect(2, 3, W - 4, 1.1f); p.Fill(Col.White.A(0.13f));
-                p.Begin(); p.AddRect(2, 4.1f, 1.2f, F - 4.1f); p.AddRect(W - 3.2f, 4.1f, 1.2f, F - 4.1f); p.Fill(Col.Black.A(0.28f));
-                // the floor slab's front edge
-                p.Rect(0, 106.6f, W, 3.4f, Col.Black.A(0.42f));
-                p.Rect(0, 106.6f, W, 0.9f, Col.White.A(0.08f));
+                Col conc = Col.Lerp(c.rock, Col.Hex(0x80878b), 0.6f);
+                p.Begin(); p.AddRect(0, 0, W, TOP); p.AddRect(0, BOT, W, 110 - BOT); p.AddRect(0, TOP, SL, BOT - TOP); p.AddRect(W - SL, TOP, SL, BOT - TOP); p.Fill(conc);
+                // aggregate and the odd rebar end
+                p.Begin();
+                uint h = 2166136261u; for (int i = 0; i < id.Length; i++) h = (h ^ id[i]) * 16777619u;
+                for (int i = 0; i < (int)(W / 9); i++)
+                {
+                    h = h * 1664525u + 1013904223u; float x = (h >> 8) % 1000 / 1000f * W;
+                    h = h * 1664525u + 1013904223u; bool top = (h >> 12 & 1) == 0; float y = top ? 1.2f + (h >> 14) % 100 / 100f * 2.6f : BOT + 1.4f + (h >> 14) % 100 / 100f * 2.4f;
+                    p.AddCircle(x, y, 0.45f + (h >> 20) % 10 / 18f);
+                }
+                p.Fill(conc.Dark(0.32f));
+                // lit lips on the faces, a dark seam where each face meets the next pour, shadow inside the opening
+                p.Begin(); p.AddRect(0, 0, W, 0.8f); p.AddRect(0, BOT, W, 0.8f); p.AddRect(0, TOP, 0.7f, BOT - TOP); p.Fill(Col.White.A(0.22f));
+                p.Begin(); p.AddRect(0, 109, W, 1); p.AddRect(W - 0.8f, 0, 0.8f, 110); p.Fill(Col.Black.A(0.4f));
+                p.Begin(); p.AddRect(SL, TOP, W - 2 * SL, BOT - TOP); p.Stroke(Col.Black.A(0.6f), 1.3f, false);
+                p.Begin(); p.AddRect(SL - 1.3f, TOP, 0.9f, BOT - TOP); p.AddRect(SL, BOT - 1.4f, W - 2 * SL, 0.6f); p.Fill(Col.White.A(0.1f));
             }
 
             /// <summary>Level 5 rooms get brass corner plates and a star: the facility is proud of these.</summary>
             void Prestige()
             {
-                p.Begin(); p.AddPoly(2, 3, 14, 3, 2, 15); p.AddPoly(W - 2, 3, W - 14, 3, W - 2, 15); p.Paint(Ak.Gold, Col.Hex(0x7a5310), 1f);
-                p.Begin(); p.AddStar(6, 7, 2.6f, 1.1f, 5); p.AddStar(W - 6, 7, 2.6f, 1.1f, 5); p.Fill(Col.Hex(0x7a5310));
+                p.Begin(); p.AddPoly(SL, TOP, SL + 12, TOP, SL, TOP + 12); p.AddPoly(W - SL, TOP, W - SL - 12, TOP, W - SL, TOP + 12); p.Paint(Ak.Gold, Col.Hex(0x7a5310), 1f);
+                p.Begin(); p.AddStar(SL + 4, TOP + 4, 2.6f, 1.1f, 5); p.AddStar(W - SL - 4, TOP + 4, 2.6f, 1.1f, 5); p.Fill(Col.Hex(0x7a5310));
             }
 
             // ------------------------------------------------------------------ states
 
             void Building()
             {
-                p.Rect(0, 0, W, 110, c.wallD);
-                p.Rect(2, 3, W - 4, 93, c.wallD.Light(0.06f));
+                Shell(true);
                 // bare studs
-                p.Begin(); for (float x = 14; x < W - 6; x += 18) { p.MoveTo(x, 3); p.LineTo(x, F); } p.MoveTo(2, 40); p.LineTo(W - 2, 40); p.Stroke(c.wall.A(0.5f), 2f, false);
-                p.Rect(0, F, W, 14, c.floor);
-                p.Rect(0, F, W, 2.2f, c.floor.Light(0.2f));
+                p.Begin(); for (float x = L + 6; x < R - 2; x += 18) { p.MoveTo(x, T); p.LineTo(x, F); } p.MoveTo(L, 40); p.LineTo(R, 40); p.Stroke(c.wall.A(0.5f), 2f, false);
+                p.Glow(W * 0.5f, 50, W * 0.36f, 40, Col.Hex(0xfff0c8, 0.12f), 4, 1.4f);
                 // scaffold
                 float a = W * 0.14f, b = W * 0.86f;
                 p.Begin(); p.AddLines(a, F, a, 18); p.AddLines(b, F, b, 18); p.AddLines(a, 72, b, 40); p.Stroke(ln, 3.4f, false); p.Stroke(Ak.Steel, 1.8f, false);
@@ -245,7 +464,7 @@ namespace Area69.Art
             void Damaged()
             {
                 bool flash = Blink(3);
-                p.Rect(2, 3, W - 4, 93, Ak.Red.A(flash ? 0.1f : 0.04f));
+                p.Rect(SL, TOP, W - 2 * SL, BOT - TOP, Ak.Red.A(flash ? 0.12f : 0.05f));
                 // scorch marks and cracks
                 p.Begin(); p.AddBlob(0.5f, W * 0.22f, 30, W * 0.22f + 13, 22, W * 0.22f + 24, 31, W * 0.22f + 19, 45, W * 0.22f + 5, 44); p.AddBlob(0.5f, W * 0.7f, 70, W * 0.7f + 14, 64, W * 0.7f + 22, 76, W * 0.7f + 9, 84); p.Fill(Col.Black.A(0.38f));
                 p.Begin();

@@ -357,6 +357,13 @@ namespace Area69.ArtDump
             for (int i = 0; i < 3; i++) { uint seed = (uint)(i * 31 + 5); Fig("cell", "cavity", 110, 110, p => RoomArt.DrawCavity(p, 110, 110, seed, theme), "n"); }
             Fig("cell", "lift", 110, 110, p => RoomArt.DrawLift(p, 110, 110, theme), "n");
             EndRow();
+            Row();
+            foreach (int d in new[] { 0, 1, 3, 6, 10, 14 }) { int dd = d; Fig("cell", "rock depth " + d, 138, 124, p => RoomArt.DrawRock(p, 138, 124, (uint)(d * 17 + 2), "", theme, dd), "n"); }
+            EndRow();
+            Row();
+            foreach (int d in new[] { 0, 3, 6, 10, 14 }) { int dd = d; Fig("cell", "cavity depth " + d, 138, 124, p => RoomArt.DrawCavity(p, 138, 124, (uint)(d * 17 + 3), theme, dd), "n"); }
+            foreach (int d in new[] { 0, 1, 11 }) { int dd = d; Fig("cell", "lift depth " + d, 138, 124, p => RoomArt.DrawLift(p, 138, 124, theme, dd), "n"); }
+            EndRow();
             foreach (float d in new[] { 0f, 0.3f, 0.5f, 0.78f })
             {
                 Row();
@@ -383,9 +390,10 @@ namespace Area69.ArtDump
                     string c = cells[x];
                     if (c == null) continue;
                     uint seed = (uint)(ry * 97 + x * 13 + 1);
-                    if (c == "|") html.Append("<div>").Append(Cell(110, p => RoomArt.DrawLift(p, 110, 110, theme))).Append("</div>");
-                    else if (c == ".") html.Append("<div>").Append(Cell(110, p => RoomArt.DrawCavity(p, 110, 110, seed, theme))).Append("</div>");
-                    else if (c[0] == '#') { string f = c.Substring(1); html.Append("<div>").Append(Cell(110, p => RoomArt.DrawRock(p, 110, 110, seed, f, theme))).Append("</div>"); }
+                    int depth = ry;
+                    if (c == "|") html.Append("<div>").Append(Cell(110, p => RoomArt.DrawLift(p, 110, 110, theme, depth))).Append("</div>");
+                    else if (c == ".") html.Append("<div>").Append(Cell(110, p => RoomArt.DrawCavity(p, 110, 110, seed, theme, depth))).Append("</div>");
+                    else if (c[0] == '#') { string f = c.Substring(1); html.Append("<div>").Append(Cell(110, p => RoomArt.DrawRock(p, 110, 110, seed, f, theme, depth))).Append("</div>"); }
                     else
                     {
                         var rd = RoomData.Get(c);
@@ -395,6 +403,18 @@ namespace Area69.ArtDump
                 }
                 ry++;
             }
+            html.Append("</div>");
+            // the whole column, top to bottom, to judge the strata and the joins between rows
+            H3("Strata column");
+            html.Append("<div style=\"display:grid;grid-template-columns:repeat(5,110px);width:550px;line-height:0\">");
+            for (int y = 0; y < 16; y++)
+                for (int x = 0; x < 5; x++)
+                {
+                    uint seed = (uint)(y * 97 + x * 13 + 7); int depth = y;
+                    if (x == 2) html.Append("<div>").Append(Cell(110, p => RoomArt.DrawLift(p, 110, 110, theme, depth))).Append("</div>");
+                    else if (x == 3 && y % 4 == 1) html.Append("<div>").Append(Cell(110, p => RoomArt.DrawCavity(p, 110, 110, seed, theme, depth))).Append("</div>");
+                    else html.Append("<div>").Append(Cell(110, p => RoomArt.DrawRock(p, 110, 110, seed, "", theme, depth))).Append("</div>");
+                }
             html.Append("</div>");
             Close();
         }

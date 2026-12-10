@@ -134,6 +134,7 @@ namespace Area69.Preview
             }
             if (s.clip == true && n.kind != NodeKind.Scroll) sb.Append("overflow:hidden;");
             if (s.bg.HasValue) sb.Append("background-color:").Append(s.bg.Value.Css()).Append(';');
+            if (s.bg.HasValue && s.bg2.HasValue) sb.Append("background-image:linear-gradient(").Append(s.bg.Value.Css()).Append(',').Append(s.bg2.Value.Css()).Append(");");
             if (s.border.HasValue || s.borderT.HasValue || s.borderB.HasValue || s.borderL.HasValue || s.borderR.HasValue)
             {
                 float b = s.border ?? 0;

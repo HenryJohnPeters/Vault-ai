@@ -60,6 +60,7 @@ namespace Area69.UI
         public bool? hidden;                      // display none
         // box
         public Col? bg, borderCol;
+        public Col? bg2;                          // with bg: a vertical gradient, bg at the top to bg2 at the bottom
         public float? border, radius;             // uniform border width / corner radius
         public float? borderB, borderT, borderL, borderR;  // per-side widths override 'border'
         public Col? borderColT, borderColB, borderColL, borderColR;   // per-side colours override 'borderCol' (bevels)
@@ -84,7 +85,9 @@ namespace Area69.UI
             ml = o.ml ?? ml; mt = o.mt ?? mt; mr = o.mr ?? mr; mb = o.mb ?? mb; pl = o.pl ?? pl; pt = o.pt ?? pt; pr = o.pr ?? pr; pb = o.pb ?? pb;
             absolute = o.absolute ?? absolute; left = o.left ?? left; top = o.top ?? top; right = o.right ?? right; bottom = o.bottom ?? bottom;
             clip = o.clip ?? clip; hidden = o.hidden ?? hidden;
-            bg = o.bg ?? bg; borderCol = o.borderCol ?? borderCol; border = o.border ?? border; radius = o.radius ?? radius;
+            // a plain background set later wins over a gradient set earlier
+            if (o.bg.HasValue && !o.bg2.HasValue) bg2 = null;
+            bg = o.bg ?? bg; bg2 = o.bg2 ?? bg2; borderCol = o.borderCol ?? borderCol; border = o.border ?? border; radius = o.radius ?? radius;
             // likewise a uniform width set later (e.g. Border(0, ..) to remove a border) wins over per-side widths set earlier
             if (o.border.HasValue && !o.borderT.HasValue && !o.borderB.HasValue && !o.borderL.HasValue && !o.borderR.HasValue) { borderT = borderB = borderL = borderR = null; }
             borderB = o.borderB ?? borderB; borderT = o.borderT ?? borderT; borderL = o.borderL ?? borderL; borderR = o.borderR ?? borderR;
@@ -127,7 +130,9 @@ namespace Area69.UI
         public Style Fill() { absolute = true; left = 0; top = 0; right = 0; bottom = 0; return this; }
         public Style Clip() { clip = true; return this; }
         public Style Hide(bool hide = true) { hidden = hide; return this; }
-        public Style Bg(Col c) { bg = c; return this; }
+        public Style Bg(Col c) { bg = c; bg2 = null; return this; }
+        /// <summary>A vertical gradient background: top at the top edge, bottom at the bottom edge (the panel / button material).</summary>
+        public Style Grad(Col top, Col bottom) { bg = top; bg2 = bottom; return this; }
         public Style Border(float width, Col c) { border = width; borderCol = c; borderColT = borderColB = borderColL = borderColR = null; return this; }
         /// <summary>Bevel: a lit top edge, shaded bottom edge and side colour; bottom may be thicker (a pressable lip).</summary>
         public Style Bevel(Col top, Col sides, Col bottom, float width = 2, float bottomWidth = -1)

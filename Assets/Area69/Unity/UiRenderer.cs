@@ -32,6 +32,7 @@ namespace Area69.Unity
         const float DisabledOpacity = 0.45f;
         const float PressScale = 0.04f;        // pressed = 0.96
         const float PressTint = 0.16f;
+        const float GradientPress = 0.2f;     // how much a gradient background darkens when fully pressed
         const float PlaceholderOpacity = 0.4f;
         const float MouseDragThreshold = 8f;
 
@@ -75,7 +76,8 @@ namespace Area69.Unity
 
             // what is currently written to the element (identity for a fresh element)
             public float wOpacity = 1f, wScale = 1f, wRot, wTx, wTy;
-            public Col? wBg;
+            public Col? wBg, wBg2;
+            public float wTint = 1f;
         }
 
         readonly VisualElement mount;
@@ -786,11 +788,14 @@ namespace Area69.Unity
             }
             float press = r.press;
 
-            Col? bg = s.bg;
+            Col? bg = s.bg, bg2 = s.bg.HasValue ? s.bg2 : null;
+            float tint = 1f;
             float opacity = (s.opacity ?? 1f) * pose.opacity * (r.disabled ? DisabledOpacity : 1f);
             if (press > 0f)
             {
-                if (bg.HasValue)
+                // a gradient is a cached texture: press darkens it through the image tint rather than making new ones
+                if (bg2.HasValue) tint = 1f - GradientPress * press;
+                else if (bg.HasValue)
                 {
                     Col c = bg.Value;
                     float lum = 0.299f * c.r + 0.587f * c.g + 0.114f * c.b;
@@ -805,11 +810,25 @@ namespace Area69.Unity
 
             IStyle st = r.el.style;
             if (opacity != r.wOpacity) { r.wOpacity = opacity; st.opacity = opacity; }
-            if (!StyleApplier.Same(bg, r.wBg))
+            if (!StyleApplier.Same(bg, r.wBg) || !StyleApplier.Same(bg2, r.wBg2))
             {
-                r.wBg = bg;
-                st.backgroundColor = bg.HasValue ? UnityPainterBackend.ToColor(bg.Value) : Color.clear;
+                bool hadGrad = r.wBg2.HasValue;
+                r.wBg = bg; r.wBg2 = bg2;
+                if (bg2.HasValue)
+                {
+                    st.backgroundColor = Color.clear;
+                    st.backgroundImage = new StyleBackground(GradientTextures.Get(bg.Value, bg2.Value));
+#pragma warning disable 618
+                    st.unityBackgroundScaleMode = ScaleMode.StretchToFill;
+#pragma warning restore 618
+                }
+                else
+                {
+                    if (hadGrad) st.backgroundImage = new StyleBackground(StyleKeyword.Null);
+                    st.backgroundColor = bg.HasValue ? UnityPainterBackend.ToColor(bg.Value) : Color.clear;
+                }
             }
+            if (tint != r.wTint) { r.wTint = tint; st.unityBackgroundImageTintColor = new Color(tint, tint, tint, 1f); }
             if (scale != r.wScale) { r.wScale = scale; st.scale = new StyleScale(new Scale(new Vector3(scale, scale, 1f))); }
             if (rot != r.wRot) { r.wRot = rot; st.rotate = new StyleRotate(new Rotate(new Angle(rot, AngleUnit.Degree))); }
             if (tx != r.wTx || ty != r.wTy)

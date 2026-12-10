@@ -125,9 +125,9 @@ namespace Area69.UI
             string feature = G.CellFeature(x, y);
             var theme = Theme.Facility;
             VNode art;
-            if (dug && shaft) art = V.Art((p, w, h, t) => UiArt.Lift(p, w, h, theme), "lift:" + theme.id, cw, CellH);
-            else if (dug) art = V.Art((p, w, h, t) => UiArt.Cavity(p, w, h, seed, theme), "cav:" + seed + ":" + theme.id, cw, CellH);
-            else art = V.Art((p, w, h, t) => UiArt.Rock(p, w, h, seed, feature, theme), "rock:" + seed + ":" + feature + ":" + theme.id, cw, CellH);
+            if (dug && shaft) art = V.Art((p, w, h, t) => UiArt.Lift(p, w, h, theme, y), "lift:" + y + ":" + theme.id, cw, CellH);
+            else if (dug) art = V.Art((p, w, h, t) => UiArt.Cavity(p, w, h, seed, theme, y), "cav:" + seed + ":" + y + ":" + theme.id, cw, CellH);
+            else art = V.Art((p, w, h, t) => UiArt.Rock(p, w, h, seed, feature, theme, y), "rock:" + seed + ":" + y + ":" + feature + ":" + theme.id, cw, CellH);
 
             var cell = V.Button(null, null, art).Id("cell." + x + "." + y);
             cell.St(new Style().Abs(x * cw, y * CellH, null, null).Size(cw, CellH));
@@ -274,12 +274,16 @@ namespace Area69.UI
                     .St(new Style().Fill().J(Justify.Center).Bg(Theme.Bg0.A(0.55f))));
             }
 
-            // name plate
+            // name plate: gunmetal, bevelled, with the department's colour down its leading edge
             int maxLevel = G.B.maxRoomLevel;
-            var plate = V.Box(null,
-                V.Text(def != null ? def.name : room.def, "t-cut").St(new Style().Font(FontId.Bold, Theme.Fs(14)).Color(Theme.Text)),
-                def != null && def.id == "corridor" ? null : Kit.Pips(room.level, maxLevel).St(new Style().Margin(-2, 2, 0, 0)))
-                .St(new Style().Abs(5, 5, null, null).Max(w - 10, null).Bg(Theme.Bg0.A(0.82f)).Radius(6).Pad(7, 3, 7, 4));
+            Col dept = Theme.DeptCol(def != null ? def.cat : "");
+            var plate = V.Row(null,
+                V.Box(null).St(new Style().W(4).Self(Align.Stretch).Radius(2).Grad(dept.Light(0.25f), dept.Dark(0.3f)).Margin(0, 0, 6, 0)),
+                V.Box(null,
+                    V.Text(def != null ? def.name : room.def, "t-cut").St(new Style().Font(FontId.Bold, Theme.Fs(14)).Spacing(0.3f).Color(Theme.Text)),
+                    def != null && def.id == "corridor" ? null : Kit.Pips(room.level, maxLevel).St(new Style().Margin(-2, 2, 0, 0))).St(new Style().Shrink(1)))
+                .St(new Style().Abs(5, 5, null, null).Max(w - 10, null).Grad(Col.Hex(0x2b373e, 0.95f), Col.Hex(0x0e1519, 0.95f))
+                    .Bevel(Col.White.A(0.2f), Col.Black.A(0.45f), Col.Black.A(0.75f), 1, 2).Radius(6).Pad(4, 4, 9, 4));
             box.Add(plate);
 
             // warning chips (bottom right): shapes + icons, not just colour
