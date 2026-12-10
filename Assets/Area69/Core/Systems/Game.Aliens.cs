@@ -567,7 +567,9 @@ namespace Area69
 
         void ReturnHome(Alien a, string logLine)
         {
-            a.busy = "";
+            // Only a loose specimen is freed: a recapture battle can finish after it has already wandered home and
+            // been put to work, and that job's busy marker must survive.
+            if (a.busy == "loose") a.busy = "";
             a.looseUntil = 0;
             if (RoomById(a.room) == null) a.room = EmptiestContainment();
             if (logLine != null) AddLog("good", logLine);
@@ -596,6 +598,7 @@ namespace Area69
         {
             if (a == null || a.busy != "" || a.favourite) return false;
             if (!S.aliens.Contains(a)) return false;      // already released (stale reference): no second DNA sample
+            if (InFight(Ref(a))) return false;            // still in a pending battle's squad (see ReleaseBlocker)
             if (a.work >= 0) PostAlien(a.id, -1);
             S.xpFrac.Remove(Ref(a));
             ReleaseItemsOf(Ref(a));

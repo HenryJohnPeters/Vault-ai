@@ -250,6 +250,64 @@ namespace Area69.Tests
             Assert.AreEqual(0, g.Res("food"), 1e-9);
         }
 
+        /// <summary>The per-person morale target as it was written before SimulateMorale shared its facility-wide sums.</summary>
+        static float ReferenceMoraleTarget(Game g, Human h)
+        {
+            var hm = g.HumanMods(h);
+            float t = B.moraleBase + g.Mod("morale") + hm.Get("moraleSelf");
+            float aura = 0, cute = 0;
+            foreach (var o in g.S.humans) if (o.id != h.id) aura += g.HumanMods(o).Get("aura");
+            foreach (var a in g.S.aliens) cute += g.AlienStats(a).Get("cute") * 0.35f;
+            t += Math.Max(-6f, Math.Min(6f, aura)) + Math.Max(-4f, Math.Min(8f, cute));
+            if (h.partner >= 0) t += 4f;
+            int friends = 0, rivals = 0;
+            foreach (var kv in h.rel) { if (kv.Value >= 40) friends++; else if (kv.Value <= -40) rivals++; }
+            t += Math.Min(6, friends * 2) - Math.Min(6, rivals * 2);
+            if (g.Res("food") <= 0) t -= 22f;
+            if (g.Res("water") <= 0) t -= 26f;
+            if (g.S.humans.Count > g.PopCap()) t -= 10f;
+            if (g.PowerFactor() < 0.6f) t -= 8f;
+            if (h.room < 0 && h.busy == "") t -= 3f;
+            float floor = Math.Max(g.Mod("morale.floor") + 20f, hm.Get("moralefloor"));
+            return Math.Max(Math.Max(5f, floor), Math.Min(100f, t));
+        }
+
+        [Test]
+        public void SimulateMorale_StepsEveryoneTowardsTheirPublicMoraleTarget()
+        {
+            var sim = Quiet(18);
+            var g = sim.g;
+            string[] auras = { "optimist", "unionrep", "pessimist", "manager", "whistler", "unionrep" };
+            for (int i = 0; i < g.S.humans.Count; i++)
+            {
+                var h = g.S.humans[i];
+                if (i < auras.Length && !h.traits.Contains(auras[i])) h.traits.Add(auras[i]);
+                h.morale = (i * 37) % 100;
+            }
+            g.Unassign(g.S.humans[1].id);
+            g.S.humans[2].partner = g.S.humans[3].id;
+            g.S.humans[4].rel[g.S.humans[5].id] = 60; g.S.humans[4].rel[g.S.humans[6].id] = -60;
+            g.Touch();
+            Assert.Greater(g.S.humans.Count, 8);
+            foreach (bool shortage in new[] { false, true })
+            {
+                if (shortage) { g.S.res["food"] = 0; g.S.res["water"] = 0; g.Touch(); }
+                foreach (double minutes in new[] { 3.0, 1e5 })
+                {
+                    float step = (float)(B.moraleDriftPerMin * minutes);
+                    var expect = new List<float>();
+                    foreach (var h in g.S.humans)
+                    {
+                        float t = g.MoraleTarget(h);
+                        Assert.AreEqual(ReferenceMoraleTarget(g, h), t, 0f, h.name + ": the public target keeps its meaning");
+                        expect.Add(h.morale < t ? Math.Min(t, h.morale + step) : h.morale > t ? Math.Max(t, h.morale - step) : h.morale);
+                    }
+                    TestKit.Call(g, "SimulateMorale", minutes);
+                    for (int i = 0; i < g.S.humans.Count; i++) Assert.AreEqual(expect[i], g.S.humans[i].morale, 0f, g.S.humans[i].name + (shortage ? " (shortage)" : ""));
+                }
+            }
+        }
+
         [Test]
         public void Crates_AccumulateUpToTheirCap_AndCollectingPaysOnce()
         {
