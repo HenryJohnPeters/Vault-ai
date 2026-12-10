@@ -236,7 +236,7 @@ namespace Area69
                     if (HasAlienSpace())
                     {
                         var a = NewAlien(ext.specimen, rng, ext.name, Math.Max(1, ext.level - 2));
-                        if (AddAlien(a, false)) { o.capturedAlienId = a.id; o.lines.Add("Found in the wreckage: " + a.name + ", a " + SpeciesName(a) + ". It seems to think it works here now."); AddStat("captures"); }
+                        if (AddAlien(a, false)) { o.capturedAlienId = a.id; o.lines.Add("Found in the wreckage: " + a.name + ", " + Fmt.WithA(SpeciesName(a)) + ". It seems to think it works here now."); AddStat("captures"); }
                     }
                     else { Gain("dna", 150, true); o.lines.Add("A specimen was found in the wreckage, but containment is full. It left a generous DNA sample and a rude gesture."); }
                 }

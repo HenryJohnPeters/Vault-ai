@@ -95,10 +95,12 @@ namespace Area69.UI
                 map.Add(marker);
             }
 
+            // the hint only fits beside the legend on a wide map; on a narrow one the legend would cover it
+            bool roomForHint = mapW >= 960f * Theme.TextScale;
             map.Add(V.Row(null,
                 Kit.Icon("map", 20, Theme.Hazard).St(new Style().Margin(0, 0, 8, 0)),
                 V.Text("OPERATIONS MAP", "t-cap c-hazard"),
-                V.Text("TAP A LOCATION FOR ITS FILE", "t-cap").St(new Style().Margin(12, 0, 0, 0)))
+                roomForHint ? V.Text("TAP A LOCATION FOR ITS FILE", "t-cap").St(new Style().Margin(12, 0, 0, 0)) : null)
                 .Key("map.title").St(new Style().Abs(12, 10, null, null).Al(Align.Center).Bg(Theme.Bg0.A(0.86f)).Radius(8).Pad(10, 5)));
 
             var legend = V.Row(null).Key("map.legend").St(new Style().Abs(null, 10, 12, null).Al(Align.Center).Bg(Theme.Bg0.A(0.86f)).Radius(8).Pad(10, 5));

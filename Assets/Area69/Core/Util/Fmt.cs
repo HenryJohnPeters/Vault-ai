@@ -54,7 +54,11 @@ namespace Area69
             return (perMin >= 0 ? "+" : "-") + body + "/m";
         }
 
-        /// <summary>Replaces {key} placeholders. Unknown keys are left visible so content bugs are obvious.</summary>
+        /// <summary>
+        /// Replaces {key} placeholders. Unknown keys are left visible so content bugs are obvious. A value that starts
+        /// with "The " (several species are called "The Something") loses it when the template already put "the",
+        /// "One" or "No" in front, so "the {species}" reads "the Goose", not "the The Goose".
+        /// </summary>
         public static string Fill(string template, IDictionary<string, string> vars)
         {
             if (string.IsNullOrEmpty(template) || vars == null || template.IndexOf('{') < 0) return template;
@@ -70,13 +74,46 @@ namespace Area69
                     {
                         string key = template.Substring(i + 1, end - i - 1);
                         string val;
-                        if (vars.TryGetValue(key, out val)) { sb.Append(val); i = end + 1; continue; }
+                        if (vars.TryGetValue(key, out val))
+                        {
+                            if (val != null && val.StartsWith("The ", StringComparison.Ordinal) && val.Length > 4 && EndsWithArticle(sb)) val = val.Substring(4);
+                            sb.Append(val); i = end + 1; continue;
+                        }
                     }
                 }
                 sb.Append(c);
                 i++;
             }
             return sb.ToString();
+        }
+
+        static readonly string[] Articles = { "the ", "The ", "One ", "one ", "No ", "no " };
+
+        static bool EndsWithArticle(StringBuilder sb)
+        {
+            foreach (var w in Articles)
+            {
+                int start = sb.Length - w.Length;
+                if (start < 0) continue;
+                bool match = true;
+                for (int k = 0; k < w.Length && match; k++) match = sb[start + k] == w[k];
+                if (match && (start == 0 || !char.IsLetter(sb[start - 1]))) return true;
+            }
+            return false;
+        }
+
+        /// <summary>"the Goose" for "The Goose", "the Moist Gary" for "Moist Gary": a name after "Mungo the ...".</summary>
+        public static string WithThe(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return name;
+            return "the " + (name.StartsWith("The ", StringComparison.Ordinal) && name.Length > 4 ? name.Substring(4) : name);
+        }
+
+        /// <summary>"a Moist Gary", "an Escape Artist", and "The Goose" as it is: a species name after "it is ...".</summary>
+        public static string WithA(string name)
+        {
+            if (string.IsNullOrEmpty(name) || name.StartsWith("The ", StringComparison.Ordinal)) return name;
+            return ("AEIOUaeiou".IndexOf(name[0]) >= 0 ? "an " : "a ") + name;
         }
 
         public static string Cap(string s)

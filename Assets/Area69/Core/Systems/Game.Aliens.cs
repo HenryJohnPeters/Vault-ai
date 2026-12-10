@@ -533,7 +533,7 @@ namespace Area69
         /// <summary>The specimen gets out. It is never lost: it can be lured, recaptured, or it wanders home.</summary>
         public void Breach(Alien a)
         {
-            if (a == null || a.busy != "") return;
+            if (a == null || a.busy != "" || InFight(Ref(a))) return;     // a specimen in a paused fight stays put
             if (quiet)
             {
                 // While the player is away: at most one escape, no damage, and it comes home on its own.

@@ -166,6 +166,39 @@ namespace Area69.Tests
         }
 
         [Test]
+        public void SpeciesCalledTheSomething_NeverReadTheThe()
+        {
+            var v = new Dictionary<string, string> { { "species", "The Goose" }, { "a", "Mungo" } };
+            Assert.AreEqual("The Goose got away.", Fmt.Fill("The {species} got away.", v));
+            Assert.AreEqual("We nearly had the Goose.", Fmt.Fill("We nearly had the {species}.", v));
+            Assert.AreEqual("One Goose, contained.", Fmt.Fill("One {species}, contained.", v));
+            Assert.AreEqual("No Goose today.", Fmt.Fill("No {species} today.", v));
+            Assert.AreEqual("The Goose has been added.", Fmt.Fill("{species} has been added.", v));
+            Assert.AreEqual("We have discovered The Goose.", Fmt.Fill("We have discovered {species}.", v));
+            Assert.AreEqual("Bathe The Goose.", Fmt.Fill("Bathe {species}.", v), "only a whole word counts as an article");
+            Assert.AreEqual("Mungo the Goose", "Mungo " + Fmt.WithThe("The Goose"));
+            Assert.AreEqual("Mungo the Moist Gary", "Mungo " + Fmt.WithThe("Moist Gary"));
+            Assert.AreEqual("The Goose", Fmt.WithA("The Goose"));
+            Assert.AreEqual("a Moist Gary", Fmt.WithA("Moist Gary"));
+            Assert.AreEqual("an Escape Artist", Fmt.WithA("Escape Artist"));
+
+            // every DAVE line that names a species, with every species
+            int checkedLines = 0;
+            foreach (var kv in DaveLines.Lines)
+                foreach (var template in kv.Value)
+                {
+                    if (template == null || template.IndexOf("{species}", StringComparison.Ordinal) < 0) continue;
+                    foreach (var sp in SpeciesData.All)
+                    {
+                        string line = Fmt.Fill(template, new Dictionary<string, string> { { "species", sp.name }, { "a", "Mungo" } });
+                        Assert.IsFalse(Regex.IsMatch(line, @"\b[Tt]he The "), kv.Key + ": " + line);
+                        checkedLines++;
+                    }
+                }
+            Assert.Greater(checkedLines, 0);
+        }
+
+        [Test]
         public void EverythingThePlayerReads_IsWritten()
         {
             // Fields that are display text wherever they appear. Blank is allowed only where noted.

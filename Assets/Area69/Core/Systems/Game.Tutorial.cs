@@ -183,14 +183,14 @@ namespace Area69
                 if (owed.note == "tutorial")
                 {
                     AddStat("captures");
-                    AddLog("discovery", "The thing that was eating the Wi-Fi has moved into the new containment cell of its own accord. The staff have named it " + a.name + ". It is a " + species + ".");
-                    if (!quiet) { Toast(a.name + " the " + species + " has moved into containment.", "good"); Sfx("capture"); }
+                    AddLog("discovery", "The thing that was eating the Wi-Fi has moved into the new containment cell of its own accord. The staff have named it " + a.name + ". It is " + Fmt.WithA(species) + ".");
+                    if (!quiet) { Toast(a.name + " " + Fmt.WithThe(species) + " has moved into containment.", "good"); Sfx("capture"); }
                     Dave("capture_success", "a", a.name, "species", species);
                 }
                 else
                 {
                     AddLog("discovery", a.name + " (" + species + ") has been admitted to containment.");
-                    if (!quiet) Toast(a.name + " the " + species + " has arrived.", "good");
+                    if (!quiet) Toast(a.name + " " + Fmt.WithThe(species) + " has arrived.", "good");
                 }
                 Emit("save", "arrival");
             }

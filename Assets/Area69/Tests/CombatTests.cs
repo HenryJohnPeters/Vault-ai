@@ -936,6 +936,35 @@ namespace Area69.Tests
         }
 
         [Test]
+        public void UnitsInAPendingFight_AreNeverCastInIncidents_OrSetLoose()
+        {
+            // Away-time incidents, chained events and instability breaches can all happen while a fight is paused.
+            // None of them may pick a fighter: an incident could injure or kill one mid-battle, and a breach would
+            // leave a specimen loose while it is still in the squad.
+            var sim = World(56);
+            var g = sim.g;
+            var squad = Squad(g);
+            Assert.IsNotNull(g.StartBattle("patrol", "", squad));
+            Alien fighter = null;
+            foreach (var r in squad) { var x = g.AlienRef(r); if (x != null) { fighter = x; break; } }
+            Assert.IsNotNull(fighter, "the squad should include a specimen");
+            fighter.instability = 100;
+            g.Breach(fighter);
+            Assert.AreEqual("", fighter.busy, "a specimen in a paused fight stays in its cell");
+
+            int fired = 0;
+            foreach (var e in ContentRegistry.Events)
+            {
+                var inc = g.FireEvent(e.id);
+                if (inc == null) continue;
+                fired++;
+                foreach (var kv in inc.cast)
+                    CollectionAssert.DoesNotContain(squad, kv.Value, e.id + " cast a unit that is in a paused fight as " + kv.Key);
+            }
+            Assert.Greater(fired, 20, "most incidents should still find someone else to happen to");
+        }
+
+        [Test]
         public void ARecaptureFightLeftPaused_DoesNotPullTheSpecimenOffAnExpedition()
         {
             // Regression: the Director steps away from a recapture fight, the specimen wanders home on its own and is
