@@ -262,7 +262,8 @@ namespace Area69.UI
                 Kit.ItemPic(it.def, it.rarity, 72).St(Ps().Self(Align.Center)),
                 it.level > 0 ? V.Text("+" + it.level, "badge badge-hazard").Key("l" + it.level).St(Ps().Abs(0, 0, null, null)) : null,
                 it.isNew ? V.Text("NEW", "badge badge-good").St(Ps().Abs(null, 0, 0, null)) : null);
-            var tile = V.Button("card" + (selected ? " card-on" : ""), () => { invSel = id; },
+            // looking at an item is what makes it not new any more (otherwise only issuing it cleared the badge)
+            var tile = V.Button("card" + (selected ? " card-on" : ""), () => { invSel = id; var seen = G.ItemById(id); if (seen != null) seen.isNew = false; },
                 pic,
                 V.Text(def != null ? def.name : "Unidentified Object", "t-cut t-center").St(Ps().Font(FontId.Bold, Theme.Fs(16)).Margin(0, 6, 0, 2)),
                 Kit.RarityTag(it.rarity, true).St(Ps().Self(Align.Center)),

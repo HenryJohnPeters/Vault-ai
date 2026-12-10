@@ -421,6 +421,10 @@ namespace Area69
         {
             var def = RoomData.Get(room.def);
             var c = Scale(def != null ? def.cost : null, 0.2 * room.level);
+            // a room that cost nothing to build (the Command Centre's cost is a zero-scrap entry) still costs a removal crew
+            var paid = new List<string>();
+            foreach (var kv in c) if (kv.Value <= 0) paid.Add(kv.Key);
+            foreach (var k in paid) c.Remove(k);
             if (c.Count == 0) c["scrap"] = 20;
             return c;
         }

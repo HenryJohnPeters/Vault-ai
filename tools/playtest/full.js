@@ -77,7 +77,9 @@ function pageAudit() {
       const top = document.elementFromPoint(Math.min(W - 1, Math.max(0, gr.left + gr.width / 2)), Math.min(719, Math.max(0, gr.top + gr.height / 2)));
       if (top && (g[0].contains(top) || top.contains(g[0]) && top.dataset.id !== undefined && (top.dataset.id || '').indexOf('scrim.') !== 0)) t.covers.push(g[1] + ' ' + (g[0].dataset.id || ''));
     }
-    if (r.right > W + 1 || r.left < -1 || r.bottom > 721) t.covers.push('the edge of the screen');
+    // a toast still sliding in sits up to 28px below its place for 0.2s: judge only where it comes to rest
+    const moving = e.getAnimations().some(a => a.playState === 'running');
+    if (!moving && (r.right > W + 1 || r.left < -1 || r.bottom > 721)) t.covers.push('the edge of the screen');
     out.toasts.push(t);
   }
   out.dave = !!stage.querySelector('[data-id="dave.bubble"]');

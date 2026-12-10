@@ -217,17 +217,7 @@ What it shows:
 3. **Room cap is the binding constraint** in weeks 3–4. Command Centre 4 takes 16 hours and 3,000 vouchers.
 4. **Species discovery is slow** relative to genes (about 10 of 26 at day 31).
 5. **Mutation slots**: `MutationSlots()` (`Game.Genetics.cs:80`) counts running labs and then adds the `slots.mutate` modifier that each lab also provides, so one staffed Genetics Laboratory gives two slots. Confirm this is intended.
-6. **Three `Balance` fields do nothing**: `robotPower` (line 33), `mutateInstabilityGain` (73), `extinctionScalePerEvent` (99). Editing them has no effect.
-7. **Data that no system reads** (the player is told about an effect that does not exist):
-   - `reactor.fault` on the Safe-ish Mode specialisation (`Rooms.cs:302`);
-   - `dave.power` (`Rooms.cs:171`), `exp.scout` (`Rooms.cs:209`, `Items.cs:161`);
-   - `incident` on traits such as Dangerously Curious (`Humans.cs:70`, `72`, `83`);
-   - `auto.repeat` on the Standing Orders module (`Meta.cs:78`): `Resend` works without the module and training never repeats;
-   - the Training Manual supply (`Items.cs:135`) can be crafted and awarded but there is no method to use it;
-   - `stealth` on genes is never consumed (only `detect` is).
-8. **Expedition story effect `time+`** is used by about 20 stories in `ExpStories.cs` but has no case in the switch at `Game.Expeditions.cs:338`; those beats are flavour only.
-9. **Siege modifier text does not match behaviour** (`Game.Extinction.cs:128`, `130`): "Air Raid" actually deals 6% maximum health to the defenders' back row every third round (`Combat.cs:294`); "Blackout" actually slows defenders by 15% for three turns (`Combat.cs:132`).
-10. **Achievement `research_all`** needs 58 projects (`Meta.cs:217`); only 57 exist, so it cannot be earned.
-11. **Fears "The dark" and "The open sky"** (`Humans.cs:107`, `112`) use a `haz:` trigger that `FearTriggered` (`Combat.cs:147`) does not handle; they never fire.
-12. **Clock-forward play** advances survival days and resets daily advert caps. This is by design a soft guard only; see `SAVE_SYSTEM.md`.
-13. The bot is not a player: it never idles, never forgets to collect, and plays at fixed times. All pacing conclusions need confirming with real play-tests.
+6. **Three `Balance` fields do nothing**: `robotPower`, `mutateInstabilityGain`, `extinctionScalePerEvent` (`Core/Data/Balance.cs`). Editing them has no effect. This is developer-facing only; players are not told about them.
+7. **Resolved since the first draft of this list** (checked against the code on 10 December 2026): `reactor.fault` now weights reactor incidents (`Game.Events.cs`); `exp.scout` and gene `stealth` feed expedition detection (`Game.Expeditions.cs`); the trait `incident` modifier raises the online incident rate; `auto.repeat` drives Send Again and repeat training; Training Manuals can be read to staff and specimens (`UseManual`); the `time+` story beat delays the squad's return; Air Raid and Blackout behave as their descriptions say; `research_all` targets the size of the research tree; the "The dark" and "The open sky" fears fire in Blackout and Air Raid sieges. `dave.power` no longer exists.
+8. **Clock-forward play** advances survival days and resets daily advert caps. This is by design a soft guard only; see `SAVE_SYSTEM.md`.
+9. The bot is not a player: it never idles, never forgets to collect, and plays at fixed times. All pacing conclusions need confirming with real play-tests.

@@ -11,7 +11,7 @@ are four open-licence fonts (see `docs/ASSET_LICENCES.md`).
 
 | Area | State | How it was verified |
 | --- | --- | --- |
-| Simulation (economy, facility, staff, aliens, genetics, breeding, robots, crafting, research, expeditions, combat, 164 incidents, daily/weekly loop, Extinction Events, DAVE, tutorial, saves, monetisation rules) | Complete | 700 NUnit tests pass (`dotnet test`, about 2 minutes); scripted-player runs of 30 and 100 days |
+| Simulation (economy, facility, staff, aliens, genetics, breeding, robots, crafting, research, expeditions, combat, 164 incidents, daily/weekly loop, Extinction Events, DAVE, tutorial, saves, monetisation rules) | Complete | 718 NUnit tests pass (`dotnet test`, about 2 minutes); scripted-player runs of 30 and 100 days |
 | Procedural art (genome-driven creatures, staff, robots, 52 room interiors, 115 icons, items, map, logo, app icon) | Complete | Art tests, and a reviewed HTML gallery |
 | Procedural audio (79 sound effects, 10 music tracks, DAVE/alien/robot voices) | Complete | Synth tests, and WAV dumps |
 | UI: 17 screens + HUD, tutorial coach, settings, accessibility options | Complete | UI tests, and browser play-throughs of the HTML preview host at 1280×720 and 1560×720 |
@@ -20,6 +20,37 @@ are four open-licence fonts (see `docs/ASSET_LICENCES.md`).
 
 **Nothing here has run inside Unity or on a device.** Until the project is opened in Unity, treat rendering,
 audio, input, Android integration and performance on phones as unverified.
+
+### Final production pass (December 2026)
+
+Bugs fixed, each with a regression test:
+
+- **Save-breaking battle crash.** A unit killed by damage over time at the start of its turn crashed the battle,
+  and the save could no longer load. Found by the long scripted-player runs.
+- **Save corruption.** A name cut through the middle of an emoji wrote a save that failed its checksum. Saves now
+  escape it, and renames never cut an emoji in half.
+- **Units in a paused fight.** They could be released, scrapped, mutated, cast in incidents or set loose by a breach.
+  An expedition capture decision could be settled a second time while its fight was pending. A recapture won after the
+  specimen had wandered home pulled it off its new job or expedition.
+- **Tutorial.** Skipping the tutorial during the first capture fight, then winning it, gave two starter goblins.
+- **Economy.** Moving the Command Centre was free.
+- **Switching games.** Screens kept the selections and rename text of the game you came from.
+- **Screens.** Dismissing staff returns to the roster instead of leaving a stale screen behind. Opening a fighter's file opens the
+  right specimen. Item NEW badges clear. The tutorial coach's reward row wraps instead of hiding under Show Me. The
+  expedition map title no longer runs under the legend. Species called "The …" no longer read "the The Goose".
+- **Performance.** Staff morale was quadratic in head count. A game tick on a 60-day save fell from 0.8 ms to 0.16 ms.
+- **Unity host.** Setup now creates the UI PanelSettings asset that a player build needs to draw any UI. Android Back
+  keeps working when targeting API 36.
+
+How it was verified (without Unity):
+
+- All NUnit tests pass.
+- All six browser play-throughs (`tools/playtest/*.js`) are clean at 1280×720 and 1560×720: no exceptions, no
+  console errors, every expectation met.
+- Scripted-player soak runs found no invariant violations and no save round-trip mismatches: 24 runs of 60 days, plus
+  16 "chaos" runs of 40 days that also demolish, move, release, dismiss, scrap, recall and resolve things at random.
+- 20,000 random creatures drew without errors.
+- On a 60-day save, every screen renders in under 1 ms of host-independent work.
 
 ## Repository layout
 
@@ -46,7 +77,7 @@ docs/             systems, balance, content, saves, monetisation/privacy, asset 
 
 ```
 cd dotnet
-dotnet test Area69.Tests                         # 700 tests
+dotnet test Area69.Tests                         # 718 tests
 dotnet run --project Area69.Tools -- sweep 30 3  # pacing table for four play styles over 30 days
 dotnet run --project Area69.Preview -- --port 5069 --fresh   # then open http://localhost:5069/
 node ../tools/playtest/tutorial.js               # needs Playwright + Chromium; screenshots in dotnet/out/shots/
@@ -66,14 +97,24 @@ Set `A69Sandbox=/some/dir` to build into a private folder when several builds ru
 6. **AREA 69 › Build › Debug APK** writes `Builds/Android/area69-debug.apk`. Release AABs need a keystore supplied via
    `A69_KEYSTORE`, `A69_KEYSTORE_PASS`, `A69_KEY_ALIAS` and `A69_KEY_PASS`. Nothing is ever uploaded.
 
-Check these first, riskiest first. They are educated guesses that have never been run:
+Check these first, riskiest first. The Unity host has never been compiled or run, so these are educated guesses:
 
-- The runtime-created PanelSettings with `Resources/UI/Area69Theme.tss` renders anything at all.
-- Fonts load from `Resources/Fonts` as runtime font assets.
-- ScrollView touch-dragging still works alongside tap handling, and TextField styling looks right.
-- Painter2D art quality, anti-aliasing and the frame cost of animated art.
-- Share-card capture to PNG, and the Android MediaStore share intent (API 29+).
-- The VIBRATE permission appears in the merged manifest; IL2CPP stripping is safe with `link.xml` (the save system uses reflection).
+1. **Play target API level.** Setup sets the target SDK to "highest installed". Google Play requires a recent target API
+   for new apps. Check that the Android SDK installed with Unity 2022.3.62f1 meets the current Play requirement. If not,
+   install a newer SDK platform, or move to a newer Unity version, before uploading. This can block release.
+2. **The UI renders at all.** Setup now creates `Assets/Area69/Resources/UI/Area69Panel.asset` (theme, scale with
+   screen size 1280×720, expand). **Commit that asset and its `.meta`** after the first Setup run, then check that
+   **AREA 69 › Validate** passes.
+3. Fonts load from `Resources/Fonts` as runtime font assets.
+4. The Android Back gesture on Android 13+ (including 16). `Editor/AndroidBackKey.cs` adds
+   `android:enableOnBackInvokedCallback="false"` to the generated manifest so Back still reaches the game. Check that it
+   is in the merged manifest and that Back closes modals and screens.
+5. POST_NOTIFICATIONS is requested on Android 13+, and the daily-reward notification arrives.
+6. ScrollView touch-dragging still works alongside tap handling, and TextField styling looks right.
+7. Share-card capture to PNG, and the Android MediaStore share intent (API 29+).
+8. The VIBRATE permission appears in the merged manifest; IL2CPP stripping is safe with `link.xml` (the save system uses reflection).
+9. Painter2D art quality, anti-aliasing and the frame cost of animated art. Very busy art may hit the 65k-vertex mesh limit.
+10. Safe area on notched and punch-hole phones.
 
 ## Outstanding external configuration (owner)
 
@@ -93,11 +134,14 @@ None of this is done, and nothing has been published or activated:
 - The integration polish and Unity-host review passes were cut short by a usage limit. Their edits that compile and
   pass tests are included. These planned items are unfinished:
   - `docs/UNITY_SETUP.md`; the summary is above.
-  - `tools/playtest/full.js`, the whole-game play-through script, is partial.
-  - A render-cost benchmark on late-game saves.
   - A final art-direction pass across all screens.
-- `tools/playtest/tutorial.js` completes the full tutorial and the facility walk-through. It reports one failed expectation:
-  after the tutorial it finds no free two-cell dug space for a Living Quarters. This has not been investigated.
+- Small gaps found in the final pass and left for later, none of which lose progress:
+  - Incidents and breaches can pick a unit that is in a paused fight.
+  - `GiveTreat` and `PostAlien` rely on the UI to refuse some invalid cases; the Core does not check them.
+  - Salvaging crafted items can turn a small profit late in the game.
+  - Loading a save written by a newer version is not refused up front.
+  - Notification times do not adjust for daylight-saving changes.
+  - The dig marker shows only the scrap cost.
 - Balance has been tuned against a scripted player only; real players will differ (`docs/ECONOMY_AND_BALANCE.md`).
 - Scores and saves are local. Checksums catch corruption, not deliberate tampering, and clock changes are mitigated, not
   prevented (`docs/SAVE_SYSTEM.md`).

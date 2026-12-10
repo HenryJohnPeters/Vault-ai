@@ -112,6 +112,51 @@ namespace Area69.Tests
             Assert.AreEqual(a, SaveSystem.Encode(s2, 1, 0));
         }
 
+        [Test]
+        public void ANameCutInHalfAnEmoji_StillLoads_FromAUtf8File()
+        {
+            // 23 letters and an alien emoji (two UTF-16 units): the 24-character limit keeps only the first half of
+            // the pair. The device store writes UTF-8, which has no form for half a pair, so the text read back must
+            // still be the text that was written, or every copy fails its checksum and the facility is lost.
+            // Renames no longer cut a pair (Fmt.ClipName), but a name stored by an earlier build may still end in half of one.
+            var g = Game.New(3, Sim.StartWall, Sim.StartLocal);
+            g.S.facilityName = "Bunker of the Very Brav\U0001F47D".Substring(0, 24);
+            Assert.IsTrue(char.IsHighSurrogate(g.S.facilityName[g.S.facilityName.Length - 1]), "the test needs a name ending in half a pair");
+            g.S.humans[0].memories.Add("Saw \U0001F47D, then \uDC7D and \uD83D alone");
+            var store = new MemorySaveStore();
+            SaveSystem.Save(store, TestKit.Slot, g.S, Sim.StartWall);
+            SaveSystem.Save(store, TestKit.Slot, g.S, Sim.StartWall + 1000);
+            var utf8 = new System.Text.UTF8Encoding(false);                     // what FileSaveStore does on the device
+            foreach (var key in new List<string>(store.Files.Keys)) store.Files[key] = utf8.GetString(utf8.GetBytes(store.Files[key]));
+            var res = SaveSystem.Load(store, TestKit.Slot);
+            Assert.IsNotNull(res.state, string.Join("; ", res.problems));
+            Assert.AreEqual(0, res.problems.Count, string.Join("; ", res.problems));
+            Assert.IsFalse(res.recovered);
+            Assert.AreEqual(g.S.facilityName, res.state.facilityName);
+            Assert.AreEqual(g.S.humans[0].memories[g.S.humans[0].memories.Count - 1], res.state.humans[0].memories[res.state.humans[0].memories.Count - 1]);
+            Assert.AreEqual(SaveSystem.Encode(g.S, 1, 0), SaveSystem.Encode(res.state, 1, 0));
+        }
+
+        [Test]
+        public void Renames_NeverCutAnEmojiInHalf()
+        {
+            var g = Game.New(3, Sim.StartWall, Sim.StartLocal);
+            string alien = "\U0001F47D";
+            g.RenameFacility("Bunker of the Very Brav" + alien);                       // 23 letters + a pair at the 24 limit
+            Assert.AreEqual("Bunker of the Very Brav", g.S.facilityName);
+            g.RenameFacility("Bunker of the Very Bra" + alien + "x");                  // the pair fits exactly
+            Assert.AreEqual("Bunker of the Very Bra" + alien, g.S.facilityName);
+            var person = g.S.humans.Find(x => g.RenameHumanBlocker(x, "Zed") == null);  // anyone but Keith
+            Assert.IsTrue(g.RenameHuman(person, "Abcdefghijklmnopqrstuvw" + alien));
+            Assert.AreEqual("Abcdefghijklmnopqrstuvw", person.name);
+            var specimen = TestKit.AddAlien(g, SpeciesData.All[0].id, 5);
+            g.RenameAlien(specimen, "Sir Honks The Unr" + alien);                     // 17 letters + a pair at the 18 limit
+            Assert.AreEqual("Sir Honks The Unr", specimen.name);
+            foreach (var name in new[] { g.S.facilityName, person.name, specimen.name })
+                for (int i = 0; i < name.Length; i++)
+                    Assert.IsFalse(char.IsHighSurrogate(name[i]) ? i + 1 >= name.Length || !char.IsLowSurrogate(name[i + 1]) : char.IsLowSurrogate(name[i]) && (i == 0 || !char.IsHighSurrogate(name[i - 1])), "half a pair in '" + name + "'");
+        }
+
         // ------------------------------------------------------------------ header and integrity
 
         [Test]

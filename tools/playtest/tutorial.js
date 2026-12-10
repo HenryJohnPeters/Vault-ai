@@ -111,8 +111,26 @@ async function play(width, log) {
     await t.click('info.build.quarters'); await t.shot('11-room-info'); await t.click('btn.info.ok');
     await t.click('card.build.quarters'); await t.shot('12-placing');
     s = await t.state();
-    const cells = []; for (let y = 0; y < s.depth; y++) for (let x = 0; x < 9; x++) cells.push('cell.' + x + '.' + y);
-    const placed = await clickFirstThatChanges(t, cells, st => st.rooms.length);
+    const cellsOf = st => { const c = []; for (let y = 0; y < st.depth; y++) for (let x = 0; x < 9; x++) c.push('cell.' + x + '.' + y); return c; };
+    let placed = await clickFirstThatChanges(t, cellsOf(s), st => st.rooms.length);
+    if (!placed) {
+      // The orientation fills the first two floors. The placing bar must say so and point at the shovel; then do as told.
+      const hint = (await t.page.content()).indexOf('Dig first') >= 0;
+      check(t, hint, 'with no two-cell space left, the placing bar says to dig first');
+      await t.click('btn.mode.done');
+      s = await t.state();
+      const row = s.dug.length;
+      for (const x of [4, 3, 2]) {                    // sink the lift shaft a level, then dig outwards from it, one cell at a time
+        await t.click('btn.dig');
+        await t.click('cell.' + x + '.' + row);
+        await t.clickIf('btn.mode.done');
+        await t.skip(300); await t.calm();
+      }
+      await t.click('btn.build');
+      await t.click('tab.build.infra');
+      await t.click('card.build.quarters');
+      placed = await clickFirstThatChanges(t, cellsOf(await t.state()), st => st.rooms.length);
+    }
     check(t, placed, 'a Living Quarters could be placed on some dug cell');
     await t.clickIf('btn.mode.done');
     await t.shot('13-building');

@@ -165,7 +165,8 @@ namespace Area69.UI
             var buttons = V.Row(null).St(new Style().Margin(0, 10, 0, 0).Al(Align.Center));
             buttons.Add(Kit.Ghost("tut.skip", "Skip", ConfirmSkipTutorial).St(new Style().Pad(14, 4).Font(FontId.Bold, Theme.Fs(17))));
             buttons.Add(V.Spacer());
-            if (step.reward != null && step.reward.Count > 0) buttons.Add(V.Row("row", V.Text("REWARD", "t-cap").St(new Style().Margin(0, 0, 8, 0)), Kit.ResRow(step.reward)).St(new Style().Shrink(1)));
+            // the chips may shrink and wrap: with three rewards they would otherwise run on underneath the button beside them
+            if (step.reward != null && step.reward.Count > 0) buttons.Add(V.Row("row", V.Text("REWARD", "t-cap").St(new Style().Margin(0, 0, 8, 0)), Kit.ResRow(step.reward).St(new Style().Shrink(1))).St(new Style().Shrink(1)));
             if (ack) buttons.Add(Kit.Primary("tut.ok", "Understood", () => { G.AckTutorial(); }, "check").St(new Style().Margin(10, 0, 0, 0)));
             // every panel ends in one obvious button: this one tucks the coach away so the arrow it leaves behind can be seen
             else buttons.Add(Kit.Primary("tut.go", "Show Me", () => { tutCollapsed = true; tutPeek = false; }, "right").St(new Style().Margin(10, 0, 0, 0)));

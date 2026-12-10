@@ -523,34 +523,63 @@ namespace Area69
             return sum / S.humans.Count;
         }
 
-        public float MoraleTarget(Human h)
+        /// <summary>The facility-wide inputs to everybody's morale target, gathered once instead of once per person.</summary>
+        struct MoraleCommon
         {
-            var hm = HumanMods(h);
-            float t = B.moraleBase + Mod("morale") + hm.Get("moraleSelf");
-            float aura = 0, cute = 0;
-            for (int i = 0; i < S.humans.Count; i++) if (S.humans[i].id != h.id) aura += HumanMods(S.humans[i]).Get("aura");
+            public float baseT, aura, cute, floor;
+            public bool noFood, noWater, crowded, dark;
+        }
+
+        MoraleCommon MoraleInputs()
+        {
+            var c = new MoraleCommon();
+            c.baseT = B.moraleBase + Mod("morale");
+            for (int i = 0; i < S.humans.Count; i++) c.aura += HumanMods(S.humans[i]).Get("aura");
+            float cute = 0;
             for (int i = 0; i < S.aliens.Count; i++) cute += AlienStats(S.aliens[i]).Get("cute") * 0.35f;
-            t += Math.Max(-6f, Math.Min(6f, aura)) + Math.Max(-4f, Math.Min(8f, cute));
+            c.cute = Math.Max(-4f, Math.Min(8f, cute));
+            c.noFood = Res("food") <= 0;
+            c.noWater = Res("water") <= 0;
+            c.crowded = S.humans.Count > PopCap();
+            c.dark = PowerFactor() < 0.6f;
+            c.floor = Mod("morale.floor") + 20f;
+            return c;
+        }
+
+        /// <summary>One person's target, given the shared inputs. Everybody else's aura counts: the total less their own.</summary>
+        float MoraleTarget(Human h, UnitStats hm, ref MoraleCommon c, bool onRoster)
+        {
+            float aura = onRoster ? c.aura - hm.Get("aura") : c.aura;
+            float t = c.baseT + hm.Get("moraleSelf");
+            t += Math.Max(-6f, Math.Min(6f, aura)) + c.cute;
             if (h.partner >= 0) t += 4f;
             int friends = 0, rivals = 0;
             foreach (var kv in h.rel) { if (kv.Value >= 40) friends++; else if (kv.Value <= -40) rivals++; }
             t += Math.Min(6, friends * 2) - Math.Min(6, rivals * 2);
-            if (Res("food") <= 0) t -= 22f;
-            if (Res("water") <= 0) t -= 26f;
-            if (S.humans.Count > PopCap()) t -= 10f;
-            if (PowerFactor() < 0.6f) t -= 8f;
+            if (c.noFood) t -= 22f;
+            if (c.noWater) t -= 26f;
+            if (c.crowded) t -= 10f;
+            if (c.dark) t -= 8f;
             if (h.room < 0 && h.busy == "") t -= 3f;      // nobody likes being surplus
-            float floor = Math.Max(Mod("morale.floor") + 20f, hm.Get("moralefloor"));
+            float floor = Math.Max(c.floor, hm.Get("moralefloor"));
             return Math.Max(Math.Max(5f, floor), Math.Min(100f, t));
+        }
+
+        public float MoraleTarget(Human h)
+        {
+            var c = MoraleInputs();
+            return MoraleTarget(h, HumanMods(h), ref c, HumanById(h.id) != null);
         }
 
         void SimulateMorale(double minutes)
         {
             float step = (float)(B.moraleDriftPerMin * minutes);
+            // Runs every frame: the facility-wide sums are taken once here, not once per person (that was quadratic).
+            var c = MoraleInputs();
             for (int i = 0; i < S.humans.Count; i++)
             {
                 var h = S.humans[i];
-                float t = MoraleTarget(h);
+                float t = MoraleTarget(h, HumanMods(h), ref c, true);
                 if (h.morale < t) h.morale = Math.Min(t, h.morale + step);
                 else if (h.morale > t) h.morale = Math.Max(t, h.morale - step);
             }

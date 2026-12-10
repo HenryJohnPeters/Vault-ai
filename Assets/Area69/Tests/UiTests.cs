@@ -632,6 +632,47 @@ namespace Area69.Tests
         }
 
         [Test]
+        public void EnteringAnotherGame_StartsEveryScreenAfresh()
+        {
+            // Two facilities from one seed, so their specimens, staff and rooms share ids: a dossier, a pick or a
+            // half-made plan left open in the first must not turn up in the second (another file, or the next run).
+            var a = TestKit.RichWorld(31); var b = TestKit.RichWorld(31);
+            var p = new Plat(); p.wall = a.wall; p.local = a.local;
+            var app = Boot(p);
+            app.EnterGame(a.g, UiApp.Slots[0], false); Step(app, p);
+            int id = a.S.aliens[0].id;
+            Assert.IsNotNull(b.g.AlienById(id), "the second facility has a specimen with the same id");
+
+            app.OpenSpecimen(id); Step(app, p);
+            Assert.AreEqual("specimens", app.CurrentScreen);
+            Assert.IsNull(Find(app, "spec." + id), "a dossier is open in the first facility");
+            app.OpenBreeding(id); Step(app, p);
+            app.OpenGenetics(id); Step(app, p);
+            app.Reset("expeditions"); Step(app, p);
+            string target = null;
+            for (int i = 0; i < WorldData.Locations.Count && target == null; i++)
+                if (a.g.ExpeditionGate(WorldData.Locations[i].id) == null) target = WorldData.Locations[i].id;
+            Assert.NotNull(target);
+            Assert.IsTrue(Tap(app, p, "loc." + target));
+            Assert.IsTrue(Tap(app, p, "btn.exp.plan"));
+            Assert.IsTrue(Tap(app, p, "btn.squad.best"));
+            Assert.NotNull(Find(app, "btn.exp.send"), "an expedition is being planned in the first facility");
+            Tap(app, p, "nav.facility");
+            app.LeaveGame(); Step(app, p);
+
+            app.EnterGame(b.g, UiApp.Slots[1], false); Step(app, p);
+            Assert.IsTrue(app.Go("specimens")); Step(app, p);
+            Assert.NotNull(Find(app, "spec." + id), "the second facility's specimens open on the roster, not on a dossier picked in the first");
+            Assert.IsTrue(app.Go("expeditions")); Step(app, p);
+            Assert.IsNull(Find(app, "btn.exp.send"), "the second facility's map, not the first facility's half-made plan");
+            Assert.IsTrue(Tap(app, p, "loc." + target));
+            Assert.IsTrue(Tap(app, p, "btn.exp.plan"));
+            Assert.IsTrue(Find(app, "btn.exp.send").disabled, "a fresh plan has nobody on it: the first facility's squad picks do not carry over");
+            Assert.IsFalse(app.HatchShowing); Assert.IsFalse(app.RevealShowing);
+            Validate(app, "second facility");
+        }
+
+        [Test]
         public void PauseSavesAndResumeReportsTheAbsence()
         {
             var p = new Plat();
@@ -681,6 +722,33 @@ namespace Area69.Tests
             Step(app, p);
             Assert.IsTrue(Tap(app, p, "btn.delete.yes"));
             Assert.IsFalse(SaveSystem.SlotExists(p.store, UiApp.Slots[0]));
+        }
+
+        [Test]
+        public void TheRenameBoxBelongsToTheFacilityThatIsOpen()
+        {
+            var p = new Plat();
+            var app = NewGame(p, true);
+            string first = app.G.S.facilityName;
+            app.Reset("settings"); Step(app, p);
+            Assert.IsTrue(Tap(app, p, "tab.settings.files"));
+            Assert.AreEqual(first, Find(app, "input.rename").text);
+            app.SaveNow();
+            app.LeaveGame();
+            Step(app, p);
+
+            // another file: its own name in the box, and nothing to rename until something is typed
+            app.StartNewGame(UiApp.Slots[1], "Second Site", "standard");
+            app.G.SkipTutorial();
+            Step(app, p);
+            string second = app.G.S.facilityName;
+            Assert.AreNotEqual(first, second);
+            app.Reset("settings"); Step(app, p);
+            Assert.IsTrue(Tap(app, p, "tab.settings.files"));
+            Assert.AreEqual(second, Find(app, "input.rename").text, "not the previous facility's name");
+            Assert.IsTrue(Find(app, "btn.rename").disabled);
+            Tap(app, p, "btn.rename");
+            Assert.AreEqual(second, app.G.S.facilityName);
         }
     }
 }

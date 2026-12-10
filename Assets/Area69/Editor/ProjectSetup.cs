@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using Area69.Unity;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
 
 namespace Area69.EditorTools
 {
@@ -20,13 +22,16 @@ namespace Area69.EditorTools
     {
         public const string ScenePath = "Assets/Area69/Scenes/Main.unity";
         public const string IconPath = "Assets/Area69/Branding/icon-512.png";
+        /// <summary>Loaded at runtime as Resources/UI/Area69Panel (Area69Boot.PanelResource).</summary>
+        public const string PanelPath = "Assets/Area69/Resources/UI/Area69Panel.asset";
+        public const string ThemePath = "Assets/Area69/Resources/UI/Area69Theme.tss";
         /// <summary>PLACEHOLDER - the owner must confirm the final application id before the first store upload (it can never change afterwards).</summary>
         public const string PlaceholderAppId = "com.area69studios.area69";
         public const string PlaceholderCompany = "Area 69 Studios";
         public const string ProductName = "AREA 69";
         public const string Armv7Pref = "Area69.IncludeArmv7";
 
-        const int SetupVersion = 1;
+        const int SetupVersion = 2;         // 2: creates the UI panel settings asset
         const string MarkerPath = "ProjectSettings/Area69Setup.txt";
 
         [InitializeOnLoadMethod]
@@ -54,6 +59,7 @@ namespace Area69.EditorTools
             var log = new List<string>();
             Step(log, "Main scene", EnsureScene);
             Step(log, "Build settings", EnsureBuildScene);
+            Step(log, "UI panel settings", EnsurePanel);
             Step(log, "Identity", () => Identity(fromMenu));
             Step(log, "Orientation", Orientation);
             Step(log, "Android player", AndroidPlayer);
@@ -148,6 +154,54 @@ namespace Area69.EditorTools
             scenes.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
             EditorBuildSettings.scenes = scenes.ToArray();
             return "Main.unity is scene 0";
+        }
+
+        /// <summary>
+        /// The PanelSettings asset Area69Boot copies at runtime (Resources/UI/Area69Panel). It has to exist as an
+        /// asset: the serialized references a PanelSettings asset holds to UI Toolkit's runtime shaders are what
+        /// put those shaders into a player build. Without it the game falls back to a PanelSettings made in code,
+        /// which can leave a device with no UI at all.
+        /// </summary>
+        static string EnsurePanel()
+        {
+            var theme = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(ThemePath);
+            var panel = AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelPath);
+            string note;
+            if (panel == null)
+            {
+                if (File.Exists(PanelPath)) throw new Exception(PanelPath + " exists but is not a PanelSettings asset. Delete it and run AREA 69/Setup Project again.");
+                Directory.CreateDirectory(Path.GetDirectoryName(PanelPath));
+                panel = ScriptableObject.CreateInstance<PanelSettings>();
+                panel.themeStyleSheet = theme;
+                panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+                panel.referenceResolution = new Vector2Int(Area69Boot.MinCanvasWidth, Area69Boot.CanvasHeight);
+                panel.screenMatchMode = PanelScreenMatchMode.Expand;
+                panel.clearColor = false;
+                AssetDatabase.CreateAsset(panel, PanelPath);
+                note = "created " + PanelPath;
+            }
+            else
+            {
+                note = "exists";
+                if (theme != null && panel.themeStyleSheet != theme)
+                {
+                    panel.themeStyleSheet = theme;
+                    EditorUtility.SetDirty(panel);
+                    note = "theme re-assigned";
+                }
+            }
+            if (theme == null) note += "; WARNING: no ThemeStyleSheet at " + ThemePath;
+
+            // diagnostic only: an asset without these references would not carry the UI shaders into a build
+            try
+            {
+                var so = new SerializedObject(panel);
+                SerializedProperty shader = so.FindProperty("m_RuntimeShader");
+                if (shader != null && shader.objectReferenceValue == null)
+                    note += "; WARNING: the asset has no reference to UI Toolkit's runtime shader (check the UI renders in a device build)";
+            }
+            catch (Exception) { }
+            return note;
         }
 
         // ------------------------------------------------------------------ player settings

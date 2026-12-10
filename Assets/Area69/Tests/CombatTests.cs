@@ -235,6 +235,33 @@ namespace Area69.Tests
             Assert.Greater(wins, 20); Assert.Greater(losses, 20); Assert.Greater(timeouts, 0);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void APoisonTickThatKills_ThenIsRevived_DoesNotTickTheClearedStatuses(bool byMedic)
+        {
+            // Regression: a damage-over-time tick that dropped a unit to 0 called OnDeath, whose revive (the unit's
+            // own "Back In A Minute", or a medic's) clears every status; the tick loop then went on indexing the
+            // emptied list and threw, on every Tick of the game when it happened inside an expedition encounter.
+            var b = new Battle(5) { kind = "patrol" };
+            var hero = Dummy("Hero", 0, 0, 100);
+            hero.spd = 60; hero.hp = 1;
+            if (!byMedic) hero.abilities.Add("illbeback");
+            hero.st.Add(new StatusInst { id = "poison", turns = 3, val = 0.05f });
+            hero.st.Add(new StatusInst { id = "burn", turns = 3, val = 0.05f });       // ticks first (the list is walked from the end) and kills
+            b.Add(hero);
+            if (byMedic) { var medic = Dummy("Medic", 0, 1); medic.spd = 1; medic.mods.Add("reviveally", 1f); b.Add(medic); }
+            b.Add(Dummy("Foe", 1, 0, 400, 1));
+            b.Begin();
+            Fighter f = null;
+            Assert.DoesNotThrow(() => f = b.Next());
+            Assert.AreSame(hero, f, "the revived unit still takes its turn");
+            Assert.IsTrue(hero.Alive);
+            Assert.AreEqual(0, hero.st.Count, "the revive cleared the statuses");
+            Assert.IsTrue(b.events.Exists(e => e.type == "revive" && e.dst == hero.idx));
+            b.AutoAct(f);
+            Drive(b, "after the revive");
+        }
+
         [Test]
         public void EveryAbility_CanBeUsed_WithoutBreakingTheRules()
         {
@@ -847,6 +874,129 @@ namespace Area69.Tests
             Assert.IsNotNull(g.AlienById(a.id));
         }
 
+        [Test]
+        public void ARecaptureWonAfterTheSpecimenWanderedHome_LeavesItsNewJobAlone()
+        {
+            // The player starts a recapture, leaves the fight pending, the specimen wanders home on its own and goes
+            // into the genetics lab; winning the old fight afterwards must not free it from the tank.
+            var sim = World(54);
+            var g = sim.g;
+            var a = g.S.aliens[g.S.aliens.Count - 1];
+            var squad = Squad(g);
+            squad.Remove(Game.Ref(a));
+            g.Breach(a);
+            Assert.IsTrue(g.RecaptureBattle(a, squad));
+            a.looseUntil = g.S.clock;
+            sim.Jump(60);
+            Assert.AreEqual("", a.busy, "it wandered home by itself");
+            CatalystDef c = null;
+            foreach (var x in GeneData.Catalysts) if (x.instab > 0) { c = x; break; }
+            g.S.stock[c.id] = 3; g.S.res["dna"] = 1000; a.instability = 0; a.injuredUntil = 0;
+            var j = g.StartMutation(a, c.id);
+            Assert.IsNotNull(j);
+            MakeEnemiesFeeble(g.ActiveBattle);
+            g.ActiveBattle.Run(true);
+            Assert.IsNotNull(g.FinishBattle());
+            Assert.AreEqual("job:" + j.id, a.busy, "still in the tank");
+            Assert.IsFalse(g.ReleaseAlien(a));
+            Assert.IsNull(g.StartMutation(a, c.id), "no second experiment on the same specimen");
+            Assert.AreEqual("", TestKit.Report(TestKit.Violations(g)));
+        }
+
+        [Test]
+        public void UnitsInAPendingFight_CannotBeReleasedScrappedOrMutated()
+        {
+            var sim = World(55);
+            var g = sim.g;
+            var a = g.S.aliens[0];
+            var r = g.S.robots[0];
+            a.busy = ""; a.injuredUntil = 0; a.favourite = false; a.instability = 0;
+            r.busy = ""; r.favourite = false;
+            var squad = new List<string> { Game.Ref(a), Game.Ref(r) };
+            Assert.IsNotNull(g.StartBattle("patrol", "", squad));
+            Assert.IsNotNull(g.ReleaseBlocker(a));
+            Assert.IsFalse(g.ReleaseAlien(a), "ReleaseBlocker says no, so ReleaseAlien must too");
+            Assert.IsNotNull(g.AlienById(a.id));
+            Assert.IsNotNull(g.ScrapBlocker(r));
+            Assert.IsFalse(g.ScrapRobot(r), "ScrapBlocker says no, so ScrapRobot must too");
+            Assert.IsTrue(g.S.robots.Contains(r));
+            CatalystDef c = null;
+            foreach (var x in GeneData.Catalysts) if (x.instab > 0) { c = x; break; }
+            g.S.stock[c.id] = 3; g.S.res["dna"] = 1000;
+            StringAssert.Contains("isn't available", g.PreviewMutation(a, c.id).blocker);
+            Assert.IsNull(g.StartMutation(a, c.id));
+            Assert.AreEqual("", TestKit.Report(TestKit.Violations(g)));
+            g.AutoResolve();
+            Assert.IsNull(g.S.battle);
+            a.injuredUntil = 0;
+            Assert.IsNull(g.ReleaseBlocker(a));
+            Assert.IsTrue(g.ReleaseAlien(a), "free to go once the fight is over");
+            Assert.IsNull(g.ScrapBlocker(r));
+            Assert.IsTrue(g.ScrapRobot(r));
+        }
+
+        [Test]
+        public void UnitsInAPendingFight_AreNeverCastInIncidents_OrSetLoose()
+        {
+            // Away-time incidents, chained events and instability breaches can all happen while a fight is paused.
+            // None of them may pick a fighter: an incident could injure or kill one mid-battle, and a breach would
+            // leave a specimen loose while it is still in the squad.
+            var sim = World(56);
+            var g = sim.g;
+            var squad = Squad(g);
+            Assert.IsNotNull(g.StartBattle("patrol", "", squad));
+            Alien fighter = null;
+            foreach (var r in squad) { var x = g.AlienRef(r); if (x != null) { fighter = x; break; } }
+            Assert.IsNotNull(fighter, "the squad should include a specimen");
+            fighter.instability = 100;
+            g.Breach(fighter);
+            Assert.AreEqual("", fighter.busy, "a specimen in a paused fight stays in its cell");
+
+            int fired = 0;
+            foreach (var e in ContentRegistry.Events)
+            {
+                var inc = g.FireEvent(e.id);
+                if (inc == null) continue;
+                fired++;
+                foreach (var kv in inc.cast)
+                    CollectionAssert.DoesNotContain(squad, kv.Value, e.id + " cast a unit that is in a paused fight as " + kv.Key);
+            }
+            Assert.Greater(fired, 20, "most incidents should still find someone else to happen to");
+        }
+
+        [Test]
+        public void ARecaptureFightLeftPaused_DoesNotPullTheSpecimenOffAnExpedition()
+        {
+            // Regression: the Director steps away from a recapture fight, the specimen wanders home on its own and is
+            // sent on an expedition; winning the paused fight then "returned it home" and wiped its expedition marker,
+            // so it looked free (could be sent out twice, released or posted) while still in the expedition's squad.
+            var sim = World(54);
+            var g = sim.g;
+            var a = g.S.aliens[g.S.aliens.Count - 1];
+            var squad = Squad(g);
+            squad.Remove(Game.Ref(a));
+            g.Breach(a);
+            Assert.AreEqual("loose", a.busy);
+            Assert.IsTrue(g.RecaptureBattle(a, squad));
+            var b = g.ActiveBattle;                                  // ...and the Director steps away from it
+            a.looseUntil = g.S.clock;
+            sim.Run(60, 10);
+            Assert.AreEqual("", a.busy, "it came home by itself");
+            Assert.IsNotNull(g.S.battle, "the fight is still waiting");
+            LocDef easy = null; foreach (var l in WorldData.Locations) if (easy == null || l.danger < easy.danger) easy = l;
+            g.HealUnit(Game.Ref(a));
+            var e = g.SendExpedition(easy.id, new List<string> { Game.Ref(a) }, 0, "scavenge", "balanced");
+            Assert.IsNotNull(e, "the specimen is home and free to go out");
+            Assert.AreEqual("exp:" + e.id, a.busy);
+
+            MakeEnemiesFeeble(b);
+            b.Run(true);
+            var o = g.FinishBattle();
+            Assert.IsTrue(o.won);
+            Assert.AreEqual("exp:" + e.id, a.busy, "still out on the expedition");
+            Assert.AreEqual("", TestKit.Report(TestKit.Violations(g)));
+        }
+
         // ------------------------------------------------------------------ capture rules
 
         /// <summary>A returned expedition with a single decision waiting, as the expedition system would leave it.</summary>
@@ -996,6 +1146,38 @@ namespace Area69.Tests
                 Assert.IsTrue(e.report.decisions[0].resolved);
                 foreach (string u in e.squad) { var h = g.HumanRef(u); if (h != null) h.injuredUntil = 0; var al = g.AlienRef(u); if (al != null) al.injuredUntil = 0; var r = g.RobotRef(u); if (r != null) r.injuredUntil = 0; }
             }
+        }
+
+        [Test]
+        public void AWrestlingMatchInProgress_LocksTheOtherOptions_SoTheSpecimenIsNotPaidTwice()
+        {
+            // Regression: "Step Away" from the capture fight, take the sample (or throw a net) from the report, then go
+            // back and win the fight: the decision paid DNA (or a specimen) and then a second specimen.
+            var g = World(64).g;
+            string loc = WorldData.Locations[0].id;
+            var sp = SpeciesData.All[2];
+            var e = FakeReturn(g, loc, "capture", sp.id, 12);
+            g.S.stock["net"] = 3;
+            Assert.AreEqual("battle", g.ResolveDecision(e, 0, 1));
+            for (int opt = 0; opt < 3; opt++) Assert.IsNotNull(g.DecisionBlocker(e, 0, opt), "option " + opt + " while the fight is on");
+            double dna = g.Res("dna"); int aliens = g.S.aliens.Count;
+            Assert.IsNull(g.ResolveDecision(e, 0, 2)); Assert.IsNull(g.ResolveDecision(e, 0, 0));
+            Assert.AreEqual(dna, g.Res("dna"), 1e-9); Assert.AreEqual(3, g.Stock("net"));
+            Assert.IsFalse(e.report.decisions[0].resolved);
+            MakeEnemiesFeeble(g.ActiveBattle); g.ActiveBattle.Run(true);
+            var o = g.FinishBattle();
+            Assert.IsTrue(o.won); Assert.AreEqual(aliens + 1, g.S.aliens.Count);
+            Assert.IsTrue(e.report.decisions[0].resolved);
+
+            // A decision already settled behind the fight's back (as an older build allowed) is not paid again by it.
+            var e2 = FakeReturn(g, loc, "capture", sp.id, 13);
+            Assert.AreEqual("battle", g.ResolveDecision(e2, 0, 1));
+            e2.report.decisions[0].resolved = true; e2.report.decisions[0].outcome = "Sampled.";
+            MakeEnemiesFeeble(g.ActiveBattle); g.ActiveBattle.Run(true);
+            aliens = g.S.aliens.Count;
+            g.FinishBattle();
+            Assert.AreEqual(aliens, g.S.aliens.Count);
+            Assert.AreEqual("Sampled.", e2.report.decisions[0].outcome);
         }
 
         [Test]

@@ -132,20 +132,25 @@ namespace Area69
         public void SkipTutorial()
         {
             int captureStep = Tutorial.Steps.FindIndex(s => s.id == "capture");
-            bool goblinOwed = S.tutorial <= captureStep && S.aliens.Count == 0 && Stat("captures") < 1;
+            // Skipped in the middle of the goblin fight: that fight still decides (FinishTutorialBattle), so the goblin
+            // is not owed twice.
+            bool fighting = S.battle != null && S.battle.kind == "tutorial";
+            bool goblinOwed = !fighting && S.tutorial <= captureStep && S.aliens.Count == 0 && Stat("captures") < 1;
             while (!TutorialDone) { Grant(Tutorial.Steps[S.tutorial].reward, true); S.tutorial++; }
             var reactor = RoomOfDef("reactor");
             if (reactor != null && reactor.state == "damaged" && !JobInRoom(reactor.id, "repair")) FinishRepairRoom(reactor);
-            if (goblinOwed)
-            {
-                // Its own seed, so being owed a goblin does not disturb the facility's random stream.
-                S.arrivals.Add(new PendingArrival { species = "goblin", level = 1, origin = "the vents", seed = Rng.Mix(S.seed, 0x60B11Eu), note = "tutorial" });
-                AddLog("dave", "Orientation skipped. One item you missed: something in the vents is eating the Wi-Fi. Build Alien Containment and it will move in by itself.");
-            }
+            if (goblinOwed) OweStarterGoblin();
             Touch();
             DeliverArrivals();
             Emit("tutorial", "done");
             Emit("save", "tutorial");
+        }
+
+        void OweStarterGoblin()
+        {
+            // Its own seed, so being owed a goblin does not disturb the facility's random stream.
+            S.arrivals.Add(new PendingArrival { species = "goblin", level = 1, origin = "the vents", seed = Rng.Mix(S.seed, 0x60B11Eu), note = "tutorial" });
+            AddLog("dave", "Orientation skipped. One item you missed: something in the vents is eating the Wi-Fi. Build Alien Containment and it will move in by itself.");
         }
 
         /// <summary>Specimens owed to the facility that are waiting for a containment cell (see <see cref="SkipTutorial"/>).</summary>
@@ -178,14 +183,14 @@ namespace Area69
                 if (owed.note == "tutorial")
                 {
                     AddStat("captures");
-                    AddLog("discovery", "The thing that was eating the Wi-Fi has moved into the new containment cell of its own accord. The staff have named it " + a.name + ". It is a " + species + ".");
-                    if (!quiet) { Toast(a.name + " the " + species + " has moved into containment.", "good"); Sfx("capture"); }
+                    AddLog("discovery", "The thing that was eating the Wi-Fi has moved into the new containment cell of its own accord. The staff have named it " + a.name + ". It is " + Fmt.WithA(species) + ".");
+                    if (!quiet) { Toast(a.name + " " + Fmt.WithThe(species) + " has moved into containment.", "good"); Sfx("capture"); }
                     Dave("capture_success", "a", a.name, "species", species);
                 }
                 else
                 {
                     AddLog("discovery", a.name + " (" + species + ") has been admitted to containment.");
-                    if (!quiet) Toast(a.name + " the " + species + " has arrived.", "good");
+                    if (!quiet) Toast(a.name + " " + Fmt.WithThe(species) + " has arrived.", "good");
                 }
                 Emit("save", "arrival");
             }
@@ -198,6 +203,14 @@ namespace Area69
                 // No penalty and no injuries: the goblin simply laughs at everyone and the player can try again.
                 for (int i = 0; i < S.battle.squad.Count; i++) HealUnit(S.battle.squad[i]);
                 o.headline = "It Got Away";
+                if (TutorialDone)
+                {
+                    // The orientation was skipped during this fight, so there is no rematch: the goblin is owed, as
+                    // SkipTutorial would have owed it, and moves in by itself.
+                    if (S.aliens.Count == 0 && Stat("captures") < 1) { OweStarterGoblin(); DeliverArrivals(); }
+                    o.lines.Add("The goblin escaped back into the vents, giggling. It will come back by itself and move into Alien Containment once there is a cell for it.");
+                    return;
+                }
                 o.lines.Add("The goblin escaped back into the vents, giggling. Nobody was hurt except professionally. Try again.");
                 return;
             }

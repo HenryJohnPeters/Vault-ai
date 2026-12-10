@@ -50,7 +50,7 @@ namespace Area69.UI
                     ExpeditionTeams(panelW, bodyH)).St(new Style().Grow(1).Shrink(1).Basis(0)),
                 Kit.InfoDot("btn.exp.help", "How Expeditions Work",
                     "Pick a place on the map, read its file, then assemble a squad. The squad eats on the way, so food and water are packed up front. "
-                    + "Teams cannot be recalled: the radio has only worked one way since Keith 'fixed' it. When they return, read the report, make any decisions it asks for and claim the haul."));
+                    + "A team in the field can be called home early from its log, bringing back only what it has found so far. When they return, read the report, make any decisions it asks for and claim the haul."));
         }
 
         // ------------------------------------------------------------------ the map
@@ -95,10 +95,12 @@ namespace Area69.UI
                 map.Add(marker);
             }
 
+            // the hint only fits beside the legend on a wide map; on a narrow one the legend would cover it
+            bool roomForHint = mapW >= 960f * Theme.TextScale;
             map.Add(V.Row(null,
                 Kit.Icon("map", 20, Theme.Hazard).St(new Style().Margin(0, 0, 8, 0)),
                 V.Text("OPERATIONS MAP", "t-cap c-hazard"),
-                V.Text("TAP A LOCATION FOR ITS FILE", "t-cap").St(new Style().Margin(12, 0, 0, 0)))
+                roomForHint ? V.Text("TAP A LOCATION FOR ITS FILE", "t-cap").St(new Style().Margin(12, 0, 0, 0)) : null)
                 .Key("map.title").St(new Style().Abs(12, 10, null, null).Al(Align.Center).Bg(Theme.Bg0.A(0.86f)).Radius(8).Pad(10, 5)));
 
             var legend = V.Row(null).Key("map.legend").St(new Style().Abs(null, 10, 12, null).Al(Align.Center).Bg(Theme.Bg0.A(0.86f)).Radius(8).Pad(10, 5));

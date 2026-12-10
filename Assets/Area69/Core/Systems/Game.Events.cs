@@ -58,6 +58,7 @@ namespace Area69
         bool HumanFits(Human h, CastReq q)
         {
             if (h.busy.StartsWith("exp")) return false;
+            if (InFight(Ref(h))) return false;          // mid-battle: an incident must not injure or move a fighter
             if (q.named && !IsKeith(h)) return false;
             if (q.trait != "" && !h.traits.Contains(q.trait)) return false;
             if (q.notTrait != "" && h.traits.Contains(q.notTrait)) return false;
@@ -68,7 +69,7 @@ namespace Area69
 
         bool AlienFits(Alien a, CastReq q)
         {
-            if (a.busy != "") return false;
+            if (a.busy != "" || InFight(Ref(a))) return false;
             if (q.species != "" && a.species != q.species && a.species2 != q.species) return false;
             if (q.gene != "" && !Expresses(a, q.gene)) return false;
             if (q.persona != "" && a.persona != q.persona) return false;
@@ -82,7 +83,7 @@ namespace Area69
 
         bool RobotFits(Robot r, CastReq q)
         {
-            if (r.busy != "") return false;
+            if (r.busy != "" || InFight(Ref(r))) return false;
             if (q.model != "" && r.model != q.model) return false;
             if (q.room != "") { var room = RoomById(r.room); if (room == null || room.def != q.room) return false; }
             return true;

@@ -9,6 +9,7 @@ namespace Area69.UI
     {
         string settingsTab = "sound";
         string renameText;
+        Game renameFor;                     // the game the draft belongs to: another file starts from its own name
 
         static readonly string[] settingsTabs = { "sound", "display", "notify", "privacy", "files", "about" };
         static readonly string[] settingsLabels = { "Sound & Feel", "Display & Access", "Notifications", "Privacy & Purchases", "Facility & Files", "Credits" };
@@ -134,7 +135,7 @@ namespace Area69.UI
             var col = V.Box(null);
             if (G != null)
             {
-                if (renameText == null) renameText = G.S.facilityName;
+                if (renameText == null || renameFor != G) { renameText = G.S.facilityName; renameFor = G; }
                 bool changed = renameText.Trim().Length > 0 && renameText.Trim() != G.S.facilityName;
                 col.Add(Kit.Section("This facility"));
                 col.Add(V.Row("row",

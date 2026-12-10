@@ -366,7 +366,7 @@ namespace Area69
         {
             name = (name ?? "").Trim();
             if (name.Length == 0) return;
-            if (name.Length > 18) name = name.Substring(0, 18);
+            name = Fmt.ClipName(name, 18);
             a.name = name;
             Touch();
         }
@@ -533,7 +533,7 @@ namespace Area69
         /// <summary>The specimen gets out. It is never lost: it can be lured, recaptured, or it wanders home.</summary>
         public void Breach(Alien a)
         {
-            if (a == null || a.busy != "") return;
+            if (a == null || a.busy != "" || InFight(Ref(a))) return;     // a specimen in a paused fight stays put
             if (quiet)
             {
                 // While the player is away: at most one escape, no damage, and it comes home on its own.
@@ -567,7 +567,9 @@ namespace Area69
 
         void ReturnHome(Alien a, string logLine)
         {
-            a.busy = "";
+            // Only a loose specimen is freed: a recapture battle can finish after it has already wandered home and
+            // been put to work, and that job's busy marker must survive.
+            if (a.busy == "loose") a.busy = "";
             a.looseUntil = 0;
             if (RoomById(a.room) == null) a.room = EmptiestContainment();
             if (logLine != null) AddLog("good", logLine);
@@ -596,6 +598,7 @@ namespace Area69
         {
             if (a == null || a.busy != "" || a.favourite) return false;
             if (!S.aliens.Contains(a)) return false;      // already released (stale reference): no second DNA sample
+            if (InFight(Ref(a))) return false;            // still in a pending battle's squad (see ReleaseBlocker)
             if (a.work >= 0) PostAlien(a.id, -1);
             S.xpFrac.Remove(Ref(a));
             ReleaseItemsOf(Ref(a));
