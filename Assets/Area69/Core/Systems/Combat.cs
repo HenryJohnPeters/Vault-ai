@@ -408,7 +408,9 @@ namespace Area69
                     if (f.boss) d *= 0.4f;
                     f.hp = Math.Max(0, f.hp - d); f.taken += d;
                     Ev("dot", null, f, d, "", s.id);
-                    if (f.hp <= 0) OnDeath(null, f);
+                    // Death (or a revive, which clears every status) empties f.st: nothing is left to tick, and
+                    // carrying on down the old indices would read past the end of the list.
+                    if (f.hp <= 0) { OnDeath(null, f); break; }
                 }
                 else if (s.id == "regen") Heal(null, f, f.maxHp * (s.val > 0 ? s.val : 0.06f), "");
             }
