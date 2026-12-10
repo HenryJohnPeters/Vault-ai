@@ -36,7 +36,7 @@ namespace Area69.Art
         /// One letter. x/top/capH in the caller's units; lw is the outline width in the caller's units.
         /// pass 0 = drop shadow, pass 1 = the letter. look = pupil offset (unit vector-ish) for the digits.
         /// </summary>
-        static void Letter(Painter p, char ch, float x, float top, float capH, float rot, Col fill, Col hole, float lw, int pass, float lookX, float lookY, float lid)
+        static void Letter(Painter p, char ch, float x, float top, float capH, float rot, Col fill, Col hole, float lw, int pass, float lookX, float lookY, float lid, float gloss = 0f, Col rim = default(Col))
         {
             float k = capH / 140f, l = lw / k;
             bool digit = ch == '6' || ch == '9', flip = ch == '9';
@@ -49,7 +49,11 @@ namespace Area69.Art
             if (pass == 0) { p.Stroke(Col.Hex(0x06090c, 0.55f), 2 * l); p.Fill(Col.Hex(0x06090c, 0.55f)); p.Restore(); return; }
             p.Stroke(ol, 2 * l); p.Fill(fill.Dark(0.26f));
             // the face of the letter sits up and to the left of its own shadow side
-            p.Save(); p.Translate(-3.2f * sg, -4.2f * sg); p.Begin(); GlyphPath(p, ch); p.Fill(fill); p.Restore();
+            p.Save(); p.Translate(-3.2f * sg, -4.2f * sg); p.Begin(); GlyphPath(p, ch); p.Fill(fill);
+            // enamel catching the light along its top-left edges, and the beam's light on the side that faces it
+            if (gloss > 0) { p.Begin(); GlossPath(p, ch, flip); p.Stroke(Col.White.A(0.46f * gloss), 6.5f, true); }
+            if (rim.a > 0 && digit) { p.Begin(); p.AddArc(50, 92, 42, flip ? -30 : -52, flip ? 36 : 28); p.Stroke(rim, 5f, true); }
+            p.Restore();
             if (ch == 'A') { p.D("M43 84 L50 46 L57 84 Z"); p.Paint(hole, ol, l); }
             else if (ch == 'R') { p.D("M31 26 H54 Q69 26 69 44 Q69 62 54 62 H31 Z"); p.Paint(hole, ol, l); }
             else if (digit)
@@ -71,6 +75,21 @@ namespace Area69.Art
             p.Restore();
         }
 
+        /// <summary>The lit edges of a glyph, a few units inside its outline (light comes from the top left).</summary>
+        static void GlossPath(Painter p, char ch, bool flip)
+        {
+            switch (ch)
+            {
+                case 'A': p.MoveTo(10, 124); p.LineTo(34, 9); p.LineTo(62, 9); break;
+                case 'R': p.MoveTo(8, 126); p.LineTo(8, 8); p.LineTo(56, 8); break;
+                case 'E': p.MoveTo(8, 126); p.LineTo(8, 8); p.LineTo(88, 8); break;
+                default:
+                    if (!flip) { p.MoveTo(10, 98); p.CubicTo(10, 48, 38, 12, 76, 8); }   // down the back of the 6
+                    else p.AddArc(50, 92, 39, 36, 100);                                  // over the crown of the 9 (it is upside down)
+                    break;
+            }
+        }
+
         static void Stripes(Painter p, float x, float y, float w, float h, Col a, Col b, float step)
         {
             p.Rect(x, y, w, h, a);
@@ -90,9 +109,16 @@ namespace Area69.Art
             p.Begin(); p.AddCircle(-rx * 0.08f, -ry * 0.5f - rx * 0.1f, rx * 0.05f); p.AddCircle(rx * 0.08f, -ry * 0.5f - rx * 0.1f, rx * 0.05f); p.Fill(Col.White);
             p.Begin(); p.AddArc(0, -ry * 0.5f, rx * 0.33f, 200, 250); p.Stroke(Col.White.A(0.8f), lw * 0.7f);
             p.Ellipse(0, 0, rx, ry, Col.Hex(0x8c99a3), Ink, lw);
+            // the hull's underside, in its own shadow
+            p.Save(); p.Scale(1, ry / rx); p.Begin(); p.AddSector(0, 0, rx * 0.96f, 12, 168); p.Fill(Col.Hex(0x1a2630, 0.34f)); p.Restore();
             p.Ellipse(0, -ry * 0.28f, rx * 0.88f, ry * 0.56f, Col.Hex(0xcfd8dd));
+            p.Ellipse(-rx * 0.18f, -ry * 0.4f, rx * 0.5f, ry * 0.16f, Col.White.A(0.55f));
             int on = (int)Math.Floor(t * 3);
             for (int i = -2; i <= 2; i++) p.Circle(i * rx * 0.36f, ry * 0.34f - Math.Abs(i) * ry * 0.12f, rx * 0.075f, ((i + on) % 2 == 0) ? Ak.Hazard : Col.Hex(0xff8a3d), Ink, lw * 0.5f);
+            // a glint on each lamp
+            p.Begin();
+            for (int i = -2; i <= 2; i++) p.AddCircle(i * rx * 0.36f - rx * 0.025f, ry * 0.34f - Math.Abs(i) * ry * 0.12f - rx * 0.025f, rx * 0.028f);
+            p.Fill(Col.White.A(0.85f));
             p.Restore();
         }
 
@@ -109,6 +135,9 @@ namespace Area69.Art
             p.Begin(); p.AddRoundPoly(22, 16, 22, 626, 14, 622, 288, 12, 284); p.Fill(Col.Hex(0x06090c, 0.45f));
             p.Begin(); p.AddRoundPoly(22, 12, 14, 622, 6, 618, 280, 8, 276); p.Stroke(Ink, 15); p.Stroke(Ak.Hazard, 8); p.Fill(Plate);
             p.Begin(); p.AddRoundPoly(14, 26, 27, 608, 20, 605, 226, 24, 224); p.Fill(PlateD);
+            // light falls on the sign from above; the recess is darker at its edges
+            p.Glow(320, 80, 290, 100, Col.Hex(0x3d6670, 0.3f), 6, 1.6f);
+            p.Begin(); p.AddPoly(40, 26, 210, 24, 150, 226, 40, 224); p.Fill(Col.White.A(0.028f));
             // stars, and things that are not stars
             p.Begin(); float[] st = { 60, 52, 2.2f, 326, 44, 1.8f, 372, 86, 2.4f, 96, 96, 1.6f, 590, 44, 2, 342, 152, 1.6f, 44, 150, 1.8f };
             for (int i = 0; i < st.Length; i += 3) p.AddCircle(st[i], st[i + 1], st[i + 2]);
@@ -117,8 +146,8 @@ namespace Area69.Art
 
             // saucer and its beam
             float sx = 196 + 54 * Ak.Wave(t, 7f), sy = 70 + 3 * Ak.Wave(t, 2.2f);
-            p.Begin(); p.AddPoly(sx - 22, sy + 8, sx + 22, sy + 8, sx + 96, 226, sx - 96, 226); p.Fill(Ak.Glow.A(0.13f));
-            p.Begin(); p.AddPoly(sx - 12, sy + 8, sx + 12, sy + 8, sx + 50, 226, sx - 50, 226); p.Fill(Ak.Glow.A(0.12f));
+            p.Beams(new[] { sx }, sy + 8, 226, 22, 96, Ak.Glow.A(0.27f), 4, 1.2f);
+            p.Glow(sx, 228, 120, 18, Ak.Glow.A(0.3f), 3, 1.3f);
 
             // hazard strip
             Stripes(p, 26, 236, 588, 26, Ak.Hazard, Ak.HazardDark, 34);
@@ -135,9 +164,9 @@ namespace Area69.Art
             for (int pass = 0; pass < 2; pass++)
             {
                 p.Save(); if (pass == 0) p.Translate(7, 8);
-                for (int i = 0; i < word.Length; i++) Letter(p, word[i], x0 + i * adv, 226 - cap + dy[i] - 6, cap, rot[i], Ak.Paper, PlateD, 5f, pass, 0, 0, 0);
-                Letter(p, '6', x69, top69, e69, -4f, Ak.Hazard, PlateD, 5.4f, pass, lx6 / d6, ly6 / d6, blink ? 1 : 0);
-                Letter(p, '9', x69 + 112, top69 + 2, e69, 4f, Ak.Hazard, PlateD, 5.4f, pass, lx9 / d9, ly9 / d9, blink ? 1 : 0.42f);
+                for (int i = 0; i < word.Length; i++) Letter(p, word[i], x0 + i * adv, 226 - cap + dy[i] - 6, cap, rot[i], Ak.Paper, PlateD, 5f, pass, 0, 0, 0, 0.8f);
+                Letter(p, '6', x69, top69, e69, -4f, Ak.Hazard, PlateD, 5.4f, pass, lx6 / d6, ly6 / d6, blink ? 1 : 0, 1f);
+                Letter(p, '9', x69 + 112, top69 + 2, e69, 4f, Ak.Hazard, PlateD, 5.4f, pass, lx9 / d9, ly9 / d9, blink ? 1 : 0.42f, 1f);
                 p.Restore();
             }
             Saucer(p, sx, sy, 58, -7 + 3 * Ak.Wave(t, 3.1f), t);
@@ -150,32 +179,74 @@ namespace Area69.Art
 
         // ------------------------------------------------------------------ app icon
 
-        internal static void AppIconImpl(Painter p, float w, float h)
+        static readonly Col IconDeep = Col.Hex(0x05111a), IconMid = Col.Hex(0x0e2f38), IconCore = Col.Hex(0x1f6b63);
+
+        /// <summary>
+        /// The launcher icon, whole (layer 0) or as Android adaptive layers: 1 = background, 2 = foreground. Adaptive
+        /// layers are 108 units square; the launcher shows the middle 72 and only the middle 66 circle is safe from
+        /// every mask, so the night bleeds out to the edges and the mark is drawn a little smaller.
+        /// </summary>
+        internal static void AppIconImpl(Painter p, float w, float h, int layer = 0)
         {
             if (Bad(p, w, h)) return;
-            float s = Math.Min(w, h) / 100f;
-            p.Rect(0, 0, w, h, Col.Hex(0x163238));
-            p.Save(); p.Translate((w - 100 * s) * 0.5f, (h - 100 * s) * 0.5f); p.Scale(s);
-            p.Circle(50, 50, 52, Col.Hex(0x1e464d)); p.Circle(50, 52, 38, Col.Hex(0x286068));
-            p.Begin(); float[] st = { 12, 14, 1.2f, 88, 20, 1.4f, 80, 8, 0.9f, 20, 36, 0.9f, 92, 46, 1 };
-            for (int i = 0; i < st.Length; i += 3) p.AddCircle(st[i], st[i + 1], st[i + 2]);
-            p.Fill(Col.Hex(0xe8fff0, 0.8f));
-            // beam
-            p.Begin(); p.AddPoly(42, 20, 58, 20, 92, 84, 8, 84); p.Fill(Ak.Glow.A(0.2f));
-            p.Begin(); p.AddPoly(45, 20, 55, 20, 72, 84, 28, 84); p.Fill(Ak.Glow.A(0.16f));
-            // hazard strip
-            Stripes(p, -8, 84, 116, 16, Ak.Hazard, Ak.HazardDark, 13);
-            p.Rect(-8, 82.6f, 116, 2.8f, Ink);
-            // the mark
+            float side = Math.Min(w, h);
+            bool adaptive = layer == 1 || layer == 2;
+            if (layer == 0) p.Rect(0, 0, w, h, IconDeep);
+            p.Save(); p.Translate((w - side) * 0.5f, (h - side) * 0.5f);
+            float bleed = 0;
+            if (adaptive) { float u = side / 108f; p.Translate(18 * u, 18 * u); p.Scale(0.72f * u); bleed = 25f; }
+            else p.Scale(side / 100f);
+            if (layer != 2) IconBack(p, bleed);
+            if (layer != 1)
+            {
+                if (adaptive) { p.Translate(50, 52); p.Scale(0.9f); p.Translate(-50, -52); }
+                IconMark(p);
+            }
+            p.Restore();
+        }
+
+        /// <summary>Night sky lit from behind the mark, the beam, and the hazard band it lands on. 100-unit space.</summary>
+        static void IconBack(Painter p, float bleed)
+        {
+            float l = -bleed, sz = 100 + 2 * bleed;
+            p.Begin(); p.AddRect(l, l, sz, sz);
+            p.FillRadial(50, 46, 70 + bleed * 0.6f, new[] { IconCore, IconMid, IconDeep, Col.Hex(0x02080c) }, new[] { 0f, 0.42f, 0.8f, 1f });
+            // the facility is listening
+            p.Begin(); for (int i = 0, n = bleed > 0 ? 4 : 3; i < n; i++) p.AddCircle(50, 50, 31 + i * 13); p.Stroke(Col.Hex(0x86e8c8, 0.07f), 0.8f);
+            p.Begin();
+            float[] st = { 11, 11, 1.1f, 87, 17, 1.3f, 76, 6, 0.8f, 17, 35, 0.8f, 93, 43, 0.9f, 6, 57, 0.7f, 29, 5, 0.7f, 95, 67, 0.6f,
+                           -10, 20, 1f, 110, 10, 1f, -14, 62, 0.8f, 113, 56, 0.8f, 40, -12, 0.8f, 70, -16, 1f };
+            for (int i = 0, n = bleed > 0 ? st.Length : 24; i < n; i += 3) p.AddCircle(st[i], st[i + 1], st[i + 2]);   // the last few only in the bleed
+            p.Fill(Col.Hex(0xe8fff0, 0.75f));
+            p.Begin(); p.AddSparkle(84, 31, 3.6f); p.AddSparkle(15, 22, 2.4f); p.Fill(Ak.Glow.A(0.9f));
+            // the tractor beam, the dust in it, and where it lands
+            p.Beams(new[] { 50f }, 20, 86, 9, 46, Ak.Glow.A(0.36f), 6, 1.15f);
+            p.Begin(); float[] mo = { 44, 44, 0.9f, 57, 52, 0.7f, 41, 63, 0.8f, 61, 70, 1f, 50, 58, 0.6f, 35, 76, 0.7f, 66, 78, 0.6f };
+            for (int i = 0; i < mo.Length; i += 3) p.AddCircle(mo[i], mo[i + 1], mo[i + 2]);
+            p.Fill(Col.Hex(0xe8ffd8, 0.55f));
+            p.Glow(50, 84, 46, 9, Ak.Glow.A(0.42f), 5, 1.3f);
+            // the hazard band: painted steel with a lit lip
+            float top = 84, bh = 16 + bleed;
+            Stripes(p, l - (bleed > 0 ? 4 : 0), top, sz + (bleed > 0 ? 8 : 0), bh, Ak.Hazard, Ak.HazardDark, 13);
+            p.Glow(50, top + 4, 34, 7, Col.Hex(0xf4ffe0, 0.18f), 3, 1.4f);
+            p.Rect(l, top - 1.6f, sz, 2.8f, Ink);
+            p.Rect(l, top + 1.2f, sz, 1.1f, Col.White.A(0.42f));
+            p.EdgeShade(l, top, sz, Math.Min(bh, 16), Lighting.Bottom, Col.Black.A(0.45f), 3, 1.4f);
+        }
+
+        /// <summary>The mark: a worried 6 and 9 keeping an eye on the saucer. 100-unit space.</summary>
+        static void IconMark(Painter p)
+        {
+            p.Glow(50, 22, 25, 7, Ak.Glow.A(0.5f), 5, 1.3f);
+            Col rim = Col.Lerp(Ak.Glow, Col.White, 0.35f).A(0.8f);
             for (int pass = 0; pass < 2; pass++)
             {
-                p.Save(); if (pass == 0) p.Translate(2.2f, 2.6f);
-                Letter(p, '6', 9, 30.5f, 52, -4, Ak.Hazard, PlateD, 2.3f, pass, 0.35f, -0.85f, 0);
-                Letter(p, '9', 53, 31.5f, 52, 4, Ak.Hazard, PlateD, 2.3f, pass, -0.35f, -0.85f, 0.4f);
+                p.Save(); if (pass == 0) p.Translate(2.4f, 2.8f);
+                Letter(p, '6', 8, 31, 53, -4, Ak.Hazard, PlateD, 2.4f, pass, 0.35f, -0.85f, 0, 1f, rim);
+                Letter(p, '9', 53, 32, 53, 4, Ak.Hazard, PlateD, 2.4f, pass, -0.35f, -0.85f, 0.4f, 1f, rim);
                 p.Restore();
             }
-            Saucer(p, 50, 16.5f, 21, -6, 0);
-            p.Restore();
+            Saucer(p, 50, 16, 23, -6, 0);
         }
 
         // ------------------------------------------------------------------ factions

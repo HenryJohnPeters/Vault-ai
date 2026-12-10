@@ -121,7 +121,7 @@ namespace Area69.Art
                 float lean = Is("scared") ? -4f : Is("hurt") ? 5f : Is("sleepy") ? 3f : 0f;
                 float hop = Is("happy") ? -Math.Abs(Ak.Wave(t, 0.7f)) * 1.6f : 0;
                 float shake = Is("scared") ? Ak.Wave(t, 0.09f) * 0.5f : 0;
-                if (!bust) p.Ellipse(0, 0, sh + 9, 3f, Col.Black.A(0.2f));
+                if (!bust) p.Glow(0, 0, sh + 11, 4.2f, Col.Black.A(0.32f), 3, 1.1f);
                 p.Save();
                 p.Translate(shake, hop);
                 if (!bust) p.Rotate(lean);
@@ -177,12 +177,15 @@ namespace Area69.Art
                     p.MoveTo(-sw, 0); p.LineTo(-sw, top + 7); p.QuadTo(-sw, top + 7, -sw, top, -sw + 7, top);
                     p.LineTo(sw - 7, top); p.QuadTo(sw - 7, top, sw, top, sw, top + 7); p.LineTo(sw, 0); p.Close();
                     p.Paint(main, mainLine, LW);
+                    p.Begin(); p.AddRoundPoly(2.4f, sw * 0.4f, top + 1.2f, sw - 4.4f, top + 1.2f, sw - 0.9f, top + 6, sw - 0.9f, -0.9f, sw * 0.4f, -0.9f); p.Fill(Col.Black.A(0.13f));
                 }
                 else
                 {
                     float hem = longCoat ? hipY + legH * 0.5f : bot;
                     float hw = longCoat ? hip + 2.2f : hip + 0.4f;
                     p.Begin(); p.AddRoundPoly(4.2f, -sh, top, sh, top, hw, hem, -hw, hem); p.Paint(main, mainLine, LW);
+                    // the far side of the body turns away from the light
+                    p.Begin(); p.AddRoundPoly(2.4f, sh * 0.42f, top + 1.2f, sh - 0.9f, top + 1.2f, hw - 0.9f, hem - 0.9f, hw * 0.3f, hem - 0.9f); p.Fill(Col.Black.A(0.13f));
                 }
                 // skin at the neck
                 p.Begin(); p.AddRect(-3.6f, top - 3, 7.2f, 5.5f, 1.5f); p.Fill(skinD);
@@ -641,8 +644,14 @@ namespace Area69.Art
                 HairBack(style, topFree);
                 // ears
                 p.Begin(); p.AddCircle(-wM + 0.4f, 2, 3.2f); p.AddCircle(wM - 0.4f, 2, 3.2f); p.Paint(skin, skinLine, LW * 0.8f);
+                // two-tone face: the whole head in shade, then a lit copy nudged up and left
                 p.Begin(); p.AddBlob(0.5f, 0, -hT, wT * 0.74f, -hT * 0.74f, wM, 0, wJ, hB * 0.62f, 0, hB, -wJ, hB * 0.62f, -wM, 0, -wT * 0.74f, -hT * 0.74f);
-                p.Paint(skin, skinLine, LW);
+                p.Paint(Col.Lerp(skin, skinD, 0.85f), skinLine, LW);
+                p.Save(); p.Translate(-0.9f, -0.8f); p.Scale(0.9f);
+                p.Begin(); p.AddBlob(0.5f, 0, -hT, wT * 0.74f, -hT * 0.74f, wM, 0, wJ, hB * 0.62f, 0, hB, -wJ, hB * 0.62f, -wM, 0, -wT * 0.74f, -hT * 0.74f);
+                p.Fill(skin);
+                p.Restore();
+                p.Begin(); p.AddEllipseRot(-wM * 0.45f, -hT * 0.42f, wM * 0.26f, hT * 0.14f, -20); p.Fill(Col.White.A(0.22f));
                 float my = hB * 0.52f, ey = 1.2f, dx = wM * 0.42f;
                 // cheeks
                 p.Begin(); p.AddEllipse(-wM * 0.62f, hB * 0.36f, 2.6f, 1.7f); p.AddEllipse(wM * 0.62f, hB * 0.36f, 2.6f, 1.7f); p.Fill(Col.Hex(0xe2483d, Is("happy") ? 0.4f : 0.22f));

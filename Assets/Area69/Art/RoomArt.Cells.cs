@@ -43,20 +43,27 @@ namespace Area69.Art
                 p.AddBlob(0.5f, x - rx, y, x - rx * 0.4f, y - ry, x + rx * 0.5f, y - ry * 0.7f, x + rx, y + 1, x + rx * 0.3f, y + ry, x - rx * 0.5f, y + ry * 0.8f);
             }
             p.Fill(dk.A(0.55f));
-            // stones
-            p.Begin();
+            // stones, each with a contact shadow below and a catch-light on its upper face
             int stones = 3 + r.Range(0, 3);
-            for (int i = 0; i < stones; i++) p.AddBlob(0.45f, Lump(r, r.Range(12f, 98f), r.Range(12f, 98f), r.Range(4f, 9f), r.Range(3f, 6.5f), 6, 0.22f));
-            p.Paint(lt, ln.A(0.7f), 1.2f);
-            // cracks and grit
+            var st = new float[stones * 4];
+            for (int i = 0; i < stones; i++) { st[i * 4] = r.Range(12f, 98f); st[i * 4 + 1] = r.Range(12f, 98f); st[i * 4 + 2] = r.Range(4f, 9f); st[i * 4 + 3] = r.Range(3f, 6.5f); }
+            p.Begin(); for (int i = 0; i < stones; i++) p.AddEllipse(st[i * 4] + 1.2f, st[i * 4 + 1] + st[i * 4 + 3] * 0.7f, st[i * 4 + 2] * 1.05f, st[i * 4 + 3] * 0.55f); p.Fill(Col.Black.A(0.22f));
             p.Begin();
+            for (int i = 0; i < stones; i++) p.AddBlob(0.45f, Lump(r, st[i * 4], st[i * 4 + 1], st[i * 4 + 2], st[i * 4 + 3], 6, 0.22f));
+            p.Paint(lt, ln.A(0.7f), 1.2f);
+            p.Begin(); for (int i = 0; i < stones; i++) p.AddEllipse(st[i * 4] - st[i * 4 + 2] * 0.22f, st[i * 4 + 1] - st[i * 4 + 3] * 0.32f, st[i * 4 + 2] * 0.5f, st[i * 4 + 3] * 0.34f); p.Fill(rock.Light(0.32f).A(0.55f));
+            // cracks (with a lit lower lip, so they read as cut into the face) and grit
+            var cr = new float[12];
             for (int i = 0; i < 2; i++)
             {
                 float x = r.Range(14f, 96f), y = r.Range(14f, 96f), a = r.Range(0f, 360f), l = r.Range(7f, 13f);
-                p.AddLines(x, y, x + l * Ak.Cos(a), y + l * Ak.Sin(a), x + l * Ak.Cos(a) + l * 0.7f * Ak.Cos(a + 50), y + l * Ak.Sin(a) + l * 0.7f * Ak.Sin(a + 50));
+                cr[i * 6] = x; cr[i * 6 + 1] = y; cr[i * 6 + 2] = x + l * Ak.Cos(a); cr[i * 6 + 3] = y + l * Ak.Sin(a);
+                cr[i * 6 + 4] = cr[i * 6 + 2] + l * 0.7f * Ak.Cos(a + 50); cr[i * 6 + 5] = cr[i * 6 + 3] + l * 0.7f * Ak.Sin(a + 50);
             }
-            p.Stroke(ln.A(0.7f), 1.3f);
+            p.Begin(); for (int i = 0; i < 2; i++) p.AddLines(cr[i * 6] + 0.9f, cr[i * 6 + 1] + 1.1f, cr[i * 6 + 2] + 0.9f, cr[i * 6 + 3] + 1.1f, cr[i * 6 + 4] + 0.9f, cr[i * 6 + 5] + 1.1f); p.Stroke(rock.Light(0.28f).A(0.35f), 1f);
+            p.Begin(); for (int i = 0; i < 2; i++) p.AddLines(cr[i * 6], cr[i * 6 + 1], cr[i * 6 + 2], cr[i * 6 + 3], cr[i * 6 + 4], cr[i * 6 + 5]); p.Stroke(ln.A(0.75f), 1.3f);
             p.Begin(); for (int i = 0; i < 7; i++) p.AddCircle(r.Range(6f, 104f), r.Range(6f, 104f), r.Range(0.8f, 1.6f)); p.Fill(dk.A(0.8f));
+            p.Begin(); for (int i = 0; i < 6; i++) p.AddCircle(r.Range(6f, 104f), r.Range(6f, 104f), r.Range(0.5f, 1f)); p.Fill(rock.Light(0.3f).A(0.45f));
 
             var f = new Rng(Rng.Mix(seed, 0xfea7u));
             switch (feature ?? "")
@@ -80,6 +87,7 @@ namespace Area69.Art
             }
             // soft edge so neighbouring cells read as blocks without a hard grid
             p.Begin(); p.AddRect(0, 0, 110, 2.4f); p.AddRect(0, 0, 2.4f, 110); p.Fill(Col.Black.A(0.16f));
+            p.Begin(); p.AddRect(2.4f, 2.4f, 107.6f, 1f); p.Fill(rock.Light(0.2f).A(0.18f));
             p.Restore();
         }
 
@@ -238,6 +246,9 @@ namespace Area69.Art
             Col rock = c.rock, back = rock.Dark(0.62f), ln = rock.Dark(0.55f);
             p.Save(); p.Scale(w / 110f, h / 110f);
             p.Rect(0, 0, 110, 110, back);
+            // the hollow recedes: darker at the edges, a little light reaching the middle
+            p.Glow(55, 60, 46, 40, rock.Light(0.05f).A(0.32f), 3, 1.3f);
+            p.Vignette(0, 0, 110, 110, 30, Col.Black.A(0.45f), 3, 1.6f);
             // pick marks on the back wall
             p.Begin();
             for (int i = 0; i < 6; i++) { float x = r.Range(12f, 98f), y = r.Range(22f, 84f), l = r.Range(5f, 9f); p.MoveTo(x, y); p.LineTo(x + l, y + l * 0.6f); }
@@ -267,7 +278,7 @@ namespace Area69.Art
             {
                 // a lantern somebody means to come back for
                 float x = r.Range(30f, 80f);
-                p.Circle(x, 88, 13, Col.Hex(0xfff2b0, 0.14f));
+                p.Glow(x, 88, 40, 26, Col.Hex(0xffd88a, 0.42f), 4, 1.6f);
                 p.Rect(x - 4, 84, 8, 11, Col.Hex(0xfff2b0), Col.Hex(0x1c2024), 1.2f, 1.5f); p.Rect(x - 5, 82, 10, 2.6f, Col.Hex(0x1c2024)); p.Begin(); p.AddArc(x, 81.6f, 3.4f, 180, 360); p.Stroke(Col.Hex(0x1c2024), 1.2f);
             }
             else if (extra == 1)
@@ -318,7 +329,11 @@ namespace Area69.Art
             p.Rect(0, 104, W, 6, Ak.Hazard);
             p.Begin(); for (float x = -2; x < W; x += 9) p.AddPoly(x, 110, x + 4.5f, 110, x + 9, 104, x + 4.5f, 104); p.Fill(Ak.HazardDark);
             p.Rect(0, 103, W, 1.4f, dk);
-            p.Circle(W - 16, 12, 5, c.light.A(0.2f)); p.Circle(W - 16, 12, 2.6f, c.light, dk, 0.9f);
+            // the shaft is deep: shade both walls, and let the landing lamp throw a little light
+            p.EdgeShade(9, 0, 16, 103, Lighting.Left, Col.Black.A(0.4f), 3, 1.4f);
+            p.EdgeShade(W - 25, 0, 16, 103, Lighting.Right, Col.Black.A(0.4f), 3, 1.4f);
+            p.Glow(W - 16, 12, 22, 18, c.light.A(0.42f), 3, 1.8f);
+            p.Circle(W - 16, 12, 2.6f, c.light, dk, 0.9f);
             p.Restore();
         }
 
@@ -345,8 +360,8 @@ namespace Area69.Art
             if (siege) { skyTop = Col.Lerp(skyTop, Col.Hex(0x3a0c14), 0.6f); skyLow = Col.Lerp(skyLow, Col.Hex(0xc8352b), 0.55f); haze = Col.Lerp(haze, Col.Hex(0xff8a3d), 0.5f); }
             float G = 84;                                                   // ground line
             p.Save(); p.Scale(u);
-            p.Rect(0, 0, W, 110, skyTop);
-            p.Rect(0, 34, W, 76, skyLow.A(0.55f)); p.Rect(0, 56, W, 54, skyLow); p.Rect(0, 72, W, 38, haze.A(0.8f));
+            p.VRamp(0, 0, W, 110, skyTop, skyLow, 7);
+            p.EdgeShade(0, 40, W, 50, Lighting.Bottom, haze.A(0.85f), 4, 1.4f);
             // stars
             if (night > 0.2f)
             {
@@ -361,12 +376,13 @@ namespace Area69.Art
             if (sun > -0.25f)
             {
                 Col sc = Col.Lerp(Col.Hex(0xff8a3d), Col.Hex(0xfff2b0), Ak.Clamp01(sun * 2));
-                p.Circle(sx, sy, 20, sc.A(0.18f)); p.Circle(sx, sy, 11, sc);
+                p.Glow(sx, sy, 58, 34, sc.A(0.42f), 4, 1.7f);
+                p.Circle(sx, sy, 11, sc); p.Circle(sx - 2, sy - 2, 6.5f, Col.White.A(0.55f));
             }
             if (sun < 0.25f)
             {
                 float mx = ax + (ax - sx), my = G + 4 + arcH * sun;
-                p.Circle(mx, my, 16, Col.Hex(0xdfe8ff, 0.12f)); p.Circle(mx, my, 9, Col.Hex(0xeef2ff));
+                p.Glow(mx, my, 34, 30, Col.Hex(0xdfe8ff, 0.28f), 3, 1.8f); p.Circle(mx, my, 9, Col.Hex(0xeef2ff));
                 p.Begin(); p.AddCircle(mx - 3, my - 2, 2); p.AddCircle(mx + 3, my + 3, 1.4f); p.AddCircle(mx + 2, my - 4, 1); p.Fill(Col.Hex(0xb8c2de));
             }
             float dark = 0.25f + 0.55f * night;
@@ -380,6 +396,14 @@ namespace Area69.Art
                     p.AddEllipse(x, y, 22 * s, 5 * s); p.AddEllipse(x - 12 * s, y - 3 * s, 10 * s, 5 * s); p.AddEllipse(x + 8 * s, y - 4.6f * s, 12 * s, 6 * s);
                 }
                 p.Fill((siege ? Col.Hex(0x4a1c20) : Col.Lerp(Col.White, skyTop, 0.3f + 0.5f * night)).A(0.55f));
+            }
+            // distant mesas, lost in the haze (atmospheric depth behind the city)
+            {
+                var r = new Rng(0xfa7u);
+                var ridge = new List<float> { -10, G + 2, -10, G - 30 };
+                for (float x = 0; x < W + 60; x += r.Range(50f, 110f)) { float y = G - r.Range(18f, 40f); ridge.Add(x); ridge.Add(y); ridge.Add(x + r.Range(18f, 40f)); ridge.Add(y + r.Range(-3f, 2f)); }
+                ridge.Add(W + 70); ridge.Add(G + 2);
+                p.Begin(); p.AddPoly(ridge.ToArray()); p.Fill(Col.Lerp(haze, skyTop, 0.35f).A(0.5f));
             }
             // far skyline: what is left of the city
             Col far = Col.Lerp(Col.Lerp(skyLow, Col.Hex(0x3a3448), 0.55f), Col.Hex(0x0c1020), dark * 0.6f);
@@ -414,7 +438,8 @@ namespace Area69.Art
                 pts.Add(W + 4); pts.Add(G - 2); pts.Add(W + 4); pts.Add(110);
                 p.Begin(); p.AddBlob(0.35f, pts.ToArray()); p.Fill(sandD);
             }
-            p.Rect(0, G + 3, W, 110 - G - 3, sand);
+            p.VRamp(0, G + 3, W, 110 - G - 3, sand.Light(0.06f), Col.Lerp(sand, sandD, 0.7f), 4);
+            p.Rect(0, G + 3, W, 1.2f, Col.Lerp(sand, haze, 0.5f).A(0.6f));
             p.Rect(0, 104, W, 6, sandD);
             p.Begin(); { var r = new Rng(0x9e77u); for (float x = 10; x < W; x += r.Range(14f, 40f)) p.AddEllipse(x, r.Range(G + 8, 102f), r.Range(2f, 6f), 1.1f); } p.Fill(sandD.A(0.7f));
 
@@ -456,6 +481,8 @@ namespace Area69.Art
             {
                 p.Rect(0, 0, W, 110, Col.Hex(0x0c1026, 0.18f));
             }
+            // the ground swallows the light just above the first floor of the facility
+            p.EdgeShade(0, 96, W, 14, Lighting.Bottom, Col.Black.A(0.4f), 2, 1.2f);
             p.Restore();
         }
 
@@ -540,6 +567,8 @@ namespace Area69.Art
             p.Begin(); p.AddPoly(x - 8, g - 23, x - 17, g - 21, x - 17, g + 3, x - 8, g + 2); p.Paint(wood.Light(0.1f), ink, 1.3f);
             float glow = 0.5f + 0.2f * Ak.Wave(t, 1.6f);
             p.Begin(); p.AddRect(x - 5, g - 17, 10, 17, 1); p.Fill(Col.Hex(0x9be564, 0.25f + 0.5f * night * glow));
+            // the bunker's light spilling out of the door: a giveaway after dark
+            if (night > 0.15f) p.Glow(x - 2, g - 6, 30, 14, Col.Hex(0x9be564, 0.34f * night * glow), 3, 1.6f);
             // window, with a face-shaped silhouette pretending to be a rake
             p.Rect(x + 11, g - 22, 9, 9, Col.Lerp(Col.Hex(0xbfe9ff), Col.Hex(0xfff2b0), night), ink, 1.1f, 1);
             p.Begin(); p.AddLines(x + 15.5f, g - 22, x + 15.5f, g - 13); p.AddLines(x + 11, g - 17.5f, x + 20, g - 17.5f); p.Stroke(ink, 0.8f, false);

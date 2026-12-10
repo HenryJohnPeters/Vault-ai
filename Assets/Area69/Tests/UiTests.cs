@@ -220,6 +220,33 @@ namespace Area69.Tests
         }
 
         [Test]
+        public void BootCardCoversTheTitleThenGetsOutOfTheWay()
+        {
+            var p = new Plat();
+            var app = Boot(p);
+            Assert.IsTrue(app.BootShowing, "a cold start opens on the boot card");
+            Assert.NotNull(Find(app, "boot.skip"));
+            Assert.NotNull(Find(app, "btn.newgame"), "the title is already there underneath");
+            Validate(app, "boot card");
+            int v = app.Version;
+            for (int i = 0; i < 80; i++) Step(app, p, 0.05);
+            Assert.IsFalse(app.BootShowing, "it leaves by itself");
+            Assert.Greater(app.Version, v, "and asks for the repaint that takes it away");
+            Assert.IsNull(Find(app, "boot.skip"));
+            Assert.AreEqual("title", app.CurrentScreen);
+
+            app = Boot(p);
+            Assert.IsTrue(Tap(app, p, "boot.skip"), "a tap skips it");
+            Assert.IsFalse(app.BootShowing);
+            Assert.IsNull(Find(app, "boot.skip"));
+
+            app = Boot(p);
+            app.StartNewGame(UiApp.Slots[0], "Test Hollow", "standard");
+            Step(app, p);
+            Assert.IsNull(Find(app, "boot.skip"), "it never covers a game");
+        }
+
+        [Test]
         public void NewGameFlowReachesFacility()
         {
             var p = new Plat();

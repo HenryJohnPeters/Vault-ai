@@ -8,7 +8,7 @@ namespace Area69.Art
     /// Headless backend: accumulates SVG &lt;path&gt; elements. A Fill immediately followed by a Stroke of
     /// the same, unchanged path becomes a single element. Used for previews, tests and share cards.
     /// </summary>
-    public sealed class SvgBackend : IPainterBackend
+    public sealed class SvgBackend : IPainterBackend, IGradientBackend
     {
         readonly StringBuilder body = new StringBuilder(4096);
         readonly StringBuilder cur = new StringBuilder(256);
@@ -50,6 +50,32 @@ namespace Area69.Art
             }
             Flush();
             Emit(cur.ToString(), false, Col.Clear, true, colour, width, roundCaps);
+        }
+
+        /// <summary>Emits the current path filled with a gradient defined inline. An HTML page may hold many SVGs and
+        /// their ids share one namespace, so the id is a hash of the gradient itself: the same gradient always gets
+        /// the same id (and the same definition), so output stays deterministic and a clash is harmless.</summary>
+        public void FillGradient(GradientFill g)
+        {
+            Flush();
+            if (cur.Length == 0 || g.cols == null || g.cols.Length == 0) return;
+            var def = new StringBuilder();
+            if (g.radial) def.Append("<radialGradient id=\"{0}\" gradientUnits=\"userSpaceOnUse\" cx=\"").Append(F(g.x0)).Append("\" cy=\"").Append(F(g.y0)).Append("\" r=\"").Append(F(g.r)).Append("\">");
+            else def.Append("<linearGradient id=\"{0}\" gradientUnits=\"userSpaceOnUse\" x1=\"").Append(F(g.x0)).Append("\" y1=\"").Append(F(g.y0)).Append("\" x2=\"").Append(F(g.x1)).Append("\" y2=\"").Append(F(g.y1)).Append("\">");
+            for (int i = 0; i < g.cols.Length; i++)
+            {
+                def.Append("<stop offset=\"").Append(F(g.Stop(i))).Append("\" stop-color=\"").Append(Rgb(g.cols[i])).Append('"');
+                if (g.cols[i].a < 0.999f) def.Append(" stop-opacity=\"").Append(F(g.cols[i].a < 0 ? 0 : g.cols[i].a)).Append('"');
+                def.Append("/>");
+            }
+            def.Append(g.radial ? "</radialGradient>" : "</linearGradient>");
+            string text = def.ToString();
+            uint h = 2166136261u;
+            unchecked { for (int i = 0; i < text.Length; i++) { h ^= text[i]; h *= 16777619u; } }
+            string id = "a69g" + h.ToString("x8", CultureInfo.InvariantCulture);
+            body.Append("<defs>").Append(text.Replace("{0}", id)).Append("</defs>");
+            count++;
+            body.Append("<path d=\"").Append(cur.ToString()).Append("\" fill=\"url(#").Append(id).Append(")\"/>\n");
         }
 
         void Flush()

@@ -93,7 +93,13 @@ namespace Area69.Art
         /// <summary>The AREA 69 logo lock-up (drawn letterforms, no font needed) with the hazard stripe.</summary>
         public static void DrawLogo(Painter p, float w, float h, float t) { LogoImpl(p, w, h, t); }
         /// <summary>Square app icon (also exported to PNG for the Android launcher icon).</summary>
-        public static void DrawAppIcon(Painter p, float w, float h) { AppIconImpl(p, w, h); }
+        public static void DrawAppIcon(Painter p, float w, float h) { AppIconImpl(p, w, h, 0); }
+        /// <summary>Android adaptive icon layers (108 x 108 units, the middle 72 visible): background = false draws the
+        /// foreground (the mark on transparency), true the backdrop it sits on.</summary>
+        public static void DrawAppIconLayer(Painter p, float w, float h, bool background) { AppIconImpl(p, w, h, background ? 1 : 2); }
+        /// <summary>The boot card (night sky, radar, hazard floor; with logo = true also the sign and DAVE's boot meter).
+        /// t = seconds since boot: it powers up over <see cref="SplashSettled"/> seconds and then holds still.</summary>
+        public static void DrawSplash(Painter p, float w, float h, float t, bool logo) { SplashImpl(p, w, h, t, logo); }
         /// <summary>Faction emblem by FactionDef id.</summary>
         public static void DrawFaction(Painter p, float w, float h, string factionId) { FactionImpl(p, w, h, factionId); }
         /// <summary>"CLASSIFIED" / "APPROVED" / "DENIED" / custom rubber stamp frame (the word itself is a UI label).</summary>

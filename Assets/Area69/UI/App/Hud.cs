@@ -37,7 +37,8 @@ namespace Area69.UI
                 Kit.Bar(cap <= 0 ? 0 : (float)(amount / cap), bar, null, 6).St(new Style().Margin(4, 3, 4, 0).Border(0, Theme.Bg0)),
                 full ? Kit.Icon("warn", 16, Theme.Hazard).St(new Style().Abs(null, 0, 0, null)) : null,
                 low ? Kit.Icon("down", 16, Theme.Bad).St(new Style().Abs(null, 0, 0, null)) : null).Id("res." + id);
-            chip.St(new Style().W(HudChipW).H(Theme.Touch).J(Justify.Center).Radius(10));
+            chip.St(new Style().W(HudChipW - 4).H(Theme.Touch - 4).J(Justify.Center).Radius(12).Margin(2, 0, 2, 0)
+                .Bg(Theme.Bg0.A(0.55f)).Bevel(Theme.Lo, Theme.LineSoft.A(0.6f), Col.Lerp(Theme.LineSoft, Theme.Hi, 0.35f)));
             return chip;
         }
 
@@ -61,7 +62,7 @@ namespace Area69.UI
                 G.Owns("badge:supporter") ? Kit.SupporterBadge(true).St(new Style().Margin(0, 0, 5, 0)) : null,
                 V.Text(S.facilityName, "t-cap t-cut").St(new Style().Grow(1).Shrink(1).Basis(0)));
             var dayBlock = V.Button(null, () => Go("daily"),
-                V.Text("DAY " + S.day.survivalDay, "t-h2 c-hazard"),
+                Kit.Shadowed("DAY " + S.day.survivalDay, "t-h2 c-hazard"),
                 nameRow).Id("hud.day");
             dayBlock.St(new Style().W(150).H(Theme.Touch).J(Justify.Center).Pad(6, 0, 6, 0));
 
@@ -73,7 +74,9 @@ namespace Area69.UI
                 V.Box(null,
                     V.Text(due ? "DUE NOW" : "EXTINCTION", "t-cap").St(new Style().Color(due ? Col.White : Theme.Dim)),
                     V.Text(due ? "DEFEND!" : (days == 1 ? "1 day" : days + " days"), "t-bold").St(new Style().Color(due ? Col.White : Theme.Text)))).Id("hud.extinction");
-            ext.St(new Style().Row().Al(Align.Center).H(Theme.Touch).Pad(10, 0, 12, 0).Radius(12).Margin(4, 0, 4, 0).Bg(due ? Theme.Bad : Theme.Bg2).Border(2, due ? Col.White : Theme.BadDark));
+            ext.St(new Style().Row().Al(Align.Center).H(Theme.Touch).Pad(10, 0, 12, 0).Radius(14).Margin(4, 0, 4, 0)
+                .Bg(due ? Theme.Bad : Col.Lerp(Theme.Bg2, Theme.BadDark, 0.4f))
+                .Bevel(due ? Col.White : Theme.Bad.Dark(0.25f), due ? Col.White : Theme.BadDark, due ? Theme.BadDark : Theme.Lo, 2, 4));
             if (due && !Theme.ReducedMotion) ext.anim = "pulse";
 
             int dailyBadge = G.TutorialDone ? G.ObjectivesReady() + (G.CalendarAvailable() ? 1 : 0) + (G.WeeklyReady() ? 1 : 0) + (!S.daily.reportSeen ? 1 : 0) : 0;
@@ -103,12 +106,14 @@ namespace Area69.UI
                     Kit.Icon("SPARK", 24, pf < 0.999f ? Theme.Bad : Theme.Hazard).St(new Style().Margin(0, 0, 4, 0)),
                     V.Text(Math.Round(G.PowerSupply() - G.PowerDemand()).ToString("+0;-0;0"), "t-num").St(new Style().Color(pf < 0.999f ? Theme.Bad : Theme.Text))).St(new Style().J(Justify.Center)),
                 V.Text(pf < 0.999f ? "BROWN-OUT" : "POWER", "t-cap t-center").St(new Style().Color(pf < 0.999f ? Theme.Bad : Theme.Faint).Font(FontId.Bold, Theme.Fs(11)))).Id("res.power");
-            power.St(new Style().W(84).H(Theme.Touch).J(Justify.Center).Radius(10));
+            power.St(new Style().W(80).H(Theme.Touch - 4).J(Justify.Center).Radius(12).Margin(2, 0, 2, 0)
+                .Bg(Theme.Bg0.A(0.55f)).Bevel(Theme.Lo, Theme.LineSoft.A(0.6f), Col.Lerp(Theme.LineSoft, Theme.Hi, 0.35f)));
             res.Add(power);
 
-            var bar = V.Row("hud", dayBlock, V.Box(null).St(new Style().W(2).H(44).Bg(Theme.LineSoft).Margin(4, 0, 6, 0)), res, right);
+            var bar = V.Row("hud", Kit.ConsoleBack(Theme.HudH + SafeTop), dayBlock,
+                V.Box(null).St(new Style().W(3).H(44).Bg(Theme.Lo).BorderRight(1, Theme.Hi.A(0.4f)).Margin(4, 0, 6, 0)), res, right);
             bar.St(new Style().Pad(8 + SafeLeft, 4 + SafeTop, 8 + SafeRight, 4).H(Theme.HudH + SafeTop));
-            return V.Box(null, bar, V.Box("hud-edge")).Key("hud");
+            return V.Box(null, bar, Kit.HazardEdge()).Key("hud");
         }
 
         // ------------------------------------------------------------------ navigation rail
@@ -135,6 +140,7 @@ namespace Area69.UI
         {
             var rail = V.Box("rail").Key("rail");
             rail.St(new Style().W(Theme.RailW + SafeLeft).Pad(6 + SafeLeft, 4, 6, 4 + SafeBottom).J(Justify.Between));
+            rail.Add(Kit.RailBack(Theme.RailW + SafeLeft, CanvasHeight - Theme.HudH - SafeTop - Kit.EdgeH));
             for (int i = 0; i < railScreens.Length; i++) rail.Add(RailButton(railScreens[i], railLabels[i]));
             var more = V.Button("rail-btn", OpenMoreMenu, Kit.Icon("menu", 30, Theme.Dim), V.Text("More", "t-center")).Id("nav.more");
             int moreBadge = 0;
@@ -153,6 +159,8 @@ namespace Area69.UI
             var b = V.Button("rail-btn" + (on ? " rail-on" : ""), null,
                 Kit.Icon(def != null ? def.icon : "info", 30, c),
                 V.Text(label, "t-center").St(new Style().Color(c))).Id("nav." + screen);
+            // the lit indicator lamp beside the department you are in
+            if (on) b.Add(V.Box(null).St(new Style().Abs(-8, 16, null, 16).W(4).Radius(2).Bg(Theme.Hazard)));
             if (locked != null) b.Add(Kit.Icon("lock", 18, Theme.Hazard).St(new Style().Abs(null, 4, 6, null)));
             else
             {

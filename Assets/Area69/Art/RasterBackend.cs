@@ -9,7 +9,7 @@ namespace Area69.Art
     /// exact horizontal coverage on several sub-scanlines per pixel row, and strokes are turned into
     /// geometry (a quad per segment plus discs for the round joins and caps). Correctness over speed.
     /// </summary>
-    public sealed class RasterBackend : IPainterBackend
+    public sealed class RasterBackend : IPainterBackend, IGradientBackend
     {
         public readonly int Width, Height;
         const int SS = 5;                           // sub-scanlines per pixel row
@@ -94,6 +94,26 @@ namespace Area69.Art
         public void Fill(Col colour)
         {
             if (colour.a <= 0 || pts.Count < 6) return;
+            grad = null;
+            FillEdges();
+            Rasterise(colour);
+        }
+
+        /// <summary>Smooth gradient fill of the current path, evaluated per pixel (with a light ordered dither so the
+        /// 8-bit PNG does not band).</summary>
+        public void FillGradient(GradientFill g)
+        {
+            if (g.cols == null || g.cols.Length == 0 || pts.Count < 6) return;
+            grad = g;
+            FillEdges();
+            Rasterise(Col.White);
+            grad = null;
+        }
+
+        GradientFill? grad;
+
+        void FillEdges()
+        {
             ClearEdges();
             for (int s = 0; s < starts.Count; s++)
             {
@@ -105,7 +125,6 @@ namespace Area69.Art
                     Edge(pts[i * 2], pts[i * 2 + 1], pts[j * 2], pts[j * 2 + 1]);
                 }
             }
-            Rasterise(colour);
         }
 
         public void Stroke(Col colour, float width, bool roundCaps)
@@ -242,6 +261,12 @@ namespace Area69.Art
                 {
                     float c = cov[x] * inv;
                     if (c <= 0.0005f) continue;
+                    if (grad.HasValue)
+                    {
+                        var gc = grad.Value.At(grad.Value.Param(x + 0.5f, y + 0.5f));
+                        float dz = (Bayer[(y & 3) * 4 + (x & 3)] - 7.5f) / (16f * 255f);
+                        cr = Clamp01(gc.r + dz); cg = Clamp01(gc.g + dz); cb = Clamp01(gc.b + dz); ca = Clamp01(gc.a);
+                    }
                     float a = ca * (c > 1 ? 1 : c), ia = 1 - a;
                     int o = row + x * 4;
                     buf[o] = cr * a + buf[o] * ia;
@@ -251,6 +276,8 @@ namespace Area69.Art
                 }
             }
         }
+
+        static readonly float[] Bayer = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
 
         void AddSpan(float xa, float xb, int px0, int px1)
         {

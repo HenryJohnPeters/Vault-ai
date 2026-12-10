@@ -507,6 +507,15 @@ namespace Area69.ArtDump
             Fig("brand", "48", 48, 48, p => BrandArt.DrawAppIcon(p, 48, 48), "n");
             EndRow();
             Row();
+            Fig("brand", "adaptive back", 216, 216, p => BrandArt.DrawAppIconLayer(p, 216, 216, true), "n");
+            Fig("brand", "adaptive fore", 216, 216, p => BrandArt.DrawAppIconLayer(p, 216, 216, false), "n");
+            Fig("brand", "adaptive both", 216, 216, p => { BrandArt.DrawAppIconLayer(p, 216, 216, true); BrandArt.DrawAppIconLayer(p, 216, 216, false); }, "n");
+            EndRow();
+            Row();
+            foreach (float t in new[] { 0.06f, 0.25f, 0.45f, 1.1f, BrandArt.SplashSettled })
+                Fig("brand", "boot t=" + t.ToString("0.00", CultureInfo.InvariantCulture), 320, 180, p => BrandArt.DrawSplash(p, 320, 180, t, true), "n");
+            EndRow();
+            Row();
             foreach (var f in WorldData.Factions) Fig("brand", "faction " + f.id, 110, 110, p => BrandArt.DrawFaction(p, 110, 110, f.id));
             Fig("brand", "faction wild", 110, 110, p => BrandArt.DrawFaction(p, 110, 110, "wild"));
             Fig("brand", "stamp", 220, 110, p => BrandArt.DrawStamp(p, 220, 110, Col.Hex(0xc8352b)), "t l");
@@ -523,7 +532,11 @@ namespace Area69.ArtDump
         static void Feature(Painter p, float w, float h)
         {
             MapArt.DrawBattleBackdrop(p, w, h, "facility", 0f);
-            p.Rect(0, 0, w, h, Col.Hex(0x0c1116, 0.35f));
+            p.Rect(0, 0, w, h, Col.Hex(0x0a1016, 0.42f));                       // push the wall back
+            // a work lamp up to the right, pooling where the residents stand; the sign lit green by its own saucer
+            p.Beams(new[] { w * 0.75f }, 0, h, w * 0.04f, w * 0.25f, Col.Hex(0xfff0c8, 0.13f), 6, 1.2f);
+            p.Glow(w * 0.74f, h * 0.94f, w * 0.34f, h * 0.11f, Col.Hex(0xfff0c8, 0.24f), 6, 1.3f);
+            p.Glow(w * 0.31f, h * 0.4f, w * 0.38f, h * 0.44f, Col.Hex(0x9be564, 0.15f), 7, 1.5f);
             p.Save(); p.Translate(w * 0.03f, h * 0.08f); BrandArt.DrawLogo(p, w * 0.56f, h * 0.62f, 0f); p.Restore();
             string[] ids = { "goblin", "goose", "kevin", "custard", "hamster", "accountant", "vending" };
             float s = h * 0.44f, x = w * 0.02f;
@@ -535,20 +548,50 @@ namespace Area69.ArtDump
                 float cy = i >= 4 ? h * 0.96f - s * k : h * 0.99f - s * k;
                 p.Save(); p.Translate(cx, cy); CreatureArt.Draw(p, s * k, s * k, g, ids[i], 0f, i % 2 == 0 ? "happy" : "idle"); p.Restore();
             }
+            // a soft vignette (export-only art, so a real gradient)
+            p.Begin(); p.AddRect(0, 0, w, h);
+            p.FillRadial(w * 0.5f, h * 0.46f, w * 0.62f, new[] { Col.Black.A(0f), Col.Black.A(0f), Col.Black.A(0.5f) }, new[] { 0f, 0.55f, 1f });
+        }
+
+        static void Write(string dir, string name, int w, int h, Action<Painter> draw, Func<byte[], byte[]> post = null)
+        {
+            var sw = Stopwatch.StartNew();
+            var rb = new RasterBackend(w, h);
+            draw(new Painter(rb));
+            byte[] rgba = rb.ToRgba();
+            if (post != null) rgba = post(rgba);
+            string f = Path.Combine(dir, name);
+            File.WriteAllBytes(f, Png.Encode(rgba, w, h));
+            Console.WriteLine("wrote " + f + " in " + sw.ElapsedMilliseconds + " ms");
+        }
+
+        /// <summary>Cuts a square image to an anti-aliased circle (the legacy round launcher icon).</summary>
+        static byte[] RoundMask(byte[] rgba, int size)
+        {
+            float r = size * 0.5f;
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x + 0.5f - r, dy = y + 0.5f - r;
+                    float cover = Math.Clamp(r - (float)Math.Sqrt(dx * dx + dy * dy) + 0.5f, 0f, 1f);
+                    int i = (y * size + x) * 4 + 3;
+                    rgba[i] = (byte)Math.Round(rgba[i] * cover);
+                }
+            return rgba;
         }
 
         static void Branding(string dir)
         {
             Directory.CreateDirectory(dir);
+            // legacy square (also the Play Store listing icon), round, and the adaptive pair (108 dp at xxxhdpi = 432 px)
             foreach (int size in new[] { 512, 192 })
-            {
-                var sw = Stopwatch.StartNew();
-                var rb = new RasterBackend(size, size);
-                BrandArt.DrawAppIcon(new Painter(rb), size, size);
-                string f = Path.Combine(dir, "icon-" + size + ".png");
-                File.WriteAllBytes(f, rb.ToPng());
-                Console.WriteLine("wrote " + f + " in " + sw.ElapsedMilliseconds + " ms");
-            }
+                Write(dir, "icon-" + size + ".png", size, size, p => BrandArt.DrawAppIcon(p, size, size));
+            Write(dir, "icon-round-192.png", 192, 192, p => BrandArt.DrawAppIcon(p, 192, 192), px => RoundMask(px, 192));
+            Write(dir, "icon-adaptive-back-432.png", 432, 432, p => BrandArt.DrawAppIconLayer(p, 432, 432, true));
+            Write(dir, "icon-adaptive-fore-432.png", 432, 432, p => BrandArt.DrawAppIconLayer(p, 432, 432, false));
+            // Unity splash: the boot card's backdrop behind, the sign as the logo (the game's own boot card follows it)
+            Write(dir, "splash-back-1920x1080.png", 1920, 1080, p => BrandArt.DrawSplash(p, 1920, 1080, BrandArt.SplashSettled, false));
+            Write(dir, "splash-logo-1280x600.png", 1280, 600, p => BrandArt.DrawLogo(p, 1280, 600, 0f));
             {
                 var sw = Stopwatch.StartNew();
                 var rb = new RasterBackend(1024, 500);

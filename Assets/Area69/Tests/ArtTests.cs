@@ -170,6 +170,15 @@ namespace Area69.Tests
             Add(o, "brand", "logo", 640, 300, 110, p => BrandArt.DrawLogo(p, 640, 300, t));
             Add(o, "brand", "logo wide", 400, 160, 110, p => BrandArt.DrawLogo(p, 400, 160, t));
             Add(o, "brand", "app icon", 192, 192, 70, p => BrandArt.DrawAppIcon(p, 192, 192));
+            Add(o, "brand", "app icon back", 216, 216, 70, p => BrandArt.DrawAppIconLayer(p, 216, 216, true));
+            Add(o, "brand", "app icon fore", 216, 216, 70, p => BrandArt.DrawAppIconLayer(p, 216, 216, false));
+            // the boot card is redrawn every frame for a couple of seconds, so it gets a budget like everything else
+            foreach (float bt in new[] { 0.06f, 0.3f, 0.6f, 1.4f, BrandArt.SplashSettled })
+            {
+                float tt = bt;
+                Add(o, "brand", "boot t=" + tt, 1280, 720, 140, p => BrandArt.DrawSplash(p, 1280, 720, tt, true));
+            }
+            Add(o, "brand", "boot backdrop", 1920, 1080, 40, p => BrandArt.DrawSplash(p, 1920, 1080, BrandArt.SplashSettled, false));
             foreach (var f in WorldData.Factions) { string id = f.id; Add(o, "brand", "faction " + id, 64, 64, 30, p => BrandArt.DrawFaction(p, 64, 64, id)); }
             Add(o, "brand", "faction wild", 64, 64, 30, p => BrandArt.DrawFaction(p, 64, 64, "wild"));
             Add(o, "brand", "stamp", 220, 110, 20, p => BrandArt.DrawStamp(p, 220, 110, Col.Hex(0xc8352b)));
@@ -289,6 +298,9 @@ namespace Area69.Tests
                     Assert.DoesNotThrow(() => MapArt.DrawBattleBackdrop(p, w, h, "boss", t), "backdrop" + at);
                     Assert.DoesNotThrow(() => BrandArt.DrawLogo(p, w, h, t), "logo" + at);
                     Assert.DoesNotThrow(() => BrandArt.DrawAppIcon(p, w, h), "app icon" + at);
+                    Assert.DoesNotThrow(() => BrandArt.DrawAppIconLayer(p, w, h, true), "app icon back" + at);
+                    Assert.DoesNotThrow(() => BrandArt.DrawAppIconLayer(p, w, h, false), "app icon fore" + at);
+                    Assert.DoesNotThrow(() => BrandArt.DrawSplash(p, w, h, t, true), "boot card" + at);
                     Assert.DoesNotThrow(() => BrandArt.DrawFaction(p, w, h, "ai"), "faction" + at);
                     Assert.DoesNotThrow(() => BrandArt.DrawStamp(p, w, h, Col.Black), "stamp" + at);
                     Assert.DoesNotThrow(() => BrandArt.DrawCardFrame(p, w, h, "gold"), "card" + at);

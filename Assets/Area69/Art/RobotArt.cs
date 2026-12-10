@@ -100,7 +100,7 @@ namespace Area69.Art
 
             // ------------------------------------------------------------------ shared bits
 
-            void Shadow(float hw, float a = 0.2f) { p.Ellipse(0, 0, hw, 3.2f, Col.Black.A(a)); }
+            void Shadow(float hw, float a = 0.2f) { p.Glow(0, 0, hw * 1.15f, 4.4f, Col.Black.A(Math.Min(0.6f, a * 1.6f)), 3, 1.1f); }
             float Bob(float period = 2.2f, float amp = 1.5f) { return Ak.Wave(t, period) * amp; }
 
             /// <summary>A friendly lens. When glitching it shows a cross or a flat line instead.</summary>
@@ -495,7 +495,7 @@ namespace Area69.Art
             float shake = alarm ? Ak.Wave(t, 0.08f) * 0.7f : glitch ? (((int)Math.Floor(t * 11) * 37) % 5 - 2) * 0.5f : 0;
             float bob = Ak.Wave(t, 3.4f) * 0.5f;
 
-            p.Ellipse(0, 0, 40, 3.6f, Col.Black.A(0.22f));
+            p.Glow(0, 0, 46, 5f, Col.Black.A(0.34f), 3, 1.1f);
             // stand
             p.Begin(); p.AddRoundPoly(2, -22, 0, 22, 0, 16, -6, -16, -6); p.Paint(caseD, line, LW * 0.85f);
             p.Rect(-8, -12, 16, 8, caseD, line, LW * 0.8f, 1);
@@ -511,7 +511,9 @@ namespace Area69.Art
             // screen
             p.Rect(-37, -72, 60, 52, line, 8);
             p.Rect(-35, -70, 56, 48, screen, 7);
-            p.Rect(-35, -70, 56, 48, ph.A(0.07f), 7);
+            // phosphor bloom from the middle of the tube, falling off into a darker rim
+            p.Glow(-7, -46, 40, 32, ph.A(0.22f), 3, 1.3f);
+            p.Vignette(-35, -70, 56, 48, 9, Col.Black.A(0.38f), 3, 1.6f);
             // side panel: speaker grille, knobs, power light
             p.Begin(); for (int i = 0; i < 5; i++) p.AddRect(27, -69 + i * 4.4f, 12, 1.8f, 0.9f); p.Fill(caseD.Dark(0.25f));
             p.Begin(); p.AddCircle(30.5f, -40, 3.2f); p.AddCircle(30.5f, -30, 3.2f); p.Paint(caseL, line, 1.1f);
@@ -549,7 +551,7 @@ namespace Area69.Art
             else
             {
                 float r = alarm ? 14.5f : 12.5f;
-                p.Circle(cx, cy, r + 3.5f, ph.A(0.12f));
+                p.Glow(cx, cy, r + 9f, r + 9f, ph.A(0.3f), 3, 1.4f);
                 p.Begin(); p.AddCircle(cx, cy, r); p.Stroke(ph, 2.8f);
                 float pr = alarm ? 2.6f : 5.2f;
                 p.Circle(cx + look, cy + (sad ? 2.4f : smug ? 1 : 0), pr, ph);
@@ -620,6 +622,10 @@ namespace Area69.Art
             // scan lines and glass glare
             p.Begin(); float so = (t * 6) % 6; for (int i = 0; i < 8; i++) { float y = -68 + i * 6 + so; if (y > -23.5f) continue; p.MoveTo(-34, y); p.LineTo(20, y); } p.Stroke(Col.Black.A(0.16f), 1.2f, false);
             p.Begin(); p.AddArc(-27, -62, 6, 185, 265); p.Stroke(Col.White.A(0.35f), 2f);
+            // the curve of the glass catches the room light
+            p.Begin(); p.MoveTo(-33, -40); p.CubicTo(-33, -62, -22, -68, 4, -68.5f); p.CubicTo(-16, -64, -27, -56, -33, -40); p.Close(); p.Fill(Col.White.A(0.07f));
+            // the casing turns away from the light on its right and underside
+            p.Begin(); p.AddRect(36, -74, 3.4f, 60, 1.5f); p.Fill(Col.Black.A(0.08f));
             p.Restore();
         }
     }

@@ -59,8 +59,10 @@ namespace Area69.Art
                 if (state == "building") { Building(); return; }
                 lampsOff = state == "off";
                 Shell();
+                WallShade();
                 Props();
                 if (lv >= 5) Prestige();
+                LightPass();
                 if (state == "upgrading") Upgrading();
                 else if (state == "damaged") Damaged();
                 else if (state == "off") Off();
@@ -101,9 +103,9 @@ namespace Area69.Art
                     p.Begin(); for (int i = 0; i < n; i++) p.AddRect(W * (i + 0.5f) / n - 2, 8, 4, 5.4f, 1); p.Fill(c.trim.A(0.7f));
                     p.Begin(); for (int i = 0; i < n; i++) { float x = W * i / n; p.AddCircle(x + 5, 20, 0.9f); p.AddCircle(x + 5, 60, 0.9f); p.AddCircle(x + 50, 20, 0.9f); p.AddCircle(x + 50, 60, 0.9f); } p.Fill(c.wallD.A(0.7f));
                 }
-                // floor
-                p.Rect(0, F, W, 110 - F, c.floor);
-                p.Rect(0, F, W, 2.2f, c.floor.Light(0.2f));
+                // floor: lit at the back edge, falling off towards the viewer
+                p.VRamp(0, F, W, 110 - F, c.floor.Light(0.06f), c.floor.Dark(0.32f), 3);
+                p.Rect(0, F, W, 2.2f, c.floor.Light(0.24f));
                 p.Begin(); for (float x = 20; x < W; x += 27.5f) { p.MoveTo(x, F + 2.2f); p.LineTo(x - 5, 110); } p.Stroke(Col.Black.A(0.22f), 1f, false);
                 Lamps();
             }
@@ -116,15 +118,66 @@ namespace Area69.Art
                 for (int i = 0; i < n; i++)
                 {
                     float x = W * (i + 0.5f) / n;
-                    if (on) { p.Begin(); p.AddPoly(x - 15, 6.4f, x + 15, 6.4f, x + 46, F, x - 46, F); p.Fill(c.light.A(0.055f)); }
                     p.Rect(x - 15, 3, 30, 3.6f, on ? c.light : c.wallD.Light(0.1f), ln, 1f, 1.4f);
+                    if (on) p.Rect(x - 12, 6.2f, 24, 1f, Col.White.A(0.75f));
                 }
             }
 
+            // ------------------------------------------------------------------ light
+
+            /// <summary>The colour the ceiling lamps throw: the theme's light, warmed so rooms feel lived in.</summary>
+            Col LampColour() { return Col.Lerp(c.light, Col.Hex(0xfff0c8), 0.5f); }
+
+            float[] LampXs()
+            {
+                int n = Math.Max(1, (int)Math.Round(W / 110f));
+                var xs = new float[n];
+                for (int i = 0; i < n; i++) xs[i] = W * (i + 0.5f) / n;
+                return xs;
+            }
+
+            /// <summary>Ambient occlusion on the back wall: shadow under the ceiling, in the corners and along the skirting.</summary>
+            void WallShade()
+            {
+                Col shade = Col.Hex(0x05070b);
+                p.EdgeShade(2, 3, W - 4, 44, Lighting.Top, shade.A(0.5f), 4, 1.5f);
+                p.Vignette(2, 3, W - 4, F - 3, 22, shade.A(0.42f), 4, 1.7f);
+                // contact shadow where the wall meets the floor
+                p.EdgeShade(2, F - 9, W - 4, 9, Lighting.Bottom, shade.A(0.35f), 2, 1.2f);
+            }
+
+            /// <summary>Volumetric beams from the ceiling lamps, a pool of light on the floor, halos round the fittings
+            /// and a soft wash on the wall behind. Painted after the props so the light falls across them.</summary>
+            void LightPass()
+            {
+                if (lampsOff) return;
+                Col lc = LampColour();
+                var xs = LampXs();
+                var wall = new float[xs.Length * 2];
+                var pool = new float[xs.Length * 2];
+                var halo = new float[xs.Length * 2];
+                for (int i = 0; i < xs.Length; i++)
+                {
+                    wall[i * 2] = xs[i]; wall[i * 2 + 1] = 46;
+                    pool[i * 2] = xs[i]; pool[i * 2 + 1] = F + 1.5f;
+                    halo[i * 2] = xs[i]; halo[i * 2 + 1] = 6;
+                }
+                p.Glows(wall, 58, 50, lc.A(0.1f), 3, 1.3f);
+                p.Beams(xs, 6.4f, F, 15, 50, lc.A(0.17f), 3, 1.1f);
+                p.Glows(pool, 50, 8, lc.A(0.38f), 3, 1.4f);
+                p.Glows(halo, 30, 13, lc.A(0.5f), 3, 1.8f);
+            }
+
+            /// <summary>The room's casing: a dark concrete frame with a bevel, so every room reads as a lit box set into the rock.</summary>
             void Frame()
             {
                 p.Begin(); p.AddRect(0, 0, W, 3); p.AddRect(0, 0, 2, 110); p.AddRect(W - 2, 0, 2, 110); p.Fill(ln);
-                p.Rect(0, 108.4f, W, 1.6f, Col.Black.A(0.35f));
+                // inner bevel: light catches the top lip, the sides fall into shadow
+                p.Begin(); p.AddRect(2, 3, W - 4, 1.1f); p.Fill(Col.White.A(0.13f));
+                p.Begin(); p.AddRect(2, 4.1f, 1.2f, F - 4.1f); p.AddRect(W - 3.2f, 4.1f, 1.2f, F - 4.1f); p.Fill(Col.Black.A(0.28f));
+                // the floor slab's front edge
+                p.Rect(0, 106.6f, W, 3.4f, Col.Black.A(0.42f));
+                p.Rect(0, 106.6f, W, 0.9f, Col.White.A(0.08f));
             }
 
             /// <summary>Level 5 rooms get brass corner plates and a star: the facility is proud of these.</summary>

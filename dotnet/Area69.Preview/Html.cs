@@ -138,7 +138,9 @@ namespace Area69.Preview
             {
                 float b = s.border ?? 0;
                 sb.Append("border-style:solid;border-width:").Append(Px(s.borderT ?? b)).Append(' ').Append(Px(s.borderR ?? b)).Append(' ').Append(Px(s.borderB ?? b)).Append(' ').Append(Px(s.borderL ?? b)).Append(';');
-                sb.Append("border-color:").Append((s.borderCol ?? Col.Clear).Css()).Append(';');
+                if (s.borderColT.HasValue || s.borderColB.HasValue || s.borderColL.HasValue || s.borderColR.HasValue)
+                    sb.Append("border-color:").Append(s.SideCol(0).Css()).Append(' ').Append(s.SideCol(1).Css()).Append(' ').Append(s.SideCol(2).Css()).Append(' ').Append(s.SideCol(3).Css()).Append(';');
+                else sb.Append("border-color:").Append((s.borderCol ?? Col.Clear).Css()).Append(';');
             }
             if (s.radius.HasValue) sb.Append("border-radius:").Append(Px(s.radius.Value)).Append(';');
             if (s.opacity.HasValue) sb.Append("opacity:").Append(Num(s.opacity.Value)).Append(';');
