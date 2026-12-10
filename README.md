@@ -32,10 +32,10 @@ Bugs fixed, each with a regression test:
 - **Units in a paused fight.** They could be released, scrapped, mutated, cast in incidents or set loose by a breach.
   An expedition capture decision could be settled a second time while its fight was pending. A recapture won after the
   specimen had wandered home pulled it off its new job or expedition.
-- **Tutorial.** Skipping the tutorial in the middle of the first capture fight could lose the starter goblin.
+- **Tutorial.** Skipping the tutorial during the first capture fight, then winning it, gave two starter goblins.
 - **Economy.** Moving the Command Centre was free.
 - **Switching games.** Screens kept the selections and rename text of the game you came from.
-- **Screens.** Dismissing staff asks for confirmation and returns to the roster. Opening a fighter's file opens the
+- **Screens.** Dismissing staff returns to the roster instead of leaving a stale screen behind. Opening a fighter's file opens the
   right specimen. Item NEW badges clear. The tutorial coach's reward row wraps instead of hiding under Show Me. The
   expedition map title no longer runs under the legend. Species called "The …" no longer read "the The Goose".
 - **Performance.** Staff morale was quadratic in head count. A game tick on a 60-day save fell from 0.8 ms to 0.16 ms.
@@ -48,7 +48,7 @@ How it was verified (without Unity):
 - All six browser play-throughs (`tools/playtest/*.js`) are clean at 1280×720 and 1560×720: no exceptions, no
   console errors, every expectation met.
 - Scripted-player soak runs found no invariant violations and no save round-trip mismatches: 24 runs of 60 days, plus
-  16 "chaos" runs of 40 days with random taps.
+  16 "chaos" runs of 40 days that also demolish, move, release, dismiss, scrap, recall and resolve things at random.
 - 20,000 random creatures drew without errors.
 - On a 60-day save, every screen renders in under 1 ms of host-independent work.
 
