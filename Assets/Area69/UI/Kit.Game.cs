@@ -243,10 +243,15 @@ namespace Area69.UI
         {
             var app = App;
             float sl = app != null ? app.SafeLeft : 0, sr = app != null ? app.SafeRight : 0, sb = app != null ? app.SafeBottom : 0;
+            // The body is keyed by screen, so arriving on a screen fades its content in over the (already present) wall
+            // and header, while work inside a screen (tabs, details, scrolling) keeps the same node and does not replay it.
+            var content = V.Box(null, body).Key("body." + (app != null ? app.CurrentScreen : ""))
+                .St(S().Grow(1).Shrink(1).Basis(0).Pad(Theme.Pad + sl, Theme.Pad, Theme.Pad + sr, Theme.Pad + sb));
+            if (!Theme.ReducedMotion) content.enter = "fade";
             return V.Box("screen",
                 Backdrop(),
                 Header(title, subtitle, headerRight),
-                V.Box(null, body).St(S().Grow(1).Shrink(1).Basis(0).Pad(Theme.Pad + sl, Theme.Pad, Theme.Pad + sr, Theme.Pad + sb)));
+                content);
         }
 
         /// <summary>Right-hand side sheet body (use with UiApp.OpenSheet). The close button pops the modal.</summary>
@@ -257,12 +262,20 @@ namespace Area69.UI
             var titles = V.Box(null, Shadowed(title, "t-h2 t-wrap"));
             if (!string.IsNullOrEmpty(subtitle)) titles.Add(V.Text(subtitle, "t-sm c-dim t-wrap"));
             titles.St(S().Grow(1).Shrink(1).Basis(0).Margin(0, 0, 8, 0));
+            var head = V.Row(null, titles, IconBtn("btn.close", "close", () => { if (app != null) app.CloseModal(); }))
+                .St(S().Pad(20, 12 + st, 12 + sr, 10).Al(Align.Start).Bg(Theme.Bg0));
             var sheet = V.Box("sheet",
                 V.Box("sheet-edge"),
-                V.Row(null, titles, IconBtn("btn.close", "close", () => { if (app != null) app.CloseModal(); })).St(S().Pad(20, 12 + st, 12 + sr, 8).Al(Align.Start)),
-                V.Scroll(null, body).Key("sheet." + title).St(S().Grow(1).Shrink(1).Basis(0).Pad(20, 0, 16 + sr, 12)));
+                head,
+                HazardEdge(Theme.SheetW + sr, 4).St(S().Margin(4, 0, 0, 0)),
+                V.Scroll(null, body).Key("sheet." + title).St(S().Grow(1).Shrink(1).Basis(0).Pad(20, 12, 16 + sr, 12)));
             sheet.St(S().W(Theme.SheetW + sr));
-            if (footer != null) sheet.Add(V.Box(null, footer).St(S().Pad(20, 8, 16 + sr, 12 + sb).Bg(Theme.Bg0)));
+            if (footer != null)
+            {
+                var foot = S().Pad(20, 10, 16 + sr, 12 + sb).Bg(Theme.Bg0).Border(0, Theme.LineSoft);
+                foot.borderT = 2;
+                sheet.Add(V.Box(null, footer).St(foot));
+            }
             if (!Theme.ReducedMotion) sheet.enter = "slideleft";
             return sheet;
         }
@@ -271,7 +284,11 @@ namespace Area69.UI
         public static VNode Dialog(string title, VNode body, params VNode[] buttons)
         {
             var d = V.Box("dialog");
-            if (!string.IsNullOrEmpty(title)) d.Add(Shadowed(title, "t-h2 t-wrap").St(S().Margin(0, 0, 0, 10)));
+            if (!string.IsNullOrEmpty(title))
+            {
+                d.Add(Shadowed(title, "t-h2 t-wrap").St(S().Margin(6, 0, 6, 4)));
+                d.Add(V.Box("divider").St(S().Margin(0, 2, 0, 12)));
+            }
             if (body != null) d.Add(body.St(S().Shrink(1)));
             if (buttons != null && buttons.Length > 0)
             {
@@ -279,16 +296,17 @@ namespace Area69.UI
                 for (int i = 0; i < buttons.Length; i++) if (buttons[i] != null) row.Add(buttons[i].St(S().Margin(10, 4, 0, 0)));
                 d.Add(row);
             }
+            d.Add(Rivets(9, 8));
             if (!Theme.ReducedMotion) d.enter = "pop";
             return d;
         }
 
-        /// <summary>Section heading inside sheets and settings pages.</summary>
+        /// <summary>Section heading inside sheets and settings pages: a stencilled label over an engraved groove.</summary>
         public static VNode Section(string title, VNode right = null)
         {
-            var r = V.Row("row", Cut(title.ToUpperInvariant(), "t-cap c-hazard")).St(S().Margin(0, 14, 0, 6).Min(null, 24));
+            var r = V.Row("row", Label(title, true)).St(S().Margin(0, 14, 0, 6).Min(null, 24));
             if (right != null) r.Add(right);
-            return V.Box(null, r, V.Box(null).St(S().H(2).Bg(Theme.LineSoft).Margin(0, 0, 0, 8)));
+            return V.Box(null, r, V.Box("divider").St(S().Margin(0, 0, 0, 8)));
         }
     }
 }

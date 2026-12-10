@@ -182,7 +182,8 @@ namespace Area69.UI
         public static VNode Btn(string id, string label, Action onClick, string kind = "primary", string icon = null, string off = null)
         {
             var b = V.Button("btn btn-" + kind, null).Id(id);
-            if (icon != null) b.Add(Icon(icon, 26, InkFor(kind)).St(S().Margin(0, 0, label == null ? 0 : 8, 0)));
+            bool unlit = !string.IsNullOrEmpty(off) && kind != "ghost";
+            if (icon != null) b.Add(Icon(icon, 26, unlit ? (kind == "paper" ? Theme.InkDim : Theme.Faint) : InkFor(kind)).St(S().Margin(0, 0, label == null ? 0 : 8, 0)));
             if (label != null) b.Add(V.Text(label, "t-wrap t-center").St(S().Shrink(1)));
             Wire(b, onClick, off);
             return b;
@@ -236,6 +237,8 @@ namespace Area69.UI
                 var app = App;
                 string why = off;
                 b.disabled = true;
+                // a coloured key that cannot act goes unlit (dark face, faint legend) instead of a muddy faded colour
+                if (b.cls != null && (b.cls.StartsWith("btn btn-") && !b.cls.Contains("btn-ghost") || b.cls == "btn-icon")) b.Cls(b.cls.Contains("btn-paper") ? "is-off-paper" : "is-off");
                 b.onClick = () => { if (app != null) app.Toast(why, "bad"); };
             }
             else b.onClick = onClick ?? (() => { });

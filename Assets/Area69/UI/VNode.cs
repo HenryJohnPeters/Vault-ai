@@ -145,6 +145,8 @@ namespace Area69.UI
         public Style BorderBottom(float width, Col c) { border = 0; borderB = width; borderCol = c; return this; }
         /// <summary>A single right-hand rule (the other sides get no border).</summary>
         public Style BorderRight(float width, Col c) { border = 0; borderR = width; borderCol = c; return this; }
+        /// <summary>Every side's colour at once (t, r, b, l; null = the uniform border colour), e.g. a toast's tone edge.</summary>
+        public Style EdgeCols(Col? t, Col? r, Col? b, Col? l) { borderColT = t; borderColR = r; borderColB = b; borderColL = l; return this; }
         /// <summary>The colour the host paints a side with.</summary>
         public Col SideCol(int side)
         {
@@ -204,6 +206,8 @@ namespace Area69.UI
         public string anim;
         /// <summary>One-shot entrance animation when the node first appears: "" | "pop" | "fade" | "slideup" | "slidedown" | "slideleft" | "stamp".</summary>
         public string enter;
+        /// <summary>Seconds to hold the entrance's start pose before it plays (cascades: reward chips, list rows). Clamped to 0..1.5.</summary>
+        public float enterDelay;
         /// <summary>Click sound override ("" = silent, null = default ui_tap).</summary>
         public string sfx;
 
@@ -216,7 +220,7 @@ namespace Area69.UI
         public VNode On(Action click) { onClick = click; return this; }
         public VNode Off(bool isDisabled = true) { disabled = isDisabled; return this; }
         public VNode Anim(string a) { anim = a; return this; }
-        public VNode Enter(string e) { enter = e; return this; }
+        public VNode Enter(string e, float delay = 0f) { enter = e; enterDelay = delay > 0f ? Math.Min(delay, 1.5f) : 0f; return this; }
         public VNode Sound(string s) { sfx = s; return this; }
     }
 

@@ -309,7 +309,7 @@ namespace Area69.UI
         /// <summary>A caption with a count on the right, e.g. "TANKS" … "1 / 2".</summary>
         public static VNode Heading(string title, string right = null, Col? rightColour = null)
         {
-            var r = V.Row("row", Cut(title.ToUpperInvariant(), "t-cap c-hazard")).St(S().Min(null, 26).Margin(0, 0, 0, 6));
+            var r = V.Row("row", Kit.Label(title, true)).St(S().Min(null, 26).Margin(0, 0, 0, 6));
             if (!string.IsNullOrEmpty(right)) r.Add(V.Text(right, "t-bold").St(S().Color(rightColour ?? Theme.Dim).Margin(8, 0, 0, 0)));
             return r;
         }

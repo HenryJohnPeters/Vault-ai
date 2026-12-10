@@ -582,7 +582,7 @@ namespace Area69.UI
                     : last > 0 ? "Near enough to be embarrassing: " + Fmt.Pct(last) + "."
                     : "Wide. The tank made a noise like a kettle being insulted.";
                 var body = V.Box(null,
-                    V.Row("row", V.Text("ROUND " + (stabRound + 1) + " OF " + StabRounds, "t-cap c-hazard"), V.Spacer(), StabPips(StabRounds)),
+                    V.Row("row", Kit.Label("ROUND " + (stabRound + 1) + " OF " + StabRounds), V.Spacer(), StabPips(StabRounds)),
                     gauge.St(new Style().Margin(0, 6, 0, 0)),
                     V.Text(verdict, "t-body t-wrap t-center").St(new Style().Margin(0, 2, 0, 10).Min(null, 48).Color(!locked ? Theme.Dim : last >= 0.7f ? Theme.Good : last > 0 ? Theme.Hazard : Theme.Bad)),
                     Kit.Btn("btn.stab.tap", locked ? "Next Round" : "LOCK", StabiliserTap, "primary", locked ? "right" : "check").St(new Style().Min(null, 84).Font(FontId.Display, Theme.Fs(34))));
@@ -592,7 +592,7 @@ namespace Area69.UI
             else if (stabMode == "calm")
             {
                 var body = V.Box(null,
-                    V.Row("row", V.Text("CHECKLIST " + Math.Min(stabRound + 1, CalmRounds) + " OF " + CalmRounds, "t-cap c-hazard"), V.Spacer(), StabPips(CalmRounds)));
+                    V.Row("row", Kit.Label("CHECKLIST " + Math.Min(stabRound + 1, CalmRounds) + " OF " + CalmRounds), V.Spacer(), StabPips(CalmRounds)));
                 if (calmReading)
                 {
                     body.Add(Kit.Para("DAVE reads out the order. Memorise it, then open the valves in the same order. There is no timer. Take all the time you like.", "t-body c-dim").St(new Style().Margin(0, 8, 0, 10)));

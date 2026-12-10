@@ -105,6 +105,7 @@ namespace Area69.UI
                         Kit.Bar(mood / 100f, Theme.Cyan, null, 12).St(new Style().Margin(0, 3, 0, 6)),
                         Kit.Term("MODULES " + S.dave.modules.Count + "/" + MetaData.DaveModules.Count + "   REMARKS " + S.dave.linesSaid, true, Theme.Cyan.A(0.75f))).St(new Style().Grow(1).Shrink(1).Basis(0))).St(new Style().Al(Align.Center)),
                 V.Box(null).St(new Style().H(2).Bg(Theme.Cyan.A(0.4f)).Margin(0, 10, 0, 8)),
+                DaveStatus(),
                 V.Box(null, V.Spacer(), V.Scroll(null, speech).Key("dave.speech").St(new Style().Shrink(1))).St(new Style().Grow(1).Shrink(1).Basis(0).J(Justify.End)),
                 Kit.Btn("btn.dave.talk", "Talk To DAVE", TalkToDave, "secondary", "dave").Cls("btn-wide").St(new Style().Margin(0, 8, 0, 0).Border(2, Theme.Cyan)));
             glass.St(new Style().W(Math.Min(500, CanvasWidth * 0.4f)).Margin(0, 0, 16, 0));
@@ -116,6 +117,31 @@ namespace Area69.UI
 
             return Kit.Screen("DAVE", "Console  ·  he can hear you typing", V.Row(null, glass, right).St(new Style().Grow(1).Shrink(1).Basis(0)),
                 ResStrip("data", "circuits", "vouchers"));
+        }
+
+        /// <summary>
+        /// The facility at a glance, as DAVE's status readout on the glass: dot-leader lines in the terminal face,
+        /// anything that wants attention in hazard yellow.
+        /// </summary>
+        VNode DaveStatus()
+        {
+            var S = G.S;
+            int beds = G.PopCap(), cells = G.AlienCap(), loose = G.LooseAliens().Count, pending = G.PendingIncidentCount(), days = G.DaysToExtinction();
+            float pf = G.PowerFactor();
+            double net = Math.Round(G.PowerSupply() - G.PowerDemand());
+            var box = V.Box(null).Key("dave.status").St(new Style().Margin(0, 0, 0, 8));
+            box.Add(Kit.Term("SYSTEM STATUS  ·  DAY " + S.day.survivalDay, true, Theme.Cyan.A(0.75f)).Key("st.head").St(new Style().Margin(0, 0, 0, 2)));
+            StatusLine(box, "STAFF", S.humans.Count + "/" + beds + (S.humans.Count >= beds ? "  NO BEDS" : ""), S.humans.Count >= beds);
+            StatusLine(box, "SPECIMENS", S.aliens.Count + "/" + cells + (loose > 0 ? "  " + loose + " LOOSE" : "  CONTAINED"), loose > 0);
+            StatusLine(box, "POWER", net.ToString("+0;-0;0") + (pf < 0.999f ? "  BROWN-OUT" : "  NOMINAL"), pf < 0.999f);
+            StatusLine(box, "INCIDENTS", pending > 0 ? pending + " UNSIGNED" : "NONE. SUSPICIOUS.", pending > 0);
+            StatusLine(box, "EXTINCTION", G.ExtinctionDue() || days <= 0 ? "DUE NOW" : Fmt.Plural(days, "DAY", "DAYS"), G.ExtinctionDue() || days <= 1);
+            return box;
+        }
+
+        static void StatusLine(VNode box, string label, string value, bool warn)
+        {
+            box.Add(Kit.Term(label.PadRight(11, '.') + " " + value, true, warn ? Theme.Hazard : Theme.Cyan.A(0.9f)).Key("st." + label));
         }
 
         int ModulesAffordable()
@@ -165,7 +191,7 @@ namespace Area69.UI
                     text, action).Key("mod." + def.id).St(new Style().Margin(0, 0, 0, 8).Al(Align.Center).Pad(12, 8).Border(2, owned ? Theme.GoodDark : why == null ? Theme.Cyan.A(0.6f) : Theme.LineSoft)));
             }
             return V.Box("panel",
-                V.Row("row", Kit.Cut("MODULES  ·  EACH ONE IS A CHORE YOU STOP DOING", "t-cap c-hazard"), V.Text(G.S.dave.modules.Count + " of " + MetaData.DaveModules.Count + " installed", "t-sm c-dim")).St(new Style().Margin(0, 0, 0, 8)),
+                V.Row("row", Kit.Label("MODULES  ·  EACH ONE IS A CHORE YOU STOP DOING", true), V.Text(G.S.dave.modules.Count + " of " + MetaData.DaveModules.Count + " installed", "t-sm c-dim")).St(new Style().Margin(0, 0, 0, 8)),
                 Kit.ScrollY("dave.modules", col)).St(new Style().Grow(1).Shrink(1).Basis(0).Pad(16, 12, 8, 8));
         }
 

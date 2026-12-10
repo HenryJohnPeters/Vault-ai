@@ -143,7 +143,7 @@ namespace Area69.UI
                     V.Text(left <= 0 ? "NOW" : left.ToString(), "t-h1").St(new Style().Color(ec)),
                     V.Text(left <= 0 ? "it is here" : left == 1 ? "day left" : "days left", "t-cap")).St(new Style().W(118).Al(Align.Center)),
                 V.Box(null,
-                    V.Text("NEXT EXTINCTION EVENT", "t-cap c-hazard"),
+                    Kit.Label("NEXT EXTINCTION EVENT"),
                     V.Text(r.extinctionName, "t-h3 t-wrap"),
                     V.Text(left <= 0 ? "Defend the facility from the Facility screen. DAVE recommends not putting it off." : "Use the days. Build defences, heal the injured, feed the specimens.", "t-sm c-dim t-wrap")).St(new Style().Grow(1).Shrink(1).Basis(0).Margin(12, 0, 0, 0))).St(new Style().Border(2, left <= 2 ? ec : Theme.LineSoft).Margin(0, 0, 0, 10));
 
@@ -325,7 +325,7 @@ namespace Area69.UI
             grid.St(new Style().Grow(1).Shrink(1).Basis(0));
             var left = V.Box("panel",
                 V.Row("row",
-                    Kit.Cut("ATTENDANCE CALENDAR  ·  LAP " + (lap + 1), "t-cap c-hazard"),
+                    Kit.Label("ATTENDANCE CALENDAR  ·  LAP " + (lap + 1), true),
                     V.Text(Fmt.Plural(idx, "envelope") + " collected so far", "t-sm c-dim")).St(new Style().Margin(0, 0, 0, 8)),
                 grid).St(new Style().Grow(1.5f).Shrink(1).Basis(0).Margin(0, 0, 16, 0).Pad(16, 12, 10, 8));
 
@@ -420,7 +420,7 @@ namespace Area69.UI
                 V.Row(null,
                     V.Box(null, StatArt(w.stat, 40, Theme.Hazard)).St(new Style().Size(72, 72).Radius(14).Center().Bg(Theme.Bg0).Border(3, Theme.Hazard).Margin(0, 0, 14, 0)),
                     V.Box(null,
-                        V.Text("THIS WEEK'S EVENT", "t-cap c-hazard"),
+                        Kit.Label("THIS WEEK'S EVENT"),
                         V.Text(w.name, "t-h2 t-wrap"),
                         V.Row("row", V.Text("Ends in", "t-sm c-dim").St(new Style().Margin(0, 0, 8, 0)), Kit.Timer(Game.SecondsToNextWeek(Local())), V.Text("  (Monday, local time)", "t-sm c-dim"))).St(new Style().Grow(1).Shrink(1).Basis(0))).St(new Style().Al(Align.Center)),
                 Kit.Gap(10),
@@ -432,7 +432,7 @@ namespace Area69.UI
                 Kit.DaveQuip(G.DaveLinePeek("weekly_start", new Dictionary<string, string> { { "name", w.name } }, (uint)S.weekly.weekKey), "smug", 48)).St(new Style().Grow(1.2f).Shrink(1).Basis(0).Margin(0, 0, 16, 0));
 
             var right = V.Box("panel",
-                V.Text("THE CHALLENGE", "t-cap c-hazard"),
+                Kit.Label("THE CHALLENGE"),
                 V.Text(WeeklyAsk(w), "t-h3 t-wrap").St(new Style().Margin(0, 2, 0, 8)),
                 Kit.ProgressBar(prog, w.target, S.weekly.claimed ? Theme.Dim : (Col?)null, 26),
                 V.Text(S.weekly.claimed ? "Done and collected. The rest of the week is yours." : ready ? "Done. The reward is waiting below." : Fmt.Num(w.target - prog) + " to go before Monday.", "t-sm c-dim t-wrap").St(new Style().Margin(0, 6, 0, 0)),

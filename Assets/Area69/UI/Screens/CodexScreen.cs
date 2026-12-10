@@ -76,7 +76,7 @@ namespace Area69.UI
 
             bool wide = CanvasWidth >= 1480;
             var side = V.Box("panel",
-                V.Text("ON RECORD", "t-cap c-hazard"),
+                Kit.Label("ON RECORD"),
                 V.Row("row", V.Text(Fmt.Pct(frac), "t-h1").Id("codex.total"), V.Text(have + " of " + total + " entries", "t-sm c-dim").St(new Style().Margin(10, 8, 0, 0))),
                 Kit.Bar(frac, Theme.Good, null, 14).St(new Style().Margin(0, 2, 0, 10)),
                 CodexLine("species", "Species", sp, spT),

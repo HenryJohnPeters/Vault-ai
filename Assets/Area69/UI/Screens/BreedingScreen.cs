@@ -95,7 +95,7 @@ namespace Area69.UI
                     V.Row(null,
                         Kit.Photo(Kit.AlienArt(G, a, 100, 100, true), 112, 112, Kit.ElementColour(st.element)),
                         V.Box(null,
-                            V.Text(label.ToUpperInvariant(), "t-cap c-hazard"),
+                            Kit.Label(label),
                             V.Text(a.name, "t-h3 t-cut"),
                             V.Text(G.SpeciesName(a), "t-sm c-dim t-cut"),
                             V.Row("row", V.Row("badge badge-hazard", V.Text("L" + a.level)).St(new Style().Margin(0, 0, 6, 0)), Kit.RarityTag(G.AlienRarity(a)).St(new Style().Self(Align.Center))).St(new Style().Margin(0, 4, 0, 2)),
@@ -170,9 +170,21 @@ namespace Area69.UI
             for (int i = 0; i < jobs.Count; i++) list.Add(EggRow(jobs[i]));
             if (slots == 0) list.Add(Kit.Blocker("No Breeding Chamber is running. Check its power and its staff."));
             else if (jobs.Count == 0)
-                list.Add(V.Row(null,
-                    Kit.Egg(150, 40, 54, 64).St(new Style().Opacity(0.35f).Margin(0, 0, 12, 0)),
-                    Kit.Dim("The incubator is warm, empty and playing whale song to nobody. Choose a couple and press the button.")).St(new Style().Al(Align.Center).Margin(0, 4, 0, 0)));
+            {
+                // empty: the cradles themselves, waiting, centred in the panel
+                var cradles = V.Row(null).St(new Style().J(Justify.Center));
+                int shown = Math.Min(slots, 4);
+                for (int i = 0; i < shown; i++)
+                    cradles.Add(V.Box("panel-inset",
+                        Kit.Egg(150, 40, 58, 70).St(new Style().Opacity(0.22f)),
+                        V.Text("CRADLE " + (i + 1), "t-cap c-faint").St(new Style().Margin(0, 8, 0, 0)))
+                        .Key("cradle" + i).St(new Style().W(132).Center().Pad(12, 14).Margin(i > 0 ? 10 : 0, 0, 0, 0)));
+                panel.Add(V.Box(null, V.Spacer(), cradles,
+                    V.Text("The incubator is warm, empty and playing whale song to nobody. Choose a couple and press the button.", "t-sm c-dim t-wrap t-center")
+                        .St(new Style().Max(460, null).Margin(0, 12, 0, 0)),
+                    V.Spacer()).Key("breed.empty").St(new Style().Grow(1).Shrink(1).Basis(0).Al(Align.Center)));
+                return panel;
+            }
             panel.Add(V.Scroll(null, list).Key("breed.eggs").St(new Style().Grow(1).Shrink(1).Basis(0)));
             return panel;
         }

@@ -29,7 +29,8 @@ namespace Area69.Unity
     /// </summary>
     public sealed class UiRenderer
     {
-        const float DisabledOpacity = 0.45f;
+        const float DisabledOpacity = 0.62f;   // unavailable keys are also re-skinned "unlit" by the theme (class is-off)
+        const float PressSink = 2f;            // a pressed key sinks into its skirt
         const float PressScale = 0.04f;        // pressed = 0.96
         const float PressTint = 0.16f;
         const float GradientPress = 0.2f;     // how much a gradient background darkens when fully pressed
@@ -284,7 +285,9 @@ namespace Area69.Unity
             if (enter != TweenMath.None)
             {
                 r.enterKind = enter;
-                r.enterT = 0f;
+                // a delayed entrance starts below zero: the pose holds at its start until the delay has run
+                float ed = TweenMath.EnterDuration(enter);
+                r.enterT = n.enterDelay > 0f && ed > 0f ? -Math.Min(n.enterDelay, 1.5f) / ed : 0f;
                 WriteComposite(r);                           // start pose now, so there is no one-frame flash
                 AddTween(r);
             }
@@ -806,7 +809,7 @@ namespace Area69.Unity
             }
             float scale = (s.scale ?? 1f) * pose.scale * (reducedMotion ? 1f : 1f - PressScale * press);
             float rot = (s.rotate ?? 0f) + pose.rot;
-            float tx = (s.tx ?? 0f) + pose.dx, ty = (s.ty ?? 0f) + pose.dy;
+            float tx = (s.tx ?? 0f) + pose.dx, ty = (s.ty ?? 0f) + pose.dy + (reducedMotion ? 0f : PressSink * press);
 
             IStyle st = r.el.style;
             if (opacity != r.wOpacity) { r.wOpacity = opacity; st.opacity = opacity; }

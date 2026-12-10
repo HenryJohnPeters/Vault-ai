@@ -194,6 +194,8 @@ namespace Area69.Preview
             if (n.id != null) r.ids.Add(new[] { n.id, n.kind.ToString(), n.disabled ? "1" : "0", input ? "i" + clickIndex : clickIndex.ToString(Inv) });
             sb.Append(" style=\"");
             Css(sb, s, n);
+            // a delayed entrance holds its first keyframe until it plays (the class is only added on first sight)
+            if (!string.IsNullOrEmpty(n.enter) && n.enterDelay > 0f) sb.Append("animation-delay:").Append(Num(n.enterDelay)).Append("s;animation-fill-mode:backwards;");
             sb.Append('"');
             if (input) { sb.Append("/>"); return; }
             sb.Append('>');
@@ -244,8 +246,8 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
 .sc::-webkit-scrollbar{display:none}
 .b{pointer-events:auto;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .bt{cursor:pointer}
-.bt:active{filter:brightness(1.25)}
-.off{opacity:.45}
+.bt:active{filter:brightness(1.1);scale:.96;translate:0 2px}
+.off{opacity:.62}
 input.n{display:block;font:inherit;outline:none;pointer-events:auto;white-space:pre}
 input.n::placeholder{color:inherit;opacity:.4}
 @keyframes a-bob{0%,100%{translate:0 0}50%{translate:0 -6px}}

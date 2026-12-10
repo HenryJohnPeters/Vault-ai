@@ -134,7 +134,7 @@ namespace Area69.UI
             // ---- right: the blast door
             var door = V.Box("panel").St(Ps().Pad(14, 10, 14, 12));
             door.Add(V.Row("row",
-                Kit.Cut("AT THE BLAST DOOR", "t-cap c-hazard"),
+                Kit.Label("AT THE BLAST DOOR", true),
                 V.Text(S.applicants.Count + " / " + Game.MaxApplicants, "t-num")).St(Ps().Min(null, 28)));
             door.Add(V.Box(null).St(Ps().H(2).Bg(Theme.LineSoft).Margin(0, 6, 0, 8)));
             string bedWhy = G.AcceptBlocker();

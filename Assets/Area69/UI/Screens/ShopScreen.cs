@@ -127,7 +127,7 @@ namespace Area69.UI
                     V.Box(null,
                         Kit.DaveQuip(line, "proud"),
                         Kit.Gap(12),
-                        V.Text(p.name.ToUpperInvariant() + "  ·  NOW YOURS", "t-cap c-hazard"),
+                        Kit.Label(p.name.ToUpperInvariant() + "  ·  NOW YOURS"),
                         got,
                         Kit.Para("It is tied to your store account, not to this save. Restore Purchases brings it back on any device.", "t-sm c-dim").St(new Style().Margin(0, 8, 0, 0))),
                     canEquip ? Kit.Secondary("btn.thanks.equip", "Redecorate Now", () => { G.EquipTheme(themeId); CloseModal("thanks"); }, "home") : null,
@@ -194,7 +194,7 @@ namespace Area69.UI
             var left = V.Box("panel",
                 V.Row(null,
                     V.Box(null,
-                        V.Text("ONE-OFF PURCHASE  ·  NOT A SUBSCRIPTION", "t-cap c-hazard"),
+                        Kit.Label("ONE-OFF PURCHASE  ·  NOT A SUBSCRIPTION"),
                         V.Text(p.name, "t-h2 t-wrap"),
                         V.Text("Funds more irresponsible science. Changes nothing about how strong the facility is.", "t-sm c-dim t-wrap")).St(new Style().Grow(1).Shrink(1).Basis(0).Margin(0, 0, 12, 0)),
                     owned ? Kit.Tag("Owned", Theme.Good, "check").St(new Style().Self(Align.Start)) : null).St(new Style().Al(Align.Start)),
@@ -254,7 +254,7 @@ namespace Area69.UI
 
             return V.Box("panel",
                 Kit.ScrollY("shop.themes",
-                    V.Row("row", Kit.Cut("FACILITY THEMES  ·  WALLS, TRIM AND LIGHTING ONLY", "t-cap c-hazard"), V.Text(MetaData.Themes.Count + " designs", "t-sm c-dim")).St(new Style().Margin(0, 0, 0, 8)),
+                    V.Row("row", Kit.Label("FACILITY THEMES  ·  WALLS, TRIM AND LIGHTING ONLY", true), V.Text(MetaData.Themes.Count + " designs", "t-sm c-dim")).St(new Style().Margin(0, 0, 0, 8)),
                     grid,
                     Kit.Section("Share-card frames"),
                     frames)).St(new Style().Grow(1).Shrink(1).Basis(0).Pad(16, 12, 6, 8));
@@ -407,7 +407,7 @@ namespace Area69.UI
             int leftToday = G.RewardedLeftToday();
             return V.Box("panel",
                 V.Row("row",
-                    Kit.Cut("OPTIONAL ADVERTS  ·  YOU CHOOSE, EVERY TIME", "t-cap c-hazard"),
+                    Kit.Label("OPTIONAL ADVERTS  ·  YOU CHOOSE, EVERY TIME", true),
                     Kit.Tag(leftToday + " left today", leftToday > 0 ? Theme.Hazard : Theme.Dim, "ad").St(new Style().Self(Align.Center))).St(new Style().Margin(0, 0, 0, 6)),
                 Kit.Note("An advert here only ever plays after you tap Watch Advert and confirm. The reward is exactly what the line says, it is paid only if the advert finishes, and using one marks the run as “assisted” in the records. There is a daily limit, and DAVE enforces it with enthusiasm.", "info", "ad").St(new Style().Margin(0, 0, 0, 10)),
                 Kit.ScrollY("shop.adverts", col)).St(new Style().Grow(1).Shrink(1).Basis(0));
@@ -442,7 +442,7 @@ namespace Area69.UI
 
             string restoreOff = !P.StoreAvailable ? "The store is not available on this device right now." : null;
             var right = V.Box("panel",
-                V.Row("row", Kit.Cut("YOUR PURCHASES", "t-cap c-hazard")),
+                V.Row("row", Kit.Label("YOUR PURCHASES", true)),
                 V.Box(null).St(new Style().H(2).Bg(Theme.LineSoft).Margin(0, 6, 0, 8)),
                 Kit.ScrollY("shop.owned",
                     owned,
@@ -452,7 +452,7 @@ namespace Area69.UI
                 Kit.Ghost("btn.shop.privacy", "Privacy Options", () => { P.ShowPrivacyOptions(); Toast("Privacy options opened. Analytics stay off unless you switch them on in Settings.", "info"); }, "shield").Cls("btn-wide").St(new Style().Margin(0, 8, 0, 0))).St(new Style().Grow(1).Shrink(1).Basis(0));
 
             var left = V.Box("panel",
-                V.Row("row", Kit.Cut("THE DEAL, IN PLAIN WORDS", "t-cap c-hazard")),
+                V.Row("row", Kit.Label("THE DEAL, IN PLAIN WORDS", true)),
                 V.Box(null).St(new Style().H(2).Bg(Theme.LineSoft).Margin(0, 6, 0, 8)),
                 Kit.ScrollY("shop.promise", promise)).St(new Style().Grow(1.5f).Shrink(1).Basis(0).Margin(0, 0, 16, 0));
             return V.Row(null, left, right).St(new Style().Grow(1).Shrink(1).Basis(0));

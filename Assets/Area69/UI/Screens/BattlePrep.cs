@@ -68,7 +68,7 @@ namespace Area69.UI
 
         static VNode PaperWarn(string text)
         {
-            return V.Box(null, V.Text(text, "t-type-sm c-bad t-wrap")).St(new Style().Border(2, Theme.Bad).Radius(4).Pad(8, 4).Margin(0, 6, 0, 2));
+            return V.Box(null, V.Text(text, "t-type-sm c-bad-ink t-wrap")).St(new Style().Border(2, Theme.Bad).Radius(4).Pad(8, 4).Margin(0, 6, 0, 2));
         }
 
         /// <summary>
@@ -93,7 +93,7 @@ namespace Area69.UI
             if (stacked)
                 figures = V.Box(null,
                     V.Row("row", V.Text("SQUAD", "t-cap").St(new Style().Margin(0, 0, 8, 0)), V.Text(Fmt.Num(G.SquadPower(sqPick)), "t-bold t-cut").St(new Style().Color(sqPick.Count == 0 ? Theme.Faint : Theme.Text).Shrink(1))),
-                    opposition != null ? V.Row("row", V.Text("VS", "t-cap").St(new Style().Margin(0, 0, 8, 0)), V.Text(opposition, "t-bold t-cut").St(new Style().Color(Theme.Bad).Shrink(1))) : null);
+                    opposition != null ? V.Row("row", V.Text("VS", "t-cap").St(new Style().Margin(0, 0, 8, 0)), V.Text(opposition, "t-bold t-cut").St(new Style().Color(Theme.BadText).Shrink(1))) : null);
             else
                 figures = V.Row(null,
                     Kit.ReadOut("Squad power", Fmt.Num(G.SquadPower(sqPick)), sqPick.Count == 0 ? Theme.Faint : Theme.Text, "people"),
@@ -246,7 +246,7 @@ namespace Area69.UI
                 V.Row(null,
                     emblem != null ? emblem.St(new Style().Margin(0, 0, 12, 0)) : null,
                     V.Box(null,
-                        V.Text(caption.ToUpperInvariant(), "t-cap c-hazard"),
+                        Kit.Label(caption),
                         V.Text(title, "t-h3 t-wrap")).St(new Style().Grow(1).Shrink(1).Basis(0))).St(new Style().Al(Align.Center).Margin(0, 0, 0, 8)),
                 V.Scroll(null, body).Key("war.scroll." + key).St(new Style().Grow(1).Shrink(1).Basis(0)),
                 action != null ? action.St(new Style().Margin(0, 10, 0, 0)) : null).Key("war." + key);

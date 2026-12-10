@@ -548,7 +548,7 @@ namespace Area69.ArtDump
             Close();
         }
 
-        /// <summary>Store feature graphic: backdrop, logo and a line-up of the residents.</summary>
+        /// <summary>Store feature graphic (1024 x 500 on Google Play): backdrop, logo and a line-up of the residents.</summary>
         static void Feature(Painter p, float w, float h)
         {
             MapArt.DrawBattleBackdrop(p, w, h, "facility", 0f);
@@ -573,52 +573,92 @@ namespace Area69.ArtDump
             p.FillRadial(w * 0.5f, h * 0.46f, w * 0.62f, new[] { Col.Black.A(0f), Col.Black.A(0f), Col.Black.A(0.5f) }, new[] { 0f, 0.55f, 1f });
         }
 
-        static void Write(string dir, string name, int w, int h, Action<Painter> draw, Func<byte[], byte[]> post = null)
-        {
-            var sw = Stopwatch.StartNew();
-            var rb = new RasterBackend(w, h);
-            draw(new Painter(rb));
-            byte[] rgba = rb.ToRgba();
-            if (post != null) rgba = post(rgba);
-            string f = Path.Combine(dir, name);
-            File.WriteAllBytes(f, Png.Encode(rgba, w, h));
-            Console.WriteLine("wrote " + f + " in " + sw.ElapsedMilliseconds + " ms");
-        }
-
-        /// <summary>Cuts a square image to an anti-aliased circle (the legacy round launcher icon).</summary>
-        static byte[] RoundMask(byte[] rgba, int size)
-        {
-            float r = size * 0.5f;
-            for (int y = 0; y < size; y++)
-                for (int x = 0; x < size; x++)
-                {
-                    float dx = x + 0.5f - r, dy = y + 0.5f - r;
-                    float cover = Math.Clamp(r - (float)Math.Sqrt(dx * dx + dy * dy) + 0.5f, 0f, 1f);
-                    int i = (y * size + x) * 4 + 3;
-                    rgba[i] = (byte)Math.Round(rgba[i] * cover);
-                }
-            return rgba;
-        }
-
         static void Branding(string dir)
         {
             Directory.CreateDirectory(dir);
-            // legacy square (also the Play Store listing icon), round, and the adaptive pair (108 dp at xxxhdpi = 432 px)
-            foreach (int size in new[] { 512, 192 })
-                Write(dir, "icon-" + size + ".png", size, size, p => BrandArt.DrawAppIcon(p, size, size));
-            Write(dir, "icon-round-192.png", 192, 192, p => BrandArt.DrawAppIcon(p, 192, 192), px => RoundMask(px, 192));
-            Write(dir, "icon-adaptive-back-432.png", 432, 432, p => BrandArt.DrawAppIconLayer(p, 432, 432, true));
-            Write(dir, "icon-adaptive-fore-432.png", 432, 432, p => BrandArt.DrawAppIconLayer(p, 432, 432, false));
+            var all = Stopwatch.StartNew();
+            // Google Play hi-res icon: full bleed, Play applies its own mask and shadow
+            Save(dir, "icon-512.png", 512, 512, p => BrandArt.DrawAppIcon(p, 512, 512));
+            Save(dir, "icon-192.png", 192, 192, p => BrandArt.DrawAppIcon(p, 192, 192));
+            // Android 8+ adaptive icon layers (108 dp at xxxhdpi = 432 px); the launcher masks and parallaxes them
+            Save(dir, "icon-adaptive-background.png", 432, 432, p => BrandArt.DrawIconLayer(p, 432, 432, "background"));
+            Save(dir, "icon-adaptive-foreground.png", 432, 432, p => BrandArt.DrawIconLayer(p, 432, 432, "foreground"));
+            Save(dir, "icon-adaptive-monochrome.png", 432, 432, p => BrandArt.DrawIconLayer(p, 432, 432, "monochrome"));
+            // pre-Android-8 launchers: a shaped icon with its own margin and drop shadow
+            SaveShaped(dir, "icon-legacy.png", 192, false);
+            SaveShaped(dir, "icon-round.png", 192, true);
             // Unity splash: the boot card's backdrop behind, the sign as the logo (the game's own boot card follows it)
-            Write(dir, "splash-back-1920x1080.png", 1920, 1080, p => BrandArt.DrawSplash(p, 1920, 1080, BrandArt.SplashSettled, false));
-            Write(dir, "splash-logo-1280x600.png", 1280, 600, p => BrandArt.DrawLogo(p, 1280, 600, 0f));
+            Save(dir, "splash-back-1920x1080.png", 1920, 1080, p => BrandArt.DrawSplash(p, 1920, 1080, BrandArt.SplashSettled, false));
+            Save(dir, "splash-logo-1280x600.png", 1280, 600, p => BrandArt.DrawLogo(p, 1280, 600, 0f));
+            // key art (the title screen's cut-away with the sign): store promo and press
+            Save(dir, "keyart-1920x1080.png", 1920, 1080, p => BrandArt.DrawKeyArt(p, 1920, 1080, 0f));
+            Save(dir, "feature-1024x500.png", 1024, 500, p => Feature(p, 1024, 500));
+            Console.WriteLine("branding done in " + all.ElapsedMilliseconds + " ms");
+        }
+
+        static void Save(string dir, string name, int w, int h, Action<Painter> draw)
+        {
+            var rb = new RasterBackend(w, h);
+            draw(new Painter(rb));
+            Write(Path.Combine(dir, name), Png.Encode(rb.ToRgba(), w, h));
+        }
+
+        static void Write(string file, byte[] png)
+        {
+            File.WriteAllBytes(file, png);
+            Console.WriteLine("wrote " + file + " (" + (png.Length / 1024) + " KiB)");
+        }
+
+        /// <summary>
+        /// A legacy launcher icon: the full-bleed icon masked to a rounded square (or a circle) inset by 1/12 of the
+        /// canvas, over a soft drop shadow, the way pre-adaptive Android launcher icons were drawn.
+        /// </summary>
+        static void SaveShaped(string dir, string name, int size, bool round)
+        {
+            float inset = size / 12f, inner = size - inset * 2, radius = round ? inner * 0.5f : inner * 0.19f;
+            var art = new RasterBackend(size, size);
+            var ap = new Painter(art);
+            ap.Save(); ap.Translate(inset, inset); BrandArt.DrawAppIcon(ap, inner, inner); ap.Restore();
+            byte[] icon = art.ToRgba();
+            Mask(icon, size, (x, y) => InShape(x - inset, y - inset, inner, radius));
+
+            var shadow = new RasterBackend(size, size);
+            var sp = new Painter(shadow);
+            for (int i = 3; i >= 1; i--) sp.Rect(inset - i * 0.5f, inset + size * 0.012f * i, inner + i, inner + i * 0.4f, Col.Hex(0x000000, 0.13f), radius + i);
+            byte[] o = shadow.ToRgba();
+            Over(o, icon);
+            Write(Path.Combine(dir, name), Png.Encode(o, size, size));
+        }
+
+        static bool InShape(float x, float y, float s, float r)
+        {
+            if (x < 0 || y < 0 || x > s || y > s) return false;
+            float cx = Math.Max(r - x, Math.Max(0, x - (s - r))), cy = Math.Max(r - y, Math.Max(0, y - (s - r)));
+            return cx * cx + cy * cy <= r * r;
+        }
+
+        /// <summary>Multiplies the alpha of an RGBA buffer by a shape's coverage, 4 x 4 samples per pixel.</summary>
+        static void Mask(byte[] rgba, int size, Func<float, float, bool> inside)
+        {
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    int n = 0;
+                    for (int sy = 0; sy < 4; sy++) for (int sx = 0; sx < 4; sx++) if (inside(x + (sx + 0.5f) / 4f, y + (sy + 0.5f) / 4f)) n++;
+                    int i = (y * size + x) * 4 + 3;
+                    rgba[i] = (byte)Math.Round(rgba[i] * n / 16f);
+                }
+        }
+
+        /// <summary>Straight-alpha "source over" of src onto dst, in place.</summary>
+        static void Over(byte[] dst, byte[] src)
+        {
+            for (int i = 0; i < dst.Length; i += 4)
             {
-                var sw = Stopwatch.StartNew();
-                var rb = new RasterBackend(1024, 500);
-                Feature(new Painter(rb), 1024, 500);
-                string f = Path.Combine(dir, "feature-1024x500.png");
-                File.WriteAllBytes(f, rb.ToPng());
-                Console.WriteLine("wrote " + f + " in " + sw.ElapsedMilliseconds + " ms");
+                float sa = src[i + 3] / 255f, da = dst[i + 3] / 255f, oa = sa + da * (1 - sa);
+                if (oa <= 0) { dst[i] = dst[i + 1] = dst[i + 2] = dst[i + 3] = 0; continue; }
+                for (int c = 0; c < 3; c++) dst[i + c] = (byte)Math.Round((src[i + c] * sa + dst[i + c] * da * (1 - sa)) / oa);
+                dst[i + 3] = (byte)Math.Round(oa * 255);
             }
         }
     }

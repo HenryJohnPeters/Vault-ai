@@ -61,6 +61,8 @@ namespace Area69.Art
         /// <summary>The wasteland surface strip above the facility: sky (dayPhase 0..1, 0 = midnight), ruins, the
         /// disguised entrance. siege = an Extinction Event is overdue.</summary>
         public static void DrawSurface(Painter p, float w, float h, float dayPhase, float t, bool siege) { SurfaceImpl(p, w, h, dayPhase, t, siege); }
+        /// <summary>The surface with the bunker entrance at a chosen fraction of the width (key art, title screen).</summary>
+        public static void DrawSurface(Painter p, float w, float h, float dayPhase, float t, bool siege, float entranceFrac) { SurfaceImpl(p, w, h, dayPhase, t, siege, entranceFrac); }
         /// <summary>Lift shaft segment.</summary>
         public static void DrawLift(Painter p, float w, float h, ThemeDef theme) { LiftImpl(p, w, h, theme, -1); }
         /// <summary>Lift shaft segment at a depth in rows: landing doors with the level on a counter above them; the car
@@ -101,10 +103,10 @@ namespace Area69.Art
         /// <summary>The AREA 69 logo lock-up (drawn letterforms, no font needed) with the hazard stripe.</summary>
         public static void DrawLogo(Painter p, float w, float h, float t) { LogoImpl(p, w, h, t); }
         /// <summary>Square app icon (also exported to PNG for the Android launcher icon).</summary>
-        public static void DrawAppIcon(Painter p, float w, float h) { AppIconImpl(p, w, h, 0); }
+        public static void DrawAppIcon(Painter p, float w, float h) { AppIconImpl(p, w, h); }
         /// <summary>Android adaptive icon layers (108 x 108 units, the middle 72 visible): background = false draws the
         /// foreground (the mark on transparency), true the backdrop it sits on.</summary>
-        public static void DrawAppIconLayer(Painter p, float w, float h, bool background) { AppIconImpl(p, w, h, background ? 1 : 2); }
+        public static void DrawAppIconLayer(Painter p, float w, float h, bool background) { DrawIconLayer(p, w, h, background ? "background" : "foreground"); }
         /// <summary>The boot card (night sky, radar, hazard floor; with logo = true also the sign and DAVE's boot meter).
         /// t = seconds since boot: it powers up over <see cref="SplashSettled"/> seconds and then holds still.</summary>
         public static void DrawSplash(Painter p, float w, float h, float t, bool logo) { SplashImpl(p, w, h, t, logo); }

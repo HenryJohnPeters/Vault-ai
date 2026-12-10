@@ -25,35 +25,37 @@ namespace Area69.UI
             var lastInfo = last != null ? SlotSummary(last) : null;
             bool any = false;
             for (int i = 0; i < Slots.Length; i++) if (SlotSummary(Slots[i]).exists) any = true;
-            float w = CanvasWidth, menuW = 440;
-            float artW = w - menuW - SafeLeft - SafeRight - 3 * 28;
+            float w = CanvasWidth, h = CanvasHeight, menuW = 440;
+            float leftW = w - menuW - SafeRight - 28 * 2;
+            float artW = leftW - SafeLeft - 2 * 28;
 
-            // ---- backdrop: the wasteland above, the bunker below
-            float surfaceH = 250, bandH = 14, wallH = CanvasHeight - surfaceH - bandH;
-            float logoCx = (SafeLeft + 28 + artW * 0.5f) / w;
-            Col wallTop = Col.Lerp(Theme.Bg1, Theme.Bg2, 0.5f), wallBottom = Theme.Bg0, seam = Theme.Lo.A(0.75f), glint = Theme.Hi.A(0.1f);
-            Col lamp = Col.Lerp(Theme.Hazard, Col.White, 0.35f).A(0.13f);
-            var backdrop = V.Box("fill",
-                V.Art((p, ww, hh, t) => UiArt.Surface(p, ww, hh, 0.80f, t, false), "title.surface", w, surfaceH),
-                Kit.HazardEdge(w, bandH),
-                V.Art((p, ww, hh, t) => UiDraw.Backdrop(p, ww, hh, wallTop, wallBottom, seam, glint, lamp, logoCx, 0.1f, 0.4f),
-                    "title.wall:" + w + "x" + wallH + ":" + logoCx.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture), w, wallH));
+            // ---- key art, full bleed: the shack on the horizon just right of the sign, the bunker cut away beneath.
+            // Static (one paint): the scene is large, and only the logo needs to move.
+            float surfaceH = 236;
+            float logoW = Math.Min(artW - 40, 520), logoH = logoW * 300f / 640f;
+            float logoX = SafeLeft + 28 + Math.Max(0, (artW - logoW) * 0.5f - 70);
+            float shackX = Math.Min(leftW - 70, logoX + logoW + 96);
+            float focus = shackX / w;
+            var backdrop = V.Art((p, ww, hh, t) => BrandArt.DrawTitleScene(p, ww, hh, focus, surfaceH, 124f, 0f), "title.scene:" + (int)w + ":" + (int)shackX, w, h)
+                .Key("title.scene").St(new Style().Abs(0, 0, null, null));
 
-            // ---- left: logo, tagline, DAVE
-            float logoW = Math.Min(artW, 620), logoH = 214;
+            // ---- the sign, its label-maker tape, and DAVE at the bottom
             string quip = titleQuips[(int)((P.WallUtcMs() / 86400000L) % titleQuips.Length)];
-            var left = V.Box(null,
-                V.Box(null).St(new Style().H(surfaceH + 10 - 24 - SafeTop)),      // the wasteland stays in view; the name goes on the bunker wall
-                V.Spacer(1),
-                Kit.Logo(logoW, logoH, true).St(new Style().Self(Align.Center)),
-                V.Text("HUMANITY'S LAST LINE OF INCOMPETENCE", "t-type t-center t-wrap").St(new Style().Color(Theme.Hazard).Spacing(3).Margin(0, 14, 0, 0).Font(FontId.Typewriter, Theme.Fs(22))),
-                V.Spacer(2),
-                V.Row("dave-bubble",
-                    Kit.Dave(72, "smug", true).St(new Style().Margin(0, 0, 14, 0)),
+            var logo = Kit.Logo(logoW, logoH, true).Key("logo").St(new Style().Abs(logoX, 18 + SafeTop, null, null));
+            if (!Theme.ReducedMotion) logo.enter = "pop";
+            var tape = V.Box(null,
+                    V.Text("HUMANITY'S LAST LINE OF INCOMPETENCE", "t-type t-center").St(new Style().Color(Col.Hex(0xf4f1e6)).Spacing(2.6f).Font(FontId.Typewriter, Theme.Fs(19))))
+                .Key("tape").St(new Style().Abs(logoX + logoW * 0.5f - 250, 18 + SafeTop + logoH - 14, null, null).W(500).Pad(10, 6).Bg(Col.Hex(0x15181c))
+                    .Bevel(Col.Hex(0x3a424a), Col.Hex(0x2c3238), Col.Hex(0x050608), 1, 3).Radius(3).Rotate(-1.6f).Al(Align.Center));
+            if (!Theme.ReducedMotion) tape.enter = "fade";
+            float daveW = Math.Min(artW, 620);
+            var dave = V.Row("dave-bubble",
+                    Kit.Dave(68, "smug", true).St(new Style().Margin(0, 0, 14, 0)),
                     V.Box(null,
                         V.Text("D.A.V.E.  ·  DEFENCE, ADMINISTRATION AND VAULT ENTITY", "t-cap c-cyan t-wrap"),
-                        V.Text(quip, "t-term t-wrap")).St(new Style().Grow(1).Shrink(1).Basis(0))).St(new Style().Al(Align.Center).Self(Align.Center).W(Math.Min(artW, 620))))
-                .St(new Style().Grow(1).Shrink(1).Basis(0).Pad(28 + SafeLeft, 24 + SafeTop, 28, 24 + SafeBottom));
+                        V.Text(quip, "t-term t-wrap")).St(new Style().Grow(1).Shrink(1).Basis(0)))
+                .Key("dave").St(new Style().Al(Align.Center).Pad(12, 10).W(daveW).Abs(SafeLeft + 28 + (artW - daveW) * 0.5f, null, null, 24 + SafeBottom));
+            if (!Theme.ReducedMotion) dave.enter = "slideup";
 
             // ---- right: the menu, clipped to a dossier
             var menu = new List<VNode>();
@@ -85,9 +87,10 @@ namespace Area69.UI
             menu.Add(V.Text("Version " + P.AppVersion + "  ·  No aliens were harmed. Several were improved.", "t-type-sm c-inkdim t-center t-wrap").St(new Style().Margin(0, 12, 0, 0)));
 
             var right = V.Box(null, Kit.Paper("Form A-69", menu.ToArray()).St(new Style().Grow(1)))
-                .St(new Style().W(menuW + 28 + SafeRight).Pad(0, 28 + SafeTop, 28 + SafeRight, 28 + SafeBottom).J(Justify.Center));
+                .Key("menu").St(new Style().Abs(null, 0, 0, 0).W(menuW + 28 + SafeRight).Pad(0, 24 + SafeTop, 28 + SafeRight, 24 + SafeBottom).J(Justify.Center));
+            if (!Theme.ReducedMotion) right.enter = "slideleft";
 
-            return V.Box("screen", backdrop, V.Row(null, left, right).St(new Style().Fill()));
+            return V.Box("screen", backdrop, logo, tape, dave, right);
         }
 
         static string ModeName(string mode) { return mode == "hardcore" ? "Hardcore" : "Standard"; }
@@ -111,7 +114,7 @@ namespace Area69.UI
                 string slot = Slots[i];
                 var info = SlotSummary(slot);
                 var card = new List<VNode>();
-                card.Add(V.Row("row", Kit.Cut(SlotLabel(slot).ToUpperInvariant(), "t-cap c-hazard"),
+                card.Add(V.Row("row", Kit.Label(SlotLabel(slot), true),
                     info.exists && !info.unreadable ? Kit.Tag(ModeName(info.mode), info.mode == "hardcore" ? Theme.Bad : Theme.Dim, info.mode == "hardcore" ? "skull" : null) : null));
                 if (!info.exists)
                 {

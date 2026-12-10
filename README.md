@@ -11,10 +11,10 @@ are four open-licence fonts (see `docs/ASSET_LICENCES.md`).
 
 | Area | State | How it was verified |
 | --- | --- | --- |
-| Simulation (economy, facility, staff, aliens, genetics, breeding, robots, crafting, research, expeditions, combat, 164 incidents, daily/weekly loop, Extinction Events, DAVE, tutorial, saves, monetisation rules) | Complete | 718 NUnit tests pass (`dotnet test`, about 2 minutes); scripted-player runs of 30 and 100 days |
-| Procedural art (genome-driven creatures, staff, robots, 52 room interiors, 115 icons, items, map, logo, app icon) | Complete | Art tests, and a reviewed HTML gallery |
+| Simulation (economy, facility, staff, aliens, genetics, breeding, robots, crafting, research, expeditions, combat, 164 incidents, daily/weekly loop, Extinction Events, DAVE, tutorial, saves, monetisation rules) | Complete | 721 NUnit tests pass (`dotnet test`, about 2 minutes); scripted-player runs of 30 and 100 days |
+| Procedural art (genome-driven creatures, staff, robots, 52 room interiors, 115 icons, items, map, logo, key art, app icon in every Android form) | Complete | Art tests, and a reviewed HTML gallery |
 | Procedural audio (79 sound effects, 10 music tracks, DAVE/alien/robot voices) | Complete | Synth tests, and WAV dumps |
-| UI: 17 screens + HUD, tutorial coach, settings, accessibility options | Complete | UI tests, and browser play-throughs of the HTML preview host at 1280×720 and 1560×720 |
+| UI: 17 screens + HUD, tutorial coach, settings, accessibility options, on one design system (`docs/DESIGN_SYSTEM.md`) | Complete | UI tests, browser play-throughs of the HTML preview host at 1280×720 and 1560×720, and a screenshot tour of every screen at 1280, 1560 and 1680 wide (`tools/playtest/tour.js`) |
 | Unity host (UI Toolkit renderer, Painter2D art, audio, Android services, editor setup and build scripts) | Written, **never run** | Compiles against Unity 2022.3 reference assemblies only |
 | APK / AAB | **Not built** | No Unity Editor in the environment where this was made |
 
@@ -64,8 +64,8 @@ Assets/Area69/
   Editor/    project setup, validation and build menu items
   Tests/     NUnit tests (run by dotnet here; by the Unity Test Runner in the Editor)
   Resources/ fonts, UI theme stylesheet, config with placeholder store/ad ids
-  Branding/  generated launcher icons (legacy, round, adaptive layers), Unity splash images and store feature graphic
-             (regenerate: dotnet run --project dotnet/Area69.ArtDump -- --icons, from the repository root)
+  Branding/  generated launcher icons (legacy, round, adaptive and monochrome layers), Unity splash images, key art
+             and store feature graphic (regenerate: dotnet run --project dotnet/Area69.ArtDump -- --icons, from the repository root)
 dotnet/      headless verification projects that compile the same sources
   Area69.Tests       the test suite          Area69.Preview   browser preview host (HTML/SVG)
   Area69.Tools       balance console (a69)   Area69.ArtDump / Area69.AudioDump   asset galleries
@@ -127,7 +127,7 @@ None of this is done, and nothing has been published or activated:
 - Ads: create an AdMob account and units with UMP consent. Replace the Google *test* unit ids in the config, then add the
   AdMob package (`A69_ADMOB`). Without it, the game is fully playable with no adverts.
 - Notifications use `com.unity.mobile.notifications` (already in the manifest).
-- Privacy policy URL, Data safety form, content rating questionnaire, store listing (a feature graphic and icon are in `Assets/Area69/Branding/`).
+- Privacy policy URL, Data safety form, content rating questionnaire, store listing (the icon, feature graphic and key art are in `Assets/Area69/Branding/`; six captioned 1920×1080 screenshots are in `docs/store/`).
 - Confirm the font files against upstream sources (see `docs/ASSET_LICENCES.md`; the Special Elite licence file lacks a copyright line).
 
 ## Known open items
@@ -135,7 +135,6 @@ None of this is done, and nothing has been published or activated:
 - The integration polish and Unity-host review passes were cut short by a usage limit. Their edits that compile and
   pass tests are included. These planned items are unfinished:
   - `docs/UNITY_SETUP.md`; the summary is above.
-  - A final art-direction pass across all screens.
 - Small gaps found in the final pass and left for later, none of which lose progress:
   - Incidents and breaches can pick a unit that is in a paused fight.
   - `GiveTreat` and `PostAlien` rely on the UI to refuse some invalid cases; the Core does not check them.
@@ -143,6 +142,9 @@ None of this is done, and nothing has been published or activated:
   - Loading a save written by a newer version is not refused up front.
   - Notification times do not adjust for daylight-saving changes.
   - The dig marker shows only the scrap cost.
+- The Android 13 themed (monochrome) icon layer is exported (`Branding/icon-adaptive-monochrome.png`) but Unity 2022.3's
+  icon settings have no slot for it, so `ProjectSetup` does not wire it. To ship it, add `<monochrome>` to the
+  generated `mipmap-anydpi-v26/app_icon.xml` in an exported Gradle project (or a post-generate build step).
 - Balance has been tuned against a scripted player only; real players will differ (`docs/ECONOMY_AND_BALANCE.md`).
 - Scores and saves are local. Checksums catch corruption, not deliberate tampering, and clock changes are mitigated, not
   prevented (`docs/SAVE_SYSTEM.md`).

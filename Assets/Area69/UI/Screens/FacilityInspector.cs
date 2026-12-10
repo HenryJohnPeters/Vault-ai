@@ -31,7 +31,7 @@ namespace Area69.UI
             // ---- header facts
             body.Add(V.Row("row",
                 Kit.Pips(room.level, G.B.maxRoomLevel),
-                V.Text("  LEVEL " + room.level, "t-cap c-hazard"),
+                Kit.Label("  LEVEL " + room.level),
                 V.Spacer(),
                 Kit.Tag(CatName(def.cat), Theme.Dim, def.cat).St(new Style().Self(Align.Center))).St(new Style().Margin(0, 0, 0, 6)));
             body.Add(Kit.Para(def.desc, "t-type-sm c-dim"));

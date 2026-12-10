@@ -136,7 +136,7 @@ namespace Area69.UI
                     standing,
                     GoodsRow(fd.id, "WANT", fd.wants),
                     GoodsRow(fd.id, "SELL", fd.sells),
-                    V.Row("row", Kit.Cut("TODAY'S OFFERS", "t-cap c-hazard")).St(new Style().Margin(0, 10, 0, 4)),
+                    V.Row("row", Kit.Label("TODAY'S OFFERS", true)).St(new Style().Margin(0, 10, 0, 4)),
                     offers)).St(new Style().Grow(1).Shrink(1).Basis(0).Pad(14, 12, 14, 8).Margin(0, 0, last ? 0 : 12, 0));
             return col;
         }

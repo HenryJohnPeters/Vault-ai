@@ -76,7 +76,7 @@ namespace Area69.UI
             int slots = G.ResearchSlots();
             var row = V.Row(null).St(Ps().Al(Align.Stretch));
             row.Add(V.Box(null,
-                V.Text("IN THE LAB", "t-cap c-hazard"),
+                Kit.Label("IN THE LAB"),
                 V.Text(jobs.Count + " / " + slots, "t-num")).St(Ps().J(Justify.Center).Margin(0, 0, 12, 0)));
             int cells = Math.Max(slots, jobs.Count);
             for (int i = 0; i < cells; i++)
@@ -452,7 +452,7 @@ namespace Area69.UI
                 string jid = job.id.ToString();
                 string adOff = RewardedOff("trim", jid);
                 footer = V.Box(null,
-                    V.Row("row", V.Text("THE SCIENTISTS ARE ON IT", "t-cap c-hazard")).St(Ps().Margin(0, 0, 0, 6)),
+                    V.Row("row", Kit.Label("THE SCIENTISTS ARE ON IT")).St(Ps().Margin(0, 0, 0, 6)),
                     Kit.JobBar(G, job, Theme.Hazard, 24),
                     adOff == null ? Kit.WideBtn("btn.research.trim", "Hurry Them Along", () => OfferRewarded("trim", jid), "secondary", "ad").St(Ps().Margin(0, 10, 0, 0)) : null);
             }

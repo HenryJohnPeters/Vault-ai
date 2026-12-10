@@ -282,7 +282,7 @@ namespace Area69.UI
                 V.Text(ext.intro, "t-type c-ink t-wrap"));
             var intel = G.ExtinctionIntel();
             for (int i = 0; i < intel.Count; i++) page.Add(V.Text("- " + intel[i], "t-type-sm c-ink t-wrap").Key("i" + i).St(new Style().Margin(0, 4, 0, 0)));
-            if (G.ExtinctionOverdue()) page.Add(V.Text("OVERDUE: the facility is under siege. All production is down 10% until this is dealt with.", "t-type c-bad t-wrap").St(new Style().Margin(0, 8, 0, 0)));
+            if (G.ExtinctionOverdue()) page.Add(V.Text("OVERDUE: the facility is under siege. All production is down 10% until this is dealt with.", "t-type c-bad-ink t-wrap").St(new Style().Margin(0, 8, 0, 0)));
             var pop = V.Box(null,
                 Kit.Paper("Extinction Event", page),
                 V.Row(null,

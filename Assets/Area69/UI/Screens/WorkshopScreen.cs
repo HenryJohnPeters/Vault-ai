@@ -60,7 +60,7 @@ namespace Area69.UI
             var jobs = JobsOfKind(G, "craft");
             var row = V.Row(null).St(Ps().Al(Align.Stretch));
             row.Add(V.Box(null,
-                V.Text("BENCHES", "t-cap c-hazard"),
+                Kit.Label("BENCHES"),
                 V.Text(jobs.Count + " / " + slots, "t-num")).St(Ps().J(Justify.Center).Margin(0, 0, 12, 0)));
             int cells = Math.Max(slots, jobs.Count);
             for (int i = 0; i < cells; i++)
