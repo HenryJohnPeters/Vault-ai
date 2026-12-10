@@ -121,6 +121,10 @@ namespace Area69
                     case '\t': sb.Append("\\t"); break;
                     default:
                         if (c < 32) sb.Append("\\u").Append(((int)c).ToString("x4"));
+                        else if (char.IsHighSurrogate(c) && i + 1 < s.Length && char.IsLowSurrogate(s[i + 1])) { sb.Append(c).Append(s[i + 1]); i++; }
+                        // An unpaired surrogate (a name cut in the middle of an emoji) has no UTF-8 form: written raw, the
+                        // file store would turn it into U+FFFD and the save would fail its checksum. Escaped, it is plain ASCII.
+                        else if (char.IsSurrogate(c)) sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
                         else sb.Append(c);
                         break;
                 }

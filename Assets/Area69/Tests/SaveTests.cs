@@ -112,6 +112,30 @@ namespace Area69.Tests
             Assert.AreEqual(a, SaveSystem.Encode(s2, 1, 0));
         }
 
+        [Test]
+        public void ANameCutInHalfAnEmoji_StillLoads_FromAUtf8File()
+        {
+            // 23 letters and an alien emoji (two UTF-16 units): the 24-character limit keeps only the first half of
+            // the pair. The device store writes UTF-8, which has no form for half a pair, so the text read back must
+            // still be the text that was written, or every copy fails its checksum and the facility is lost.
+            var g = Game.New(3, Sim.StartWall, Sim.StartLocal);
+            g.RenameFacility("Bunker of the Very Brav\U0001F47D");
+            Assert.IsTrue(char.IsHighSurrogate(g.S.facilityName[g.S.facilityName.Length - 1]), "the test needs a name ending in half a pair");
+            g.S.humans[0].memories.Add("Saw \U0001F47D, then \uDC7D and \uD83D alone");
+            var store = new MemorySaveStore();
+            SaveSystem.Save(store, TestKit.Slot, g.S, Sim.StartWall);
+            SaveSystem.Save(store, TestKit.Slot, g.S, Sim.StartWall + 1000);
+            var utf8 = new System.Text.UTF8Encoding(false);                     // what FileSaveStore does on the device
+            foreach (var key in new List<string>(store.Files.Keys)) store.Files[key] = utf8.GetString(utf8.GetBytes(store.Files[key]));
+            var res = SaveSystem.Load(store, TestKit.Slot);
+            Assert.IsNotNull(res.state, string.Join("; ", res.problems));
+            Assert.AreEqual(0, res.problems.Count, string.Join("; ", res.problems));
+            Assert.IsFalse(res.recovered);
+            Assert.AreEqual(g.S.facilityName, res.state.facilityName);
+            Assert.AreEqual(g.S.humans[0].memories[g.S.humans[0].memories.Count - 1], res.state.humans[0].memories[res.state.humans[0].memories.Count - 1]);
+            Assert.AreEqual(SaveSystem.Encode(g.S, 1, 0), SaveSystem.Encode(res.state, 1, 0));
+        }
+
         // ------------------------------------------------------------------ header and integrity
 
         [Test]
